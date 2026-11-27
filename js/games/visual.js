@@ -59,7 +59,7 @@ function finishLostNote(){
   document.getElementById('resultEmoji').textContent = lnMistakes <= 2 ? '🎉' : lnMistakes <= 6 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você encontrou todas com <span>' + lnMistakes + '</span> erro(s).';
   const ranked = bestByPlayer('sonata_scores_notaperdida', 'mistakes', true);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Encontre a Nota Perdida!') : '';
   showScreen('result');
 }
@@ -171,7 +171,7 @@ function finishDrawing(){
   document.getElementById('resultEmoji').textContent = drScore >= 4 ? '🎉' : drScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + drScore + '</span> de ' + DR_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_desenho', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Complete o Desenho!') : '';
   showScreen('result');
 }
@@ -245,7 +245,7 @@ function finishPath(){
   document.getElementById('resultEmoji').textContent = pathMistakes <= 2 ? '🎉' : pathMistakes <= 6 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você completou a pauta com <span>' + pathMistakes + '</span> erro(s).';
   const ranked = bestByPlayer('sonata_scores_pauta', 'mistakes', true);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Siga a Pauta!') : '';
   showScreen('result');
 }

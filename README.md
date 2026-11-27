@@ -8,7 +8,11 @@ São 10 categorias e 60 atividades, incluindo o jogo de plataforma "Castelo da M
 Dê dois cliques no `index.html`. O jogo funciona direto do computador ou do celular, sem servidor
 e sem internet. Só as fontes do título vêm da internet; sem conexão, o navegador usa outras fontes.
 
-O nome da criança e o quadro de pontos ficam salvos no próprio navegador (`localStorage`).
+O nome da criança fica salvo no próprio navegador. O quadro de pontos funciona de dois jeitos:
+
+- **Ranking do aparelho** (padrão): cada celular ou computador guarda os próprios resultados.
+- **Ranking geral**, que todos veem: os resultados vão para um banco de dados gratuito no
+  [Supabase](https://supabase.com). Veja "Ligar o ranking geral" abaixo.
 
 ## Organização
 
@@ -49,3 +53,14 @@ a lista `INSTRUMENTOS` em `tools/gerar_sons.py` e rode `python3 tools/gerar_sons
 Créditos: amostras do banco **FluidR3_GM** (Frank Wen), na versão pré-renderizada de
 [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), licença
 [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## Ligar o ranking geral
+
+1. Crie uma conta e um projeto gratuito em https://supabase.com.
+2. No projeto, abra **SQL Editor**, cole o conteúdo de `tools/ranking-supabase.sql` e clique em **Run**.
+3. Em **Project Settings → API**, copie a **Project URL** e a chave **anon / public**.
+4. Cole as duas em `js/config-ranking.js`. Nunca use a chave `service_role`: ela dá acesso total ao banco.
+
+No ranking aparece só o primeiro nome e a inicial do sobrenome (ex.: "Ana S."). Pelo site, ninguém
+consegue apagar ou alterar pontuações; para remover uma linha, use **Table Editor → pontuacoes** no
+painel do Supabase. Se o servidor estiver fora do ar, o jogo mostra o ranking do aparelho.

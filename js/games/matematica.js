@@ -103,7 +103,7 @@ function finishCountRhythms(){
   document.getElementById('resultEmoji').textContent = crScore >= 4 ? '🎉' : crScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + crScore + '</span> de ' + CR_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_conteritmos', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Conte os Ritmos!') : '';
   showScreen('result');
 }
@@ -202,7 +202,7 @@ function finishNumSequence(){
   document.getElementById('resultEmoji').textContent = nsScore >= 4 ? '🎉' : nsScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + nsScore + '</span> de ' + NS_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_sequencianum', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Complete a Sequência!') : '';
   showScreen('result');
 }
@@ -305,7 +305,7 @@ function finishMoreLess(){
   document.getElementById('resultEmoji').textContent = mlScore >= 4 ? '🎉' : mlScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + mlScore + '</span> de ' + ML_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_maismenos', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Mais ou Menos!') : '';
   showScreen('result');
 }
@@ -406,7 +406,7 @@ function finishMarket(){
   document.getElementById('resultEmoji').textContent = mkScore >= 4 ? '🎉' : mkScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + mkScore + '</span> de ' + MK_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_mercado', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Mercadinho Musical!') : '';
   showScreen('result');
 }
@@ -502,7 +502,7 @@ function finishShapes(){
   document.getElementById('resultEmoji').textContent = shScore >= 4 ? '🎉' : shScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + shScore + '</span> de ' + SH_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_formas', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Formas em Movimento!') : '';
   showScreen('result');
 }
@@ -600,7 +600,7 @@ function finishCompass(){
   document.getElementById('resultEmoji').textContent = cpScore >= 4 ? '🎉' : cpScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + cpScore + '</span> de ' + CP_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_compasso', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Desafio do Compasso!') : '';
   showScreen('result');
 }

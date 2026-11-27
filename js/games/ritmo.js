@@ -69,7 +69,7 @@ function finishFreeze(){
   document.getElementById('resultEmoji').textContent = freScore >= 5 ? '🎉' : freScore >= 3 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + freScore + '</span> de ' + FRE_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_parar', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Pare na Hora Certa!') : '';
   showScreen('result');
 }
@@ -157,7 +157,7 @@ function finishDrumRow(){
   document.getElementById('resultEmoji').textContent = drwHits >= 20 ? '🎉' : drwHits >= 12 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + drwHits + '</span> de ' + (DRW_ROUNDS*DRW_PADS) + ' tambores.';
   const ranked = bestByPlayer('sonata_scores_tambores', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Tambores em Fila!') : '';
   showScreen('result');
 }
@@ -231,7 +231,7 @@ function finishTempoRace(){
   document.getElementById('resultEmoji').textContent = temBeats >= 20 ? '🎉' : temBeats >= 10 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acompanhou <span>' + temBeats + '</span> batida(s) seguidas.';
   const ranked = bestByPlayer('sonata_scores_corrida', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Corrida de Ritmo!') : '';
   showScreen('result');
 }

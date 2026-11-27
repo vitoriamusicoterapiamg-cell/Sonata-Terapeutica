@@ -36,6 +36,7 @@
     <div class="name-field">
       <label for="playerName">Como você se chama?</label>
       <input type="text" id="playerName" maxlength="24" placeholder="Digite seu nome">
+      <p class="nome-dica" id="nomeDica" hidden>No ranking geral aparece só o primeiro nome e a inicial do sobrenome (ex.: Ana S.). Se preferir, use um apelido.</p>
     </div>
     <button class="leaderboard-card" data-nav="leaderboard">
       <span class="lbicon">🏆</span>
@@ -874,6 +875,7 @@
     <div class="lb-head">
       <h2>🏆 Quadro geral</h2>
       <p>Melhores resultados de cada jogador</p>
+      <p class="lb-origem" id="lbOrigem"></p>
     </div>
     <div class="section-label">🥁 Qual instrumento está tocando?</div>
     <div class="lb-list" id="lbListQuiz"></div>
@@ -954,6 +956,7 @@
 
 <script src="js/sons-dados.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/config-ranking.js"></script>
 <script src="js/core.js"></script>
 <script src="js/games/musicais.js"></script>
 <script src="js/games/memoria.js"></script>

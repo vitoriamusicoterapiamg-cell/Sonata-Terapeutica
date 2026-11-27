@@ -100,7 +100,7 @@ function finishFeelScenario(){
   document.getElementById('resultEmoji').textContent = fsScore >= 4 ? '🎉' : fsScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + fsScore + '</span> de ' + FS_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_sentindo', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Como Estou Me Sentindo!') : '';
   showScreen('result');
 }
@@ -189,7 +189,7 @@ function finishFeelFace(){
   document.getElementById('resultEmoji').textContent = ffScore >= 4 ? '🎉' : ffScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + ffScore + '</span> de ' + FF_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_emocaoface', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Qual É Essa Emoção!') : '';
   showScreen('result');
 }
@@ -325,7 +325,7 @@ function finishFeelSound(){
   document.getElementById('resultEmoji').textContent = fdScore >= 4 ? '🎉' : fdScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + fdScore + '</span> de ' + FD_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_somemocao', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Som ou Emoção!') : '';
   showScreen('result');
 }

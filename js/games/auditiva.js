@@ -162,7 +162,7 @@ function finishBinaryGame(){
   document.getElementById('resultEmoji').textContent = binScore >= 4 ? '🎉' : binScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + binScore + '</span> de ' + BIN_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer(cfg.leaderKey, 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de ' + cfg.leaderLabel + '!') : '';
   showScreen('result');
 }
@@ -238,7 +238,7 @@ function finishSilence(){
   document.getElementById('resultEmoji').textContent = silScore >= 6 ? '🎉' : silScore >= 4 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + silScore + '</span> de ' + SIL_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_silencio', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Som ou Silêncio!') : '';
   showScreen('result');
 }

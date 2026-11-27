@@ -117,7 +117,7 @@ function showResult(){
   document.getElementById('resultEmoji').textContent = score >= 4 ? '🎉' : score >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span id="finalScore">' + score + '</span> de ' + TOTAL_ROUNDS + ' rodadas.';
   const ranked = bestScoresByPlayer();
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro geral!') : '';
   showScreen('result');
 }
@@ -225,7 +225,7 @@ function finishComplete(){
   document.getElementById('resultEmoji').textContent = compScore >= 4 ? '🎉' : compScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + compScore + '</span> de ' + COMP_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_completa', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Complete a Música!') : '';
   showScreen('result');
 }
@@ -335,7 +335,7 @@ function finishRhythm(){
   document.getElementById('resultEmoji').textContent = completedRounds >= 6 ? '🎉' : completedRounds >= 3 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você completou <span>' + completedRounds + '</span> rodada(s) de "Siga o ritmo".';
   const ranked = bestByPlayer('sonata_scores_ritmo', 'level', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Siga o Ritmo!') : '';
   showScreen('result');
 }
@@ -530,7 +530,7 @@ function finishPair(){
   document.getElementById('resultEmoji').textContent = pairAttempts <= 8 ? '🎉' : pairAttempts <= 12 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você encontrou os 6 pares em <span>' + pairAttempts + '</span> tentativas.';
   const ranked = bestByPlayer('sonata_scores_par', 'attempts', true);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Encontre o Par!') : '';
   showScreen('result');
 }
@@ -619,7 +619,7 @@ function finishMemory(){
   document.getElementById('resultEmoji').textContent = memAttempts <= 8 ? '🎉' : memAttempts <= 12 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você encontrou os 6 pares em <span>' + memAttempts + '</span> tentativas.';
   const ranked = bestMemoryByPlayer();
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Memória Musical!') : '';
   showScreen('result');
 }

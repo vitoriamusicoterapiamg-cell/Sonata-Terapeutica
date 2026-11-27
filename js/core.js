@@ -152,21 +152,89 @@ nameInput.addEventListener('input', ()=>{
 
 let lastGame = 'quiz';
 
-// ---------- leaderboard (stored in this browser) ----------
-function getList(key){
+// ---------- quadro de pontos ----------
+// Cada resultado é salvo neste aparelho (localStorage) e, se o ranking geral
+// estiver configurado (js/config-ranking.js), também enviado ao servidor,
+// para todos verem o mesmo ranking. Sem servidor, ou sem internet, o quadro
+// mostra os resultados deste aparelho.
+const RANKING_ONLINE = (window.SONATA_RANKING && SONATA_RANKING.url && SONATA_RANKING.chave)
+  ? {url: SONATA_RANKING.url.replace(/\/+$/, ''), chave: SONATA_RANKING.chave} : null;
+let rankingGeral = null;          // {chaveDoJogo: [entradas]} vindo do servidor
+let rankingSituacao = RANKING_ONLINE ? 'carregando' : 'local';
+const CAMPOS_PONTOS = ['points', 'attempts', 'level', 'mistakes'];
+
+// No ranking geral aparece só o primeiro nome e a inicial do sobrenome.
+function nomePublico(nome){
+  const partes = String(nome || 'Jogador').trim().split(/\s+/);
+  return (partes[0] + (partes[1] ? ' ' + partes[1][0].toUpperCase() + '.' : '')).slice(0, 24);
+}
+function mesmoJogador(a, b){ return nomePublico(a).toLowerCase() === nomePublico(b).toLowerCase(); }
+
+function cabecalhosRanking(){
+  return {apikey: RANKING_ONLINE.chave, Authorization: 'Bearer ' + RANKING_ONLINE.chave, 'Content-Type': 'application/json'};
+}
+
+// Baixa o melhor e o pior resultado de cada jogador em cada jogo (visão "ranking").
+async function carregarRankingGeral(){
+  if(!RANKING_ONLINE) return;
+  try{
+    const linhas = [];
+    for(let inicio = 0; ; inicio += 1000){
+      const r = await fetch(RANKING_ONLINE.url + '/rest/v1/ranking?select=jogo,campo,nome,maior,menor',
+        {headers: Object.assign(cabecalhosRanking(), {Range: inicio + '-' + (inicio + 999)})});
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const pagina = await r.json();
+      linhas.push(...pagina);
+      if(pagina.length < 1000) break;
+    }
+    const novo = {};
+    linhas.forEach(l=>{
+      if(!CAMPOS_PONTOS.includes(l.campo)) return;
+      const lista = novo[l.jogo] = novo[l.jogo] || [];
+      // as duas pontas: bestByPlayer escolhe a certa conforme o jogo (mais ou menos é melhor)
+      lista.push({name: String(l.nome), [l.campo]: Number(l.maior)});
+      lista.push({name: String(l.nome), [l.campo]: Number(l.menor)});
+    });
+    rankingGeral = novo;
+    rankingSituacao = 'online';
+  }catch(e){
+    rankingSituacao = 'erro';
+  }
+  if(!document.getElementById('screen-leaderboard').hidden) renderLeaderboard();
+}
+
+function enviarPontuacao(key, entry){
+  const campo = CAMPOS_PONTOS.find(c=> typeof entry[c] === 'number');
+  if(!campo) return;
+  fetch(RANKING_ONLINE.url + '/rest/v1/pontuacoes', {
+    method: 'POST',
+    headers: Object.assign(cabecalhosRanking(), {Prefer: 'return=minimal'}),
+    body: JSON.stringify({jogo: key, nome: nomePublico(entry.name), campo, valor: Math.round(entry[campo])}),
+  }).catch(()=>{ /* sem internet: fica só no aparelho */ });
+}
+
+function getListLocal(key){
   try{ return JSON.parse(localStorage.getItem(key) || '[]'); }
   catch(e){ return []; }
 }
+function getList(key){
+  if(rankingGeral) return rankingGeral[key] || [];
+  return getListLocal(key);
+}
 function saveEntry(key, entry){
-  const list = getList(key);
+  const list = getListLocal(key);
   list.push(entry);
   try{ localStorage.setItem(key, JSON.stringify(list)); }catch(e){ /* sem armazenamento: o ranking não é salvo */ }
+  if(RANKING_ONLINE){
+    if(rankingGeral) (rankingGeral[key] = rankingGeral[key] || []).push(Object.assign({}, entry, {name: nomePublico(entry.name)}));
+    enviarPontuacao(key, entry);
+  }
 }
 function bestByPlayer(key, field, lowerIsBetter){
-  const list = getList(key);
+  const list = getList(key).filter(e=> typeof e[field] === 'number' && !isNaN(e[field]));
   const best = {};
   list.forEach(e=>{
-    const k = e.name.toLowerCase();
+    const k = nomePublico(e.name).toLowerCase();
     if(!best[k]) best[k] = e;
     else if(lowerIsBetter ? e[field] < best[k][field] : e[field] > best[k][field]) best[k] = e;
   });
@@ -181,10 +249,13 @@ function renderOneLeaderboard(container, ranked, field, suffix){
     container.innerHTML = '<div class="lb-empty">Ninguém jogou ainda — seja o primeiro!</div>';
     return;
   }
-  ranked.forEach((e, i)=>{
+  ranked.slice(0, 10).forEach((e, i)=>{
     const row = document.createElement('div');
     row.className = 'lb-row' + (i===0 ? ' top1' : '');
-    row.innerHTML = `<div class="lb-rank">${i+1}º</div><div class="lb-info"><div class="lbn">${e.name}</div></div><div class="lb-score">${e[field]}${suffix}</div>`;
+    row.innerHTML = '<div class="lb-rank"></div><div class="lb-info"><div class="lbn"></div></div><div class="lb-score"></div>';
+    row.querySelector('.lb-rank').textContent = (i + 1) + 'º';
+    row.querySelector('.lbn').textContent = nomePublico(e.name);
+    row.querySelector('.lb-score').textContent = e[field] + suffix;
     container.appendChild(row);
   });
 }
@@ -217,6 +288,13 @@ function renderQuadrosNovos(){
 }
 
 function renderLeaderboard(){
+  const aviso = document.getElementById('lbOrigem');
+  aviso.textContent = {
+    online: '🌎 Ranking geral: os 10 melhores entre todos os jogadores.',
+    carregando: '⏳ Carregando o ranking geral…',
+    erro: '📱 Sem conexão com o ranking geral agora. Mostrando os resultados deste aparelho.',
+    local: '📱 Resultados deste aparelho.',
+  }[rankingSituacao];
   renderQuadrosNovos();
   renderOneLeaderboard(document.getElementById('lbListQuiz'), bestScoresByPlayer(), 'points', '/' + TOTAL_ROUNDS);
   renderOneLeaderboard(document.getElementById('lbListComplete'), bestByPlayer('sonata_scores_completa', 'points', false), 'points', '/' + COMP_ROUNDS);
@@ -262,7 +340,7 @@ function showScreen(id){
   document.querySelectorAll('section[id^="screen-"]').forEach(s => s.hidden = true);
   document.getElementById('screen-' + id).hidden = false;
   document.getElementById('scorePill').hidden = (id !== 'game');
-  if(id === 'leaderboard') renderLeaderboard();
+  if(id === 'leaderboard'){ renderLeaderboard(); carregarRankingGeral(); }
 }
 document.querySelectorAll('[data-nav]').forEach(btn=>{
   btn.addEventListener('click', ()=> showScreen(btn.dataset.nav));
@@ -327,7 +405,7 @@ function mostrarResultado({chave, campo, valor, menorMelhor, emoji, titulo, text
   document.getElementById('resultEmoji').textContent = emoji;
   document.getElementById('resultText').innerHTML = texto;
   const ranked = bestByPlayer(chave, campo, menorMelhor);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de ' + nomeJogo + '!') : '';
   showScreen('result');
 }
@@ -342,3 +420,8 @@ const instrumentosVisuais = [
 ];
 // Toca o som do instrumento, se ele tiver um.
 function somDoInstrumento(inst){ if(instrumentSynth[inst.name]) playInstrument(inst.name); }
+
+document.getElementById('nomeDica').hidden = !RANKING_ONLINE;
+
+// Carrega o ranking geral logo no início, para a colocação já sair certa no fim do primeiro jogo.
+carregarRankingGeral();

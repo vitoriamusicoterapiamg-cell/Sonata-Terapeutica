@@ -115,7 +115,7 @@ function finishSequence(){
   document.getElementById('resultEmoji').textContent = seqCompletedRounds >= 6 ? '🎉' : seqCompletedRounds >= 3 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você completou <span>' + seqCompletedRounds + '</span> rodada(s) de "Repita a sequência".';
   const ranked = bestByPlayer('sonata_scores_sequencia', 'level', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Repita a Sequência!') : '';
   showScreen('result');
 }
@@ -239,7 +239,7 @@ function finishBeats(){
   document.getElementById('resultEmoji').textContent = beaScore >= 4 ? '🎉' : beaScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + beaScore + '</span> de ' + BEA_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_batidas', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de Conte as Batidas!') : '';
   showScreen('result');
 }
@@ -356,7 +356,7 @@ function finishMissing(){
   document.getElementById('resultEmoji').textContent = misScore >= 4 ? '🎉' : misScore >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span>' + misScore + '</span> de ' + MIS_ROUNDS + ' rodadas.';
   const ranked = bestByPlayer('sonata_scores_sumiu', 'points', false);
-  const pos = ranked.findIndex(e => e.name.toLowerCase() === name.toLowerCase()) + 1;
+  const pos = ranked.findIndex(e => mesmoJogador(e.name, name)) + 1;
   document.getElementById('resultRank').textContent = pos ? ('Você está em ' + pos + 'º lugar no quadro de O Que Sumiu!') : '';
   showScreen('result');
 }
