@@ -1,7 +1,7 @@
 # Sonata Terapêutica
 
 Jogos musicais terapêuticos para crianças, que trabalham memória, ritmo, linguagem, percepção e emoções.
-São 10 categorias e 59 atividades.
+São 10 categorias e 60 atividades, incluindo o jogo de plataforma "Castelo da Música", com a Tia Vitória.
 
 ## Como abrir
 
@@ -29,6 +29,7 @@ js/games/
   matematica.js         🔢 Matemática
   criativas.js          🎨 Atividades Criativas
   jogos.js              🎮 Jogos
+  castelo.js            🏰 Castelo da Música (jogo de plataforma; a fase é um mapa de texto no topo do arquivo)
 docs/wireframe-home.html  wireframe original da tela inicial
 tools/gerar_sons.py     baixa e prepara as gravações dos instrumentos
 ```

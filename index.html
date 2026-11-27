@@ -820,6 +820,36 @@
     <div class="obj-grid" id="mvGrid"></div>
   </section>
 
+  <!-- CASTELO DA MÚSICA (jogo de plataforma) -->
+  <section id="screen-castelo" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Castelo da Música</h2></div>
+    <div class="cm-placar">
+      <span>🎵 <b id="cmNotas">0/0</b></span>
+      <span class="cm-instr" id="cmInstr"></span>
+      <span>Tropeços: <b id="cmTropecos">0</b></span>
+    </div>
+    <div class="cm-palco">
+      <canvas id="cmCanvas" width="640" height="360"></canvas>
+      <div class="cm-aviso" id="cmAviso" hidden></div>
+      <div class="cm-intro" id="cmIntro">
+        <canvas id="cmRetrato" width="90" height="120" aria-label="Tia Vitória"></canvas>
+        <h3>Ajude a Tia Vitória!</h3>
+        <p>Pegue as notas 🎵, encontre os 6 instrumentos e chegue ao <b>Castelo da Música</b>.
+        Pule em cima dos Desafinados para afiná-los!</p>
+        <p class="cm-dica">No computador: setas ← → e espaço para pular.</p>
+        <button class="btn primary" id="cmComecar">Começar</button>
+      </div>
+    </div>
+    <div class="cm-controles">
+      <div>
+        <button class="cm-botao" data-tecla="esq" aria-label="Andar para a esquerda">◀</button>
+        <button class="cm-botao" data-tecla="dir" aria-label="Andar para a direita">▶</button>
+      </div>
+      <button class="cm-botao cm-pulo" data-tecla="pulo" aria-label="Pular">⤒<span>pular</span></button>
+    </div>
+  </section>
+
   <section id="screen-result" hidden>
     <div class="result">
       <div class="big" id="resultEmoji">🎉</div>
@@ -930,5 +960,6 @@
 <script src="js/games/matematica.js"></script>
 <script src="js/games/criativas.js"></script>
 <script src="js/games/jogos.js"></script>
+<script src="js/games/castelo.js"></script>
 </body>
 </html>

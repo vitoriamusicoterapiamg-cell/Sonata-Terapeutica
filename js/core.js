@@ -107,6 +107,7 @@ const atividadesCriativas = [
 ];
 
 const jogosGerais = [
+  {icon:'🏰', name:'Castelo da Música', playable:true, start:()=>startCastelo()},
   {icon:'🎯', name:'Jogo da Velha Musical', playable:true, start:()=>startTicTacToe()},
   {icon:'🔍', name:'Caça-palavras Musical', playable:true, start:()=>startWordSearch()},
   {icon:'🌀', name:'Labirinto Sonoro', playable:true, start:()=>startMaze()},
@@ -196,6 +197,7 @@ const quadrosNovos = [
   {id:'lbListEscondido',  titulo:'🎷 Instrumento Escondido',  chave:'sonata_scores_escondido',  campo:'mistakes', menor:true,  sufixo:()=> ' erros'},
   {id:'lbListEspelho',    titulo:'🪞 Espelho Musical',        chave:'sonata_scores_espelho',    campo:'mistakes', menor:true,  sufixo:()=> ' erros'},
   {id:'lbListBateTempo',  titulo:'👏 Bate no tempo',          chave:'sonata_scores_batetempo',  campo:'points',   menor:false, sufixo:()=> '/' + BT_BATIDAS},
+  {id:'lbListCastelo',    titulo:'🏰 Castelo da Música',      chave:'sonata_scores_castelo',    campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListEspelhoMov', titulo:'🪩 Espelho de movimentos',  chave:'sonata_scores_espelhomov', campo:'level',    menor:false, sufixo:()=> ' rodadas'},
 ];
 function renderQuadrosNovos(){
