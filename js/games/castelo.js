@@ -115,7 +115,11 @@ window.addEventListener('keyup', ev=>{
 document.querySelectorAll('#screen-castelo [data-tecla]').forEach(b=>{
   const k = b.dataset.tecla;
   const solta = ev=>{ ev.preventDefault(); cmTeclas[k] = false; b.classList.remove('apertado'); };
-  b.addEventListener('pointerdown', ev=>{ ev.preventDefault(); b.setPointerCapture(ev.pointerId); cmTeclas[k] = true; b.classList.add('apertado'); });
+  b.addEventListener('pointerdown', ev=>{
+    ev.preventDefault();
+    cmTeclas[k] = true; b.classList.add('apertado');
+    try{ b.setPointerCapture(ev.pointerId); }catch(e){ /* sem captura: o botão ainda funciona */ }
+  });
   b.addEventListener('pointerup', solta);
   b.addEventListener('pointercancel', solta);
   b.addEventListener('contextmenu', ev=> ev.preventDefault());
