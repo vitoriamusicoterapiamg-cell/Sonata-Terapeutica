@@ -344,6 +344,7 @@ function loadSyRound(){
     const b = document.createElement('button');
     b.className = 'option';
     b.innerHTML = `<span class="oicon">👏</span> ${n}`;
+    b.dataset.valor = n;
     b.addEventListener('click', ()=> selectSyOption(n, b));
     row.appendChild(b);
   });
@@ -364,7 +365,7 @@ function selectSyOption(n, btnEl){
   } else {
     btnEl.classList.add('wrong');
     document.querySelectorAll('#syOptionsRow .option').forEach(b=>{
-      if(b.textContent.trim() === String(r.count)) b.classList.add('correct');
+      if(b.dataset.valor === String(r.count)) b.classList.add('correct');
     });
     document.getElementById('syFeedback').textContent = 'Quase! Eram ' + r.count + ' sílabas.';
     document.getElementById('syFeedback').className = 'feedback bad';

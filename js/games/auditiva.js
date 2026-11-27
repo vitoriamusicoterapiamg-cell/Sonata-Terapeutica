@@ -24,7 +24,7 @@ function playDirectionSound(outcome){
     const entrada = ctx.createGain();
     entrada.channelCount = 1; entrada.channelCountMode = 'explicit';
     entrada.connect(merger, 0, canal);
-    merger.connect(ctx.destination);
+    merger.connect(saidaAtual());
     const t0 = ctx.currentTime;
     if(!tocarFrase('bloco', [['C5',0],['C5',0.22],['C5',0.44]], {quando: t0, volume: 0.9, destino: entrada})){
       const osc = ctx.createOscillator();

@@ -396,6 +396,8 @@ function loadSsStep(){
   document.getElementById('ssSpinCard').textContent = 'Toque para girar!';
   document.getElementById('ssSpinBtn').style.display = 'inline-block';
   document.getElementById('ssSpinBtn').disabled = false;
+  document.getElementById('ssSpinIcon').classList.remove('spinning');
+  ssSpinning = false;
   document.getElementById('ssContinueBtn').classList.remove('show');
 }
 

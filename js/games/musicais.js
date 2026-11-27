@@ -1,5 +1,14 @@
 // ---------- game logic ----------
-function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+// Embaralha uma cópia da lista (Fisher–Yates). O truque antigo, sort() com
+// sorteio, não é justo: deixava a resposta certa quase sempre nas pontas.
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 function buildRounds(){
   const pool = shuffle(instruments);
@@ -72,7 +81,7 @@ function selectOption(opt, btnEl){
   answered = true;
   const r = rounds[round];
   const correct = opt.name === r.target.name;
-  document.querySelectorAll('.option').forEach(b=> b.disabled = true);
+  document.querySelectorAll('#optionsRow .option').forEach(b=> b.disabled = true);
 
   if(correct){
     btnEl.classList.add('correct');
@@ -82,7 +91,7 @@ function selectOption(opt, btnEl){
     document.getElementById('feedback').className = 'feedback good';
   } else {
     btnEl.classList.add('wrong');
-    document.querySelectorAll('.option').forEach(b=>{
+    document.querySelectorAll('#optionsRow .option').forEach(b=>{
       if(b.textContent.trim().includes(r.target.name)) b.classList.add('correct');
     });
     document.getElementById('feedback').textContent = 'Quase! Era o ' + r.target.name + '.';
@@ -359,6 +368,9 @@ function startRoulette(){
   }
   lastGame = 'roulette';
   rouCount = 0; rouDone = 0;
+  rouSpinning = false;
+  document.getElementById('rouSpinBtn').disabled = false;
+  document.getElementById('rouIcon').classList.remove('spinning');
   document.getElementById('rouCount').textContent = 0;
   document.getElementById('rouDone').textContent = 0;
   document.getElementById('rouCard').textContent = 'Toque para girar!';
@@ -502,9 +514,10 @@ function selectPairItem(side, name, el){
     pairSelection = null;
     if(pairMatched === instruments.length) finishPair();
   } else {
+    prev.el.classList.remove('selected');
     prev.el.classList.add('wrong'); el.classList.add('wrong');
     setTimeout(()=>{
-      prev.el.classList.remove('selected','wrong'); el.classList.remove('wrong');
+      prev.el.classList.remove('wrong'); el.classList.remove('wrong');
     }, 600);
     pairSelection = null;
   }

@@ -1,3 +1,29 @@
+// ---------- temporizadores por tela ----------
+// Muitos jogos usam setTimeout/setInterval para tocar sequências, revelar
+// respostas e passar de rodada. Se a criança saía no meio do jogo, esses
+// temporizadores continuavam rodando escondidos: tocavam sons, mudavam o jogo
+// seguinte e até abriam a tela de resultado do jogo antigo.
+// Aqui, todo temporizador fica ligado à "visita" de tela em que foi criado;
+// quando a tela muda (showScreen), os temporizadores antigos são ignorados.
+let visitaTela = 0;
+const _setTimeout = window.setTimeout.bind(window);
+const _setInterval = window.setInterval.bind(window);
+const _clearInterval = window.clearInterval.bind(window);
+window.setTimeout = function(fn, ms, ...args){
+  if(typeof fn !== 'function') return _setTimeout(fn, ms, ...args);
+  const visita = visitaTela;
+  return _setTimeout(function(){ if(visita === visitaTela) fn.apply(this, args); }, ms);
+};
+window.setInterval = function(fn, ms, ...args){
+  if(typeof fn !== 'function') return _setInterval(fn, ms, ...args);
+  const visita = visitaTela;
+  const id = _setInterval(function(){
+    if(visita !== visitaTela){ _clearInterval(id); return; }
+    fn.apply(this, args);
+  }, ms);
+  return id;
+};
+
 // ---------- data ----------
 const jogosMusicais = [
   {icon:'🥁', name:'Qual instrumento está tocando?', playable:true, start:()=>startGame()},
@@ -228,6 +254,9 @@ function renderLeaderboard(){
 
 // ---------- navigation ----------
 function showScreen(id){
+  visitaTela++;                          // cancela os temporizadores da tela anterior
+  if(id !== 'result') pararSonsAgendados(); // e os sons que ainda iam tocar
+  document.querySelectorAll('.pad.active, .pad.wrong').forEach(p=> p.classList.remove('active', 'wrong'));
   document.querySelectorAll('section[id^="screen-"]').forEach(s => s.hidden = true);
   document.getElementById('screen-' + id).hidden = false;
   document.getElementById('scorePill').hidden = (id !== 'game');

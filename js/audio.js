@@ -23,6 +23,19 @@ function getCtx(){
   document.addEventListener(ev, ()=>{ try{ getCtx(); }catch(e){} }, {once:true, capture:true});
 });
 
+// Todos os sons passam por esta saída. Ao sair de um jogo, ela é desligada e
+// trocada por uma nova: assim param também os sons que já estavam agendados
+// (o metrônomo do "Bate no tempo", as batidas do "Conte as batidas"...).
+let saida = null;
+function saidaAtual(){
+  const ctx = getCtx();
+  if(!saida){ saida = ctx.createGain(); saida.connect(ctx.destination); }
+  return saida;
+}
+function pararSonsAgendados(){
+  if(saida){ try{ saida.disconnect(); }catch(e){} saida = null; }
+}
+
 // ----- amostras -----
 const NOTA_SEMITOM = {C:0, Db:1, D:2, Eb:3, E:4, F:5, Gb:6, G:7, Ab:8, A:9, Bb:10, B:11};
 function notaParaMidi(nota){
@@ -78,7 +91,7 @@ function tocarNota(inst, nota, opts){
       g.gain.exponentialRampToValueAtTime(0.001, t0 + opts.duracao + 0.12);
     }
     src.connect(g);
-    g.connect(opts.destino || ctx.destination);
+    g.connect(opts.destino || saidaAtual());
     src.start(t0);
     if(opts.duracao) src.stop(t0 + opts.duracao + 0.15);
     return true;
@@ -110,7 +123,7 @@ function sintRuido(ctx, t0, dur, tipoFiltro, freqFiltro, vol){
   const g = ctx.createGain();
   g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  ruido.connect(filtro); filtro.connect(g); g.connect(ctx.destination);
+  ruido.connect(filtro); filtro.connect(g); g.connect(saidaAtual());
   ruido.start(t0); ruido.stop(t0 + dur);
 }
 
@@ -121,7 +134,7 @@ function sintTom(ctx, t0, freq, dur, tipo, vol){
   g.gain.setValueAtTime(0.001, t0);
   g.gain.linearRampToValueAtTime(vol || 0.22, t0 + 0.02);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  osc.connect(g); g.connect(ctx.destination);
+  osc.connect(g); g.connect(saidaAtual());
   osc.start(t0); osc.stop(t0 + dur);
 }
 

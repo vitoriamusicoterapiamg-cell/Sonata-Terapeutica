@@ -224,7 +224,15 @@ function playMoodSound(mood){
 }
 
 function buildFdRounds(){
-  fdRoundsData = shuffle(moodOptions).map(mood=> ({mood, options: shuffle(moodOptions.slice())}));
+  // São 4 emoções e FD_ROUNDS rodadas: depois de usar todas, sorteia de novo,
+  // sem repetir a emoção da rodada anterior.
+  const sequencia = [];
+  while(sequencia.length < FD_ROUNDS){
+    shuffle(moodOptions).forEach(m=>{
+      if(sequencia.length < FD_ROUNDS && m !== sequencia[sequencia.length - 1]) sequencia.push(m);
+    });
+  }
+  fdRoundsData = sequencia.map(mood=> ({mood, options: shuffle(moodOptions)}));
 }
 
 function startFeelSound(){

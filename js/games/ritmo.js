@@ -275,6 +275,7 @@ function comecarMetronomo(bpm){
   const t0 = ctx.currentTime + 0.6;
   btTempos = [];
   const luzes = document.querySelectorAll('#btLights span');
+  luzes.forEach(l=> l.className = '');
   for(let i=0;i<BT_CONTAGEM + BT_BATIDAS;i++){
     const t = t0 + i * intervalo;
     btTempos.push(t);
@@ -373,6 +374,7 @@ function startEspelhoMov(){
   if(!exigirNome()) return;
   mvVez++;
   mvRodadas = 0;
+  document.getElementById('mvShow').classList.remove('pulso');
   mvSequencia = [Math.floor(Math.random()*4), Math.floor(Math.random()*4)];
   montarMvGrid();
   showScreen('espelhomov');

@@ -48,6 +48,7 @@ function loadCrRound(){
     const b = document.createElement('button');
     b.className = 'option';
     b.innerHTML = `<span class="oicon">🔢</span> ${n}`;
+    b.dataset.valor = n;
     b.addEventListener('click', ()=> selectCrOption(n, b));
     row.appendChild(b);
   });
@@ -82,7 +83,7 @@ function selectCrOption(n, btnEl){
   } else {
     btnEl.classList.add('wrong');
     document.querySelectorAll('#crOptionsRow .option').forEach(b=>{
-      if(b.textContent.trim() === String(r.count)) b.classList.add('correct');
+      if(b.dataset.valor === String(r.count)) b.classList.add('correct');
     });
     document.getElementById('crFeedback').textContent = 'Quase! Eram ' + r.count + '.';
     document.getElementById('crFeedback').className = 'feedback bad';
