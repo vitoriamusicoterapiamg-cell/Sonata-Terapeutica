@@ -144,9 +144,9 @@ let answered = false;
 
 // ---------- player name ----------
 const nameInput = document.getElementById('playerName');
-nameInput.value = localStorage.getItem('sonata_player_name') || '';
+try{ nameInput.value = localStorage.getItem('sonata_player_name') || ''; }catch(e){ /* armazenamento bloqueado */ }
 nameInput.addEventListener('input', ()=>{
-  localStorage.setItem('sonata_player_name', nameInput.value.trim());
+  try{ localStorage.setItem('sonata_player_name', nameInput.value.trim()); }catch(e){}
 });
 
 let lastGame = 'quiz';
@@ -159,7 +159,7 @@ function getList(key){
 function saveEntry(key, entry){
   const list = getList(key);
   list.push(entry);
-  localStorage.setItem(key, JSON.stringify(list));
+  try{ localStorage.setItem(key, JSON.stringify(list)); }catch(e){ /* sem armazenamento: o ranking não é salvo */ }
 }
 function bestByPlayer(key, field, lowerIsBetter){
   const list = getList(key);
