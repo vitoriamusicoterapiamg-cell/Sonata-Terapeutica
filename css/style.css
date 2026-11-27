@@ -360,3 +360,18 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 /* em tela grande (teclado), os botões de toque ficam menores */
 @media (hover:hover) and (pointer:fine){ .cm-botao{width:56px;height:56px;font-size:20px;} .cm-pulo{width:64px;height:64px;} }
 #cmRetrato{width:90px;height:120px;margin-bottom:2px;}
+
+/* criador de personagem */
+.cm-quem{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 10px;}
+.cm-chip{
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;
+  padding:7px 12px;font-size:13px;font-weight:600;
+}
+.cm-chip.escolhido{background:var(--teal);border-color:var(--teal);color:#EAF6F2;}
+.cm-criador{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;text-align:left;}
+.cm-linha{display:flex;flex-direction:column;gap:4px;}
+.cm-rotulo{font-size:12px;font-weight:600;opacity:0.65;}
+.cm-opcoes{display:flex;gap:6px;flex-wrap:wrap;}
+.cm-opcoes .cm-chip{padding:5px 10px;font-size:12px;}
+.cm-cor{width:28px;height:28px;border-radius:50%;border:2px solid rgba(34,26,51,0.15);padding:0;}
+.cm-cor.escolhido{border:3px solid var(--ink);box-shadow:0 0 0 2px var(--card) inset;}
