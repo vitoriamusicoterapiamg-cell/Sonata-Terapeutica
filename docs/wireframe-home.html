@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sonata Terapêutica — jogos musicais terapêuticos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F1E3;
+    --ink:#221A33;
+    --coral:#E14E2A;
+    --coral-ink:#7A2712;
+    --teal:#137566;
+    --teal-ink:#0B4038;
+    --gold:#E3A23A;
+    --gold-ink:#6E4A0F;
+    --card:#FFFDF7;
+    --line:rgba(34,26,51,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.wordmark{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 28px;}
+
+  /* header */
+  header{padding:28px 0 0;}
+  .headerbar{display:flex;align-items:center;justify-content:space-between;}
+  .wordmark{font-size:20px;color:var(--ink);white-space:nowrap;}
+  .wordmark span{color:var(--coral);}
+  nav{display:flex;gap:22px;font-size:15px;font-weight:500;color:var(--ink);}
+  nav a{color:inherit;text-decoration:none;opacity:0.7;}
+
+  /* staff motif */
+  .staff{width:100%;height:34px;margin:22px 0 8px;overflow:hidden;}
+  .staff svg{width:100%;height:100%;display:block;}
+
+  /* hero */
+  .hero{padding:18px 0 34px;display:flex;align-items:center;gap:36px;}
+  .hero-text{flex:1.2;}
+  .hero-text h1{font-size:44px;line-height:1.08;margin:0 0 16px;}
+  .hero-text p{font-size:17px;line-height:1.6;color:var(--ink);opacity:0.75;max-width:36ch;margin:0 0 22px;}
+  .cta{
+    display:inline-block;background:var(--coral);color:#FFF6EE;
+    font-weight:600;font-size:15px;padding:12px 22px;border-radius:10px;
+    text-decoration:none;
+  }
+  .hero-note{margin-top:14px;font-size:13px;color:var(--ink);opacity:0.5;}
+  .hero-badge{
+    flex:0.8;aspect-ratio:1/1;max-width:210px;border-radius:28px;
+    background:var(--teal);display:flex;align-items:center;justify-content:center;
+    font-size:78px;
+  }
+
+  /* section labels */
+  .section-label{font-size:14px;font-weight:600;color:var(--ink);opacity:0.55;margin:0 0 14px;}
+
+  /* bento grid */
+  .bento{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    grid-auto-rows:120px;
+    gap:14px;
+    margin-bottom:46px;
+  }
+  .cat{
+    border-radius:18px;border:1.5px solid var(--line);background:var(--card);
+    padding:16px;display:flex;flex-direction:column;justify-content:space-between;
+    position:relative;
+  }
+  .cat .emoji{font-size:26px;}
+  .cat .name{font-size:14.5px;font-weight:600;line-height:1.25;}
+  .cat.big{grid-column:span 2;grid-row:span 2;}
+  .cat.big .emoji{font-size:40px;}
+  .cat.big .name{font-size:19px;}
+  .cat.wide{grid-column:span 2;}
+  .cat.teal{background:var(--teal);border-color:var(--teal);}
+  .cat.teal .name{color:#EAF6F2;}
+  .cat.coral{background:var(--coral);border-color:var(--coral);}
+  .cat.coral .name{color:#FDEDE6;}
+  .cat.gold{background:var(--gold);border-color:var(--gold);}
+  .cat.gold .name{color:#3E2A05;}
+
+  /* games detail */
+  .games-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;}
+  .games-head h2{font-size:24px;margin:0;}
+  .games-head span{font-size:13px;color:var(--ink);opacity:0.5;}
+  .games{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:52px;
+  }
+  .game{
+    border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--card);
+  }
+  .game .idx{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:50%;background:var(--paper);
+    font-size:15px;margin-bottom:10px;
+  }
+  .game h3{font-size:16px;margin:0 0 6px;}
+  .game p{font-size:13.5px;line-height:1.5;color:var(--ink);opacity:0.72;margin:0;}
+
+  footer{border-top:1.5px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--ink);opacity:0.55;}
+
+  @media (max-width:640px){
+    .hero{flex-direction:column;align-items:flex-start;}
+    .hero-badge{max-width:140px;align-self:flex-start;}
+    .bento{grid-template-columns:repeat(2,1fr);grid-auto-rows:110px;}
+    .cat.big{grid-column:span 2;grid-row:span 1;aspect-ratio:2/1;}
+    .games{grid-template-columns:1fr;}
+    nav{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="headerbar">
+      <div class="wordmark">Sonata <span>Terapêutica</span></div>
+      <nav>
+        <a href="#">categorias</a>
+        <a href="#">sobre</a>
+        <a href="#">entrar</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="staff">
+    <svg viewBox="0 0 920 34" preserveAspectRatio="none">
+      <line x1="0" y1="4" x2="920" y2="4" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="12" x2="920" y2="12" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="20" x2="920" y2="20" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="28" x2="920" y2="28" stroke="var(--ink)" stroke-opacity="0.15"/>
+    </svg>
+  </div>
+
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Brincar com som, aprender junto</h1>
+      <p>Jogos musicais pensados para memória, ritmo, linguagem e emoções — de um jeito leve o bastante pra criança pequena e interessante o bastante pra criança maior.</p>
+      <a class="cta" href="#">Começar a jogar</a>
+      <div class="hero-note">isto é um rascunho — cores e tom ainda em aberto</div>
+    </div>
+    <div class="hero-badge">🎵</div>
+  </section>
+
+  <div class="section-label">tela inicial</div>
+  <div class="bento">
+    <div class="cat big coral">
+      <div class="emoji">🎵</div>
+      <div class="name">Jogos Musicais</div>
+    </div>
+    <div class="cat">
+      <div class="emoji">🧠</div>
+      <div class="name">Memória e Atenção</div>
+    </div>
+    <div class="cat teal">
+      <div class="emoji">👂</div>
+      <div class="name">Percepção Auditiva</div>
+    </div>
+    <div class="cat">
+      <div class="emoji">👀</div>
+      <div class="name">Percepção Visual</div>
+    </div>
+    <div class="cat">
+      <div class="emoji">🥁</div>
+      <div class="name">Ritmo e Coordenação</div>
+    </div>
+    <div class="cat wide gold">
+      <div class="emoji">😊</div>
+      <div class="name">Emoções</div>
+    </div>
+    <div class="cat">
+      <div class="emoji">🔤</div>
+      <div class="name">Linguagem</div>
+    </div>
+    <div class="cat">
+      <div class="emoji">🔢</div>
+      <div class="name">Matemática</div>
+    </div>
+    <div class="cat wide">
+      <div class="emoji">🎨</div>
+      <div class="name">Atividades Criativas</div>
+    </div>
+    <div class="cat teal">
+      <div class="emoji">🎮</div>
+      <div class="name">Jogos</div>
+    </div>
+  </div>
+
+  <div class="games-head">
+    <h2>Dentro de "Jogos Musicais"</h2>
+    <span>exemplo de como uma categoria se abre</span>
+  </div>
+  <div class="games">
+    <div class="game">
+      <div class="idx">🎶</div>
+      <h3>Complete a música</h3>
+      <p>A criança escuta um trecho e escolhe qual palavra ou nota vem depois.</p>
+    </div>
+    <div class="game">
+      <div class="idx">🥁</div>
+      <h3>Qual instrumento está tocando?</h3>
+      <p>Toca um som, aparecem três instrumentos, a criança escolhe o certo.</p>
+    </div>
+    <div class="game">
+      <div class="idx">🧠</div>
+      <h3>Memória musical</h3>
+      <p>Cartinhas com instrumentos, notas ou personagens para parear.</p>
+    </div>
+    <div class="game">
+      <div class="idx">👏</div>
+      <h3>Siga o ritmo</h3>
+      <p>Aparece uma sequência de batidas e a criança precisa reproduzir.</p>
+    </div>
+    <div class="game">
+      <div class="idx">🔎</div>
+      <h3>Encontre o par</h3>
+      <p>Associar instrumento a som, animal a som, emoção a expressão.</p>
+    </div>
+    <div class="game">
+      <div class="idx">🎡</div>
+      <h3>Roleta musical</h3>
+      <p>Gira e aparece uma proposta: bata três vezes, cante, toque o tambor.</p>
+    </div>
+  </div>
+
+  <div class="staff">
+    <svg viewBox="0 0 920 34" preserveAspectRatio="none">
+      <line x1="0" y1="4" x2="920" y2="4" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="12" x2="920" y2="12" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="20" x2="920" y2="20" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="28" x2="920" y2="28" stroke="var(--ink)" stroke-opacity="0.15"/>
+    </svg>
+  </div>
+
+  <div class="games-head">
+    <h2>Dentro de "Linguagem"</h2>
+    <span>a pauta como caminho de palavras</span>
+  </div>
+  <div class="games">
+    <div class="game"><div class="idx">🎤</div><h3>Complete a canção</h3><p>Completar palavras ou versos com apoio visual.</p></div>
+    <div class="game"><div class="idx">🎵</div><h3>Rima rítmica</h3><p>Encontrar palavras que rimam e bater o ritmo.</p></div>
+    <div class="game"><div class="idx">❓</div><h3>Qual palavra sumiu?</h3><p>Ouvir uma frase ou canção e identificar a palavra retirada.</p></div>
+    <div class="game"><div class="idx">🥊</div><h3>Batalha das sílabas</h3><p>Separar palavras em sílabas acompanhando batidas.</p></div>
+    <div class="game"><div class="idx">📖</div><h3>História musical</h3><p>Organizar imagens para construir uma sequência narrativa.</p></div>
+    <div class="game"><div class="idx">🕵️</div><h3>Quem sou eu?</h3><p>Pistas sonoras e visuais para descobrir objetos, animais ou personagens.</p></div>
+  </div>
+
+  <div class="games-head">
+    <h2>Dentro de "Matemática"</h2>
+    <span>a pauta como sequência e contagem</span>
+  </div>
+  <div class="games">
+    <div class="game"><div class="idx">🔢</div><h3>Conte os ritmos</h3><p>Contar batidas e associar ao número.</p></div>
+    <div class="game"><div class="idx">➕</div><h3>Complete a sequência</h3><p>Sequências numéricas apresentadas como padrões rítmicos.</p></div>
+    <div class="game"><div class="idx">⚖️</div><h3>Mais ou menos?</h3><p>Comparar quantidades de instrumentos ou notas.</p></div>
+    <div class="game"><div class="idx">🛒</div><h3>Mercadinho musical</h3><p>Somar valores de instrumentos e objetos.</p></div>
+    <div class="game"><div class="idx">🔺</div><h3>Formas em movimento</h3><p>Identificar formas geométricas presentes em instrumentos.</p></div>
+    <div class="game"><div class="idx">🎼</div><h3>Desafio do compasso</h3><p>Trabalhar sequência, agrupamento e noção de quantidade.</p></div>
+  </div>
+
+  <div class="games-head">
+    <h2>Dentro de "Percepção Visual"</h2>
+    <span>a pauta como caminho para encontrar elementos</span>
+  </div>
+  <div class="games">
+    <div class="game"><div class="idx">🎼</div><h3>Encontre a nota perdida</h3><p>Localizar um elemento específico entre vários.</p></div>
+    <div class="game"><div class="idx">🔍</div><h3>Qual é diferente?</h3><p>Identificar a figura que não pertence ao grupo.</p></div>
+    <div class="game"><div class="idx">🧠</div><h3>Memória musical</h3><p>Jogo da memória com instrumentos, símbolos e personagens.</p></div>
+    <div class="game"><div class="idx">✏️</div><h3>Complete o desenho</h3><p>Descobrir o que falta na imagem.</p></div>
+    <div class="game"><div class="idx">〰️</div><h3>Siga a pauta</h3><p>Acompanhar visualmente caminhos e sequências.</p></div>
+    <div class="game"><div class="idx">🎷</div><h3>Instrumento escondido</h3><p>Caça-objetos em cenários musicais.</p></div>
+    <div class="game"><div class="idx">🪞</div><h3>Espelho musical</h3><p>Encontrar diferenças entre duas imagens.</p></div>
+  </div>
+
+  <div class="games-head">
+    <h2>Dentro de "Atividades Criativas"</h2>
+    <span>a pauta como espaço de criação</span>
+  </div>
+  <div class="games">
+    <div class="game"><div class="idx">🎹</div><h3>Minha própria música</h3><p>Criar uma pequena sequência sonora.</p></div>
+    <div class="game"><div class="idx">🎨</div><h3>Pinte o som</h3><p>Escolher cores para representar diferentes sons.</p></div>
+    <div class="game"><div class="idx">🎸</div><h3>Monte sua banda</h3><p>Selecionar instrumentos e personagens.</p></div>
+    <div class="game"><div class="idx">🔨</div><h3>Crie seu instrumento</h3><p>Atividade de desenho e criação.</p></div>
+    <div class="game"><div class="idx">🖍️</div><h3>Desenhe a música</h3><p>Transformar uma música ouvida em imagem.</p></div>
+    <div class="game"><div class="idx">🥁</div><h3>Componha seu ritmo</h3><p>Arrastar símbolos musicais para criar padrões.</p></div>
+    <div class="game"><div class="idx">📚</div><h3>História sonora</h3><p>Criar uma narrativa utilizando sons e instrumentos.</p></div>
+    <div class="game"><div class="idx">📊</div><h3>Meu musicograma</h3><p>Representar graficamente uma música.</p></div>
+  </div>
+
+  <footer>rascunho de wireframe — cores e tipografia são pontos de partida, não decisões finais</footer>
+
+</div>
+</body>
+</html>
