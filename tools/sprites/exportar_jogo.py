@@ -45,7 +45,9 @@ def maos(folha, regioes, cw, ch):
             if len(xx) == 0: out.append([cw // 2, int(topo + 0.55 * alt)]); continue
             x = xx.max() if direita else xx.min()
             perto = np.abs(xx - x) <= 2
-            out.append([int(x), int(np.median(yy[perto]))])
+            # a mão nunca fica na altura da cabeça (o objeto cobriria o rosto)
+            y = max(int(np.median(yy[perto])), int(topo + 0.5 * alt))
+            out.append([int(x), y])
     return out
 
 dados = {}

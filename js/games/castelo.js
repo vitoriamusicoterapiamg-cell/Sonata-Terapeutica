@@ -489,35 +489,44 @@ function cmDesenharPersonagem(g, j){
 }
 
 // Objeto que o personagem segura: batuta, raio ou clave de sol.
+// A origem é a mão. Nada sobe a partir da mão (a cabeça dos personagens é grande e o
+// objeto cobriria o rosto): a batuta e o raio apontam para a frente e a clave fica
+// pendurada, segura pela parte de cima.
 function cmDesenharObjetoNaMao(g, tipo, mao){
   if(!tipo || tipo === 'nada') return;
   g.save();
   g.translate(mao.x, mao.y);
   if(tipo === 'batuta'){
     g.strokeStyle = '#F4EEE0'; g.lineWidth = 1.6; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(9, -9); g.stroke();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(11, -3); g.stroke();
+    g.strokeStyle = 'rgba(60,40,30,0.5)'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(0, 0.9); g.lineTo(11, -2.1); g.stroke();
   } else if(tipo === 'raio'){
-    // raio amarelo com brilho, apontando para cima
-    g.rotate(0.35);
+    // raio amarelo com brilho, deitado, com a ponta para a frente
+    g.translate(2, 0);
+    g.rotate(Math.PI / 2 - 0.15);
+    g.scale(0.75, 0.75);
     g.shadowColor = 'rgba(255,214,64,0.9)'; g.shadowBlur = 6;
-    g.fillStyle = '#FFD23F'; g.strokeStyle = '#B97F00'; g.lineWidth = 0.8; g.lineJoin = 'round';
+    g.fillStyle = '#FFD23F'; g.strokeStyle = '#B97F00'; g.lineWidth = 1; g.lineJoin = 'round';
     g.beginPath();
     g.moveTo(2, -22); g.lineTo(-5, -9); g.lineTo(0, -9); g.lineTo(-3, 1);
     g.lineTo(6, -12); g.lineTo(1, -12); g.lineTo(6, -22);
     g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke();
   } else if(tipo === 'clave'){
-    // clave de sol desenhada em traço, dourada
-    g.strokeStyle = '#D9A43A'; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round';
+    // clave de sol dourada, pendurada na mão pela ponta de cima
+    g.translate(1, 21 * 0.7);
+    g.scale(0.7, 0.7);
+    g.strokeStyle = '#D9A43A'; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath();
-    g.moveTo(1.5, 4);                                   // gancho de baixo
+    g.moveTo(1.5, 4);
     g.quadraticCurveTo(-2.5, 4.5, -2, 2);
-    g.lineTo(1.5, -21);                                 // haste até o alto
-    g.bezierCurveTo(4.5, -24, 6, -18, 0.5, -13.5);      // laço de cima
-    g.bezierCurveTo(-5, -9, -5, -2.5, 0.5, -2);         // barriga
-    g.bezierCurveTo(5.5, -1.5, 5, -8, 1, -8);           // espiral para dentro
+    g.lineTo(1.5, -21);
+    g.bezierCurveTo(4.5, -24, 6, -18, 0.5, -13.5);
+    g.bezierCurveTo(-5, -9, -5, -2.5, 0.5, -2);
+    g.bezierCurveTo(5.5, -1.5, 5, -8, 1, -8);
     g.bezierCurveTo(-1.5, -8, -1.5, -5, 0.8, -4.8);
     g.stroke();
-    g.fillStyle = '#D9A43A'; g.beginPath(); g.arc(-1.6, 3, 1.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#D9A43A'; g.beginPath(); g.arc(-1.6, 3, 1.6, 0, Math.PI * 2); g.fill();
   }
   g.restore();
 }
