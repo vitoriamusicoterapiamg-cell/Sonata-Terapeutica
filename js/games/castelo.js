@@ -13,6 +13,7 @@
 //   m  plataforma que se move de um lado para o outro (vários m seguidos = uma plataforma)
 //   Q D  queijo e pão de queijo (só nas fases com "itens", como Minas Gerais)
 //   v  bloco da clave de sol: batendo a cabeça embaixo dele, sai uma clave que devolve um coração
+//   b  tambor-trampolim: caindo em cima dele, a personagem quica bem alto
 // Fases. Cada uma tem um mapa (9 linhas; cada caractere é um bloco de 40 px), um tema
 // de cores e a música que as notas tocam. Símbolos do mapa: veja o comentário do topo.
 const CM_FASES = [
@@ -87,6 +88,25 @@ const CM_FASES = [
     '############   ###############      ###############    ##################      ##################    ###############################',
     ],
   },
+  {
+    nome: 'Acima das Nuvens', icone: '☁️', chave: 'sonata_scores_castelo4',
+    // "Irmão Jacó" (Frère Jacques, melodia tradicional, domínio público)
+    melodia: ['C4','D4','E4','C4', 'C4','D4','E4','C4', 'E4','F4','G4', 'E4','F4','G4',
+              'G4','A4','G4','F4','E4','C4', 'G4','A4','G4','F4','E4','C4', 'C4','G3','C4', 'C4','G3','C4'],
+    tema: {ceu: ['#D8E6F4', '#F3EEF6'], fundo: 'nuvens', morros: 'rgba(150,140,200,0.12)',
+           chao: '#E6ECF5', grama: '#FFFFFF', bloco: 'nuvem'},
+    mapa: [
+    '                                                                                                                                        ',
+    '         T                 oo                    P                     R                  F                        S                    ',
+    '         o                    V                   o                   o o                  ooo                                          ',
+    '                             ===    oo      ooo                            o o             ===            o                             ',
+    '              ooo   v                       ===            o        v      ====   oo                                                    ',
+    '     ooo                            mmmm                                                                 mmm   ooo     oo               ',
+    '  @      b              e  b     e               b  e  c  mmm    e     b     e   mmmm    b      e   e  c           b  e  e      C       ',
+    '##############   ##################      #################    ###################     ###################    ###########################',
+    '##############   ##################      #################    ###################     ###################    ###########################',
+    ],
+  },
 ];
 let cmFase = 0;                                    // índice da fase escolhida (lembrada no aparelho)
 try{ cmFase = Math.min(CM_FASES.length - 1, Math.max(0, Number(localStorage.getItem('sonata_castelo_fase')) || 0)); }catch(e){}
@@ -96,7 +116,7 @@ const CM_TILE = 40, CM_H = 360;
 // trecho menor (480) para a personagem e os objetos aparecerem maiores.
 let cmVW = 640;
 const CM_INSTRUMENTOS = {T:'Tambor', V:'Violão', P:'Piano', R:'Trompete', F:'Flauta', S:'Sino'};
-const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45};
+const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45, quique:830};
 const CM_VIDAS = 3;   // corações: esbarrar num Desafinado ou cair num buraco tira um; sem corações, o jogo acaba
 
 const CORES = {papel:'#F7F1E3', tinta:'#221A33', coral:'#E14E2A', teal:'#137566', tealEscuro:'#0B4038',
@@ -115,7 +135,7 @@ function cmSolido(col, lin){
   if(col < 0) return true;                                  // parede invisível no começo
   if(lin < 0 || lin >= CM_MAPA.length || col >= CM_MAPA[0].length) return false;
   const ch = CM_MAPA[lin][col];
-  return ch === '#' || ch === '=' || ch === 'v';
+  return ch === '#' || ch === '=' || ch === 'v' || ch === 'b';
 }
 
 function cmNovaPartida(){
@@ -307,8 +327,9 @@ function cmAtualizar(dt){
   }
   if(!cmTeclas.pulo){
     j.pulando = false;
-    if(j.vy < -250) j.vy = -250;   // soltar o botão cedo = pulo mais baixo
+    if(j.vy < -250 && !j.quicando) j.vy = -250;   // soltar o botão cedo = pulo mais baixo (menos no quique do tambor)
   }
+  if(j.vy >= 0) j.quicando = false;
   // plataformas móveis: andam e levam junto quem está em cima (no relógio do jogo)
   cm.relogio = (cm.relogio || 0) + dt;
   cm.plataformas.forEach(pl=>{
@@ -333,6 +354,19 @@ function cmAtualizar(dt){
     }
   }
   if(r.chao || r.teto) j.vy = 0;
+  // caiu em cima de um tambor-trampolim: quica bem alto
+  if(r.chao){
+    const linPe = Math.floor((j.y + j.h + 1) / CM_TILE);
+    for(let c = Math.floor((j.x + 4) / CM_TILE); c <= Math.floor((j.x + j.w - 5) / CM_TILE); c++){
+      if(CM_MAPA[linPe] && CM_MAPA[linPe][c] === 'b'){
+        j.vy = -CM_FISICA.quique; j.quicando = true; r.chao = false; j.pulando = true;
+        cm.tamborBatido = {c, l: linPe, t: 0.18};
+        tocarNota('tambor', 'C3', {volume: 1.0});
+        break;
+      }
+    }
+  }
+  if(cm.tamborBatido) cm.tamborBatido.t -= dt;
   // pousou numa plataforma? (só vindo de cima)
   j.plataforma = null;
   if(j.vy >= 0){
@@ -571,7 +605,24 @@ function cmDesenhar(){
   ceu.addColorStop(0, tema.ceu[0]); ceu.addColorStop(1, tema.ceu[1]);
   g.fillStyle = ceu; g.fillRect(0, 0, cmVW, CM_H);
 
-  if(tema.fundo === 'minas'){
+  if(tema.fundo === 'nuvens'){
+    // nuvens ao fundo em duas camadas (andam devagar) e estrelinhas
+    [[0.12, 0.55, 170], [0.3, 0.8, 230]].forEach(([vel, alfa, yb])=>{
+      g.save(); g.translate(-camX * vel, 0);
+      g.fillStyle = 'rgba(255,255,255,' + alfa + ')';
+      for(let x = -60, k = 0; x < larguraFase * vel + cmVW + 200; x += 210, k++){
+        const yy = yb - (k % 3) * 35;
+        g.beginPath(); g.ellipse(x + 35, yy + 8, 62, 22, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(x + 12, yy, 24, 0, Math.PI * 2); g.arc(x + 38, yy - 12, 30, 0, Math.PI * 2); g.arc(x + 64, yy, 22, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    });
+    g.fillStyle = 'rgba(227,162,58,0.45)';
+    for(let k = 0; k < 18; k++){
+      const sx = (k * 157 - camX * 0.05) % (cmVW + 40), sy = 20 + (k * 41 % 90);
+      g.beginPath(); g.arc(sx < 0 ? sx + cmVW + 40 : sx, sy, 1.8 + (k % 2), 0, Math.PI * 2); g.fill();
+    }
+  } else if(tema.fundo === 'minas'){
     // serras de Minas ao fundo (bem claras, andam devagar)
     g.save(); g.translate(-camX * 0.12, 0);
     g.fillStyle = 'rgba(140,110,90,0.14)';
@@ -650,7 +701,16 @@ function cmDesenhar(){
     for(let c=c0;c<=c1;c++){
       const ch = CM_MAPA[l][c];
       const x = c * CM_TILE, y = l * CM_TILE;
-      if(ch === 'v'){
+      if(ch === 'b'){
+        // tambor-trampolim (afunda um pouquinho quando quica)
+        const amassa = cm.tamborBatido && cm.tamborBatido.c === c && cm.tamborBatido.l === l && cm.tamborBatido.t > 0 ? 6 : 0;
+        const top = y + 10 + amassa;
+        g.fillStyle = '#D9543A'; g.fillRect(x + 3, top, CM_TILE - 6, y + CM_TILE - top);
+        g.strokeStyle = '#F2C14E'; g.lineWidth = 2;
+        g.beginPath(); for(let k = 0; k < 4; k++){ g.moveTo(x + 5 + k * 10, top + 3); g.lineTo(x + 10 + k * 10, y + CM_TILE - 3); } g.stroke();
+        g.fillStyle = '#FFF8EC'; g.beginPath(); g.ellipse(x + CM_TILE / 2, top, CM_TILE / 2 - 2, 6, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#8A3524'; g.lineWidth = 1.5; g.stroke();
+      } else if(ch === 'v'){
         const usado = cm.blocosUsados[c + ',' + l];
         g.fillStyle = usado ? '#B9A58A' : '#F0B43C'; g.fillRect(x + 1, y + 1, CM_TILE - 2, CM_TILE - 2);
         g.strokeStyle = usado ? '#8D7A62' : '#9A6A12'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, CM_TILE - 4, CM_TILE - 4);
@@ -663,11 +723,20 @@ function cmDesenhar(){
         if(!cmSolido(c, l - 1)){
           g.fillStyle = tema.grama; g.fillRect(x, y, CM_TILE, 12);
           g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, CM_TILE, 3);
+          if(tema.bloco === 'nuvem'){     // borda de nuvem fofa
+            g.fillStyle = '#FFFFFF';
+            g.beginPath(); g.arc(x + 10, y + 4, 10, 0, Math.PI * 2); g.arc(x + 30, y + 4, 10, 0, Math.PI * 2); g.fill();
+          }
           if(tema.bloco === 'madeira'){   // tufinhos de grama
             g.fillStyle = tema.grama;
             g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + 11, y - 6); g.lineTo(x + 14, y); g.moveTo(x + 24, y); g.lineTo(x + 28, y - 8); g.lineTo(x + 31, y); g.fill();
           }
         }
+      } else if(ch === '=' && tema.bloco === 'nuvem'){
+        // bloco de nuvem fofinha
+        g.fillStyle = '#FFFFFF';
+        g.beginPath(); g.arc(x + 12, y + 22, 13, 0, Math.PI * 2); g.arc(x + 28, y + 20, 14, 0, Math.PI * 2); g.arc(x + 20, y + 13, 12, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(150,170,205,0.35)'; g.fillRect(x + 2, y + 30, CM_TILE - 4, 6);
       } else if(ch === '=' && tema.bloco === 'tijolo'){
         // tijolinho mineiro
         g.fillStyle = '#C47452'; g.fillRect(x, y, CM_TILE, CM_TILE);
@@ -696,6 +765,14 @@ function cmDesenhar(){
 
   // plataformas móveis (tronco com folhas)
   cm.plataformas.forEach(pl=>{
+    if(CM_FASES[cm.fase].tema.bloco === 'nuvem'){
+      // no céu: plataforma de nuvem
+      g.fillStyle = '#FFFFFF';
+      for(let k = 10; k < pl.w - 4; k += 20){ g.beginPath(); g.arc(pl.x + k, pl.y + 4, 11, 0, Math.PI * 2); g.fill(); }
+      g.fillRect(pl.x + 2, pl.y + 2, pl.w - 4, pl.h - 2);
+      g.fillStyle = 'rgba(150,170,205,0.35)'; g.fillRect(pl.x + 4, pl.y + pl.h - 4, pl.w - 8, 4);
+      return;
+    }
     g.fillStyle = '#8A5A2B';
     g.beginPath(); g.roundRect ? g.roundRect(pl.x, pl.y, pl.w, pl.h, 7) : g.rect(pl.x, pl.y, pl.w, pl.h); g.fill();
     g.fillStyle = '#5E3A1A'; for(let k = 12; k < pl.w - 6; k += 22) g.fillRect(pl.x + k, pl.y + 4, 2, pl.h - 7);

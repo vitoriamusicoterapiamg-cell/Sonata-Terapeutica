@@ -271,6 +271,7 @@ const quadrosNovos = [
   {id:'lbListCastelo',    titulo:'🏰 Castelo da Música · fase 1', chave:'sonata_scores_castelo',  campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListCastelo2',   titulo:'🌳 Castelo da Música · fase 2', chave:'sonata_scores_castelo2', campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListCastelo3',   titulo:'🧀 Castelo da Música · fase 3', chave:'sonata_scores_castelo3', campo:'points',   menor:false, sufixo:()=> ' pontos'},
+  {id:'lbListCastelo4',   titulo:'☁️ Castelo da Música · fase 4', chave:'sonata_scores_castelo4', campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListEspelhoMov', titulo:'🪩 Espelho de movimentos',  chave:'sonata_scores_espelhomov', campo:'level',    menor:false, sufixo:()=> ' rodadas'},
 ];
 function renderQuadrosNovos(){

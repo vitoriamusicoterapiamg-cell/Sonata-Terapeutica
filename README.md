@@ -110,11 +110,14 @@ Cada fase é uma entrada em `CM_FASES` (`js/games/castelo.js`): nome, música (u
 tema de cores e um mapa de texto de 9 linhas, em que cada caractere é um bloco:
 
 `#` chão · `=` bloco · `m` plataforma que se move · `o` nota · `e` Desafinado · `c` bandeira ·
-`@` início · `C` castelo · `T V P R F S` instrumentos · `v` bloco da clave de sol (devolve um coração).
+`@` início · `C` castelo · `T V P R F S` instrumentos · `v` bloco da clave de sol (devolve um coração) · `b` tambor-trampolim.
 
 - Fase 1 · Campo: "Brilha, brilha, estrelinha".
 - Fase 2 · Floresta Encantada: "Hino à Alegria", com plataformas móveis sobre os buracos.
 - Fase 3 · Minas Gerais: serras, casinhas coloniais e igrejinhas em tons suaves; no lugar dos
   instrumentos, 3 queijos e 3 pães de queijo (`Q` e `D` no mapa, imagens em `js/fase3-dados.js`).
+
+- Fase 4 · Acima das Nuvens: "Irmão Jacó"; tambores-trampolim (`b` no mapa) que fazem a personagem quicar
+  bem alto, para alcançar os instrumentos no céu.
 
 Para criar outra fase, acrescente uma entrada em `CM_FASES` e um quadro em `quadrosNovos` (`js/core.js`).
