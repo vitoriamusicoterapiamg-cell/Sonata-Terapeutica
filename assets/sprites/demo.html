@@ -29,9 +29,17 @@
     animation:andar-css 0.8s steps(8) infinite;
   }
   @keyframes andar-css{ from{background-position:0 0;} to{background-position:calc(var(--w) * -8) 0;} }
-  .escolha{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;}
-  .escolha button{padding:9px 16px;border-radius:999px;border:2px solid rgba(59,42,34,0.2);background:#FFF9F2;font-weight:700;font-size:15px;cursor:pointer;}
-  .escolha button.ativo{background:#3B2A22;color:#fff;border-color:#3B2A22;}
+  /* a turminha inteira andando no topo */
+  .desfile{display:flex;justify-content:space-around;align-items:flex-end;gap:4px;background:linear-gradient(#FCE9C8, #F8EBDD);
+    border-radius:16px;border:1.5px solid rgba(59,42,34,0.15);padding:14px 6px 0;margin:10px 0 18px;position:relative;}
+  .desfile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:#137566;border-radius:0 0 14px 14px;}
+  .desfile canvas{width:23%;max-width:150px;height:auto;background:none;border:none;border-radius:0;position:relative;z-index:1;margin-bottom:6px;}
+  /* cartões para escolher o personagem */
+  .escolha{display:grid;grid-template-columns:repeat(4, 1fr);gap:10px;margin:8px 0 6px;}
+  .escolha button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 10px;border-radius:16px;
+    border:2.5px solid rgba(59,42,34,0.15);background:#FFF9F2;font-weight:800;font-size:15px;cursor:pointer;color:#3B2A22;}
+  .escolha button canvas{width:72px;height:96px;background:none;border:none;border-radius:0;}
+  .escolha button.ativo{border-color:#E8623D;background:#FFF1EA;box-shadow:0 3px 0 #E8623D;}
 
   /* ---------- 2) Recorte com JavaScript + canvas: drawImage ---------- */
   canvas{display:block;width:100%;max-width:720px;background:linear-gradient(#FCE9C8, #F8EBDD 70%);border-radius:14px;border:1.5px solid rgba(59,42,34,0.15);touch-action:none;}
@@ -43,6 +51,8 @@
 <body>
 <div class="pagina">
   <h1>Sprites da Turminha</h1>
+  <div class="desfile" id="desfile"></div>
+  <p><b>Escolha um personagem</b> para ver todos os quadros dele e testar andar e pular:</p>
   <div class="escolha" id="escolha"></div>
   <p id="descricao"></p>
 
@@ -99,15 +109,39 @@ function escolher(nome){
   document.getElementById('descricao').innerHTML =
     `Arquivo <code>${FOLHA.imagem}</code>: 8 colunas × 4 linhas, células de ${FOLHA.largura} × ${FOLHA.altura} px, ` +
     `fundo transparente. Linha 0 = andar →, 1 = andar ←, 2 = pular →, 3 = pular ←. Os pés ficam na altura ${FOLHA.pesY} da célula.`;
-  document.querySelectorAll('#escolha button').forEach(b=> b.classList.toggle('ativo', b.textContent === nome));
+  document.querySelectorAll('#escolha button').forEach(b=> b.classList.toggle('ativo', b.dataset.nome === nome));
   montarFila();
 }
-Object.keys(PERSONAGENS).forEach(nome=>{
+// cartões de escolha (com o desenho do personagem parado) e o desfile da turminha andando
+const imagens = {};
+const desfile = [];
+Object.entries(PERSONAGENS).forEach(([nome, P])=>{
+  const im = new Image(); im.src = P.imagem; imagens[nome] = im;
   const b = document.createElement('button');
-  b.textContent = nome;
+  b.dataset.nome = nome;
+  const mini = document.createElement('canvas'); mini.width = 144; mini.height = 192;
+  b.appendChild(mini);
+  b.appendChild(document.createTextNode(nome));
   b.addEventListener('click', ()=> escolher(nome));
   document.getElementById('escolha').appendChild(b);
+  im.addEventListener('load', ()=>{
+    const g2 = mini.getContext('2d'); const e = 184 / P.pesY;   // pés na base, todos do mesmo tamanho
+    g2.drawImage(im, 0, 0, P.largura, P.altura, 72 - P.largura * e / 2 * 0.8, 188 - P.pesY * e * 0.8, P.largura * e * 0.8, P.altura * e * 0.8);
+  });
+  const c = document.createElement('canvas'); c.width = 150; c.height = 200;
+  document.getElementById('desfile').appendChild(c);
+  desfile.push({c, P, im, fase: desfile.length * 2});
 });
+function animarDesfile(t){
+  desfile.forEach(d=>{
+    const g3 = d.c.getContext('2d'); g3.clearRect(0, 0, 150, 200);
+    if(!d.im.complete || !d.im.naturalWidth) return;
+    const q = 1 + Math.floor(t / 90 + d.fase) % 7, e = 0.85;
+    g3.drawImage(d.im, q * d.P.largura, 0, d.P.largura, d.P.altura, 75 - d.P.largura * e / 2, 196 - d.P.pesY * e, d.P.largura * e, d.P.altura * e);
+  });
+  requestAnimationFrame(animarDesfile);
+}
+requestAnimationFrame(animarDesfile);
 escolher('Tia Vitória');
 const tela = document.getElementById('tela'), g = tela.getContext('2d');
 const ESCALA = 0.55;      // tamanho na tela (no jogo, ajuste à altura da personagem)
