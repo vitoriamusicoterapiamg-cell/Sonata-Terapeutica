@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Turminha da Música</title>
+<meta name="description" content="Jogo infantil: toque nos personagens para eles cantarem e repita as sequências musicais.">
+<style>
+  /* ---------- cores e base ---------- */
+  :root{
+    --fundo:#F8EBDD;
+    --fundo-escuro:#F1DCC6;
+    --tinta:#3B2A22;
+    --tinta-suave:#7A6457;
+    --cartao:#FFF9F2;
+    --linha:rgba(59,42,34,0.14);
+    --coral:#E8623D;
+    --bom:#2E9A5B;
+    --ruim:#D2553F;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--fundo);
+    color:var(--tinta);
+    font-family:ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;}
+  .pagina{max-width:960px;margin:0 auto;padding:20px 16px 40px;}
+
+  /* ---------- topo ---------- */
+  header{text-align:center;margin-bottom:14px;}
+  h1{
+    font-size:clamp(28px, 6vw, 44px);margin:4px 0 2px;letter-spacing:-0.01em;
+    color:var(--tinta);
+  }
+  h1 .nota{display:inline-block;color:var(--coral);animation:balanca-nota 2.4s ease-in-out infinite;}
+  @keyframes balanca-nota{0%,100%{transform:rotate(-8deg) translateY(0);}50%{transform:rotate(8deg) translateY(-4px);}}
+  .subtitulo{margin:0;color:var(--tinta-suave);font-size:15px;}
+
+  .modos{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 12px;}
+  .modo{
+    border:2px solid var(--linha);background:var(--cartao);color:var(--tinta);
+    border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;
+    transition:transform .15s, background .15s, border-color .15s;
+  }
+  .modo:hover{transform:translateY(-2px);}
+  .modo.ativo{background:var(--tinta);color:var(--fundo);border-color:var(--tinta);}
+
+  .placar{
+    display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;
+    font-size:14px;font-weight:700;color:var(--tinta-suave);min-height:30px;
+  }
+  .placar[hidden]{display:none;}
+  .placar span{background:var(--cartao);border:1.5px solid var(--linha);border-radius:999px;padding:5px 12px;}
+  .placar b{color:var(--tinta);}
+
+  /* balão de mensagem */
+  .balao{
+    margin:0 auto 6px;max-width:520px;text-align:center;font-size:clamp(16px, 3.6vw, 20px);font-weight:800;
+    background:var(--cartao);border:2px solid var(--linha);border-radius:18px;padding:10px 16px;position:relative;
+    transition:transform .2s, background .2s, color .2s;
+  }
+  .balao::after{
+    content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;background:var(--cartao);
+    border-right:2px solid var(--linha);border-bottom:2px solid var(--linha);transform:translateX(-50%) rotate(45deg);
+  }
+  .balao.bom{color:var(--bom);}
+  .balao.ruim{color:var(--ruim);}
+  .balao.pulso{animation:pulso-balao .35s ease;}
+  @keyframes pulso-balao{50%{transform:scale(1.05);}}
+
+  /* ---------- palco com a turminha ---------- */
+  .palco{
+    position:relative;margin-top:18px;padding:10px 6px 0;
+    display:grid;grid-template-columns:repeat(5, 1fr);gap:clamp(2px, 1.5vw, 14px);align-items:end;
+  }
+  .palco::before{   /* chão */
+    content:"";position:absolute;left:0;right:0;bottom:30px;height:44%;
+    background:radial-gradient(ellipse at 50% 100%, var(--fundo-escuro) 0%, transparent 70%);
+    z-index:0;pointer-events:none;
+  }
+  .boneco{
+    position:relative;z-index:1;background:none;border:none;padding:0;
+    display:flex;flex-direction:column;align-items:center;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  }
+  .boneco svg{width:100%;height:auto;display:block;overflow:visible;transition:transform .2s ease;}
+  .boneco:hover svg, .boneco:focus-visible svg{transform:translateY(-4px) scale(1.03);}
+  .boneco:focus-visible{outline:none;}
+  .boneco:focus-visible .nome{outline:3px solid var(--cor);outline-offset:2px;}
+  .nome{
+    margin-top:2px;font-size:clamp(11px, 2.6vw, 15px);font-weight:800;color:var(--tinta);
+    background:var(--cartao);border:2px solid var(--cor);border-radius:999px;padding:2px 10px;
+    white-space:nowrap;transition:background .2s, color .2s;
+  }
+  .tecla{display:block;font-size:10px;font-weight:700;color:var(--tinta-suave);margin-top:3px;}
+  @media (hover:none){ .tecla{display:none;} }
+
+  /* aura colorida quando o personagem canta */
+  .aura{
+    position:absolute;left:50%;bottom:34px;width:86%;aspect-ratio:1;border-radius:50%;
+    transform:translateX(-50%) scale(0.6);opacity:0;pointer-events:none;
+    background:radial-gradient(circle, var(--cor) 0%, transparent 68%);
+    transition:opacity .2s, transform .25s;z-index:-1;
+  }
+  .boneco.cantando .aura{opacity:0.45;transform:translateX(-50%) scale(1);}
+  .boneco.cantando .nome{background:var(--cor);color:#fff;}
+
+  /* ---------- animações dos sprites (partes do SVG) ---------- */
+  .corpo{transform-box:view-box;transform-origin:0px 0px;animation:respira 2.6s ease-in-out infinite;animation-delay:var(--atraso);}
+  @keyframes respira{0%,100%{transform:translateY(0) scaleY(1);}50%{transform:translateY(-0.8px) scaleY(1.015);}}
+
+  .braco{transform-box:view-box;transform-origin:5.5px -29.5px;animation:acena 1.9s ease-in-out infinite;animation-delay:var(--atraso);}
+  @keyframes acena{0%,100%{transform:rotate(6deg);}50%{transform:rotate(-14deg);}}
+
+  .cabeca{transform-box:view-box;transform-origin:2px -33px;animation:inclina 3.4s ease-in-out infinite;animation-delay:var(--atraso);}
+  @keyframes inclina{0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}
+
+  .cabelo-tras{transform-box:view-box;transform-origin:-4px -48px;animation:cabelo 3.4s ease-in-out infinite;animation-delay:var(--atraso);}
+  @keyframes cabelo{0%,100%{transform:rotate(1.5deg);}50%{transform:rotate(-2.5deg);}}
+
+  .olho{transform-box:fill-box;transform-origin:center;animation:pisca 4.6s infinite;animation-delay:var(--atraso-pisca);}
+  @keyframes pisca{0%,93%,100%{transform:scaleY(1);}95.5%{transform:scaleY(0.08);}}
+
+  .boca-aberta{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .1s;}
+  .boneco.cantando .boca-aberta{opacity:1;animation:canta .28s ease-in-out infinite alternate;}
+  .boneco.cantando .sorriso{opacity:0;}
+  @keyframes canta{from{transform:scale(0.75);}to{transform:scale(1.1);}}
+
+  /* pulo ao tocar */
+  .boneco.pulando svg{animation:pula .55s cubic-bezier(.3,.7,.4,1);}
+  @keyframes pula{
+    0%{transform:translateY(0) scale(1,1);}
+    15%{transform:translateY(2px) scale(1.06,0.92);}
+    45%{transform:translateY(-18%) scale(0.96,1.05);}
+    75%{transform:translateY(0) scale(1.04,0.95);}
+    100%{transform:translateY(0) scale(1,1);}
+  }
+  .boneco.errou svg{animation:treme .4s ease;}
+  @keyframes treme{25%{transform:translateX(-4%) rotate(-3deg);}75%{transform:translateX(4%) rotate(3deg);}}
+
+  /* notinhas que sobem */
+  .notinha{
+    position:absolute;pointer-events:none;font-size:clamp(18px, 4vw, 30px);font-weight:900;
+    color:var(--cor);text-shadow:0 2px 0 #fff;animation:sobe 1.1s ease-out forwards;z-index:5;
+  }
+  @keyframes sobe{
+    0%{transform:translate(-50%, 0) scale(0.6) rotate(0);opacity:0;}
+    20%{opacity:1;transform:translate(-50%, -10px) scale(1.1) rotate(-8deg);}
+    100%{transform:translate(calc(-50% + var(--dx)), -90px) scale(0.9) rotate(12deg);opacity:0;}
+  }
+
+  /* ---------- botões de ação ---------- */
+  .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
+  .acao{
+    border:none;border-radius:16px;padding:13px 22px;font-size:16px;font-weight:800;
+    background:var(--coral);color:#fff;box-shadow:0 4px 0 #B8452A;transition:transform .1s, box-shadow .1s, opacity .2s;
+  }
+  .acao:active{transform:translateY(3px);box-shadow:0 1px 0 #B8452A;}
+  .acao.secundaria{background:var(--cartao);color:var(--tinta);box-shadow:0 4px 0 var(--linha);border:2px solid var(--linha);}
+  .acao:disabled{opacity:0.5;cursor:default;}
+  .acao[hidden]{display:none;}
+
+  .dica{text-align:center;font-size:13px;color:var(--tinta-suave);margin-top:14px;}
+
+  /* confete */
+  .confete{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20;}
+  .confete i{
+    position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;
+    animation:cai var(--t) linear forwards;
+  }
+  @keyframes cai{to{transform:translate(var(--x), 110vh) rotate(var(--r));}}
+
+  @media (prefers-reduced-motion: reduce){
+    .corpo,.braco,.cabeca,.cabelo-tras,h1 .nota{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <h1>Turminha da Música <span class="nota">♫</span></h1>
+    <p class="subtitulo">Toque nos amigos para eles cantarem!</p>
+  </header>
+
+  <div class="modos" role="tablist" aria-label="Modo de jogo">
+    <button class="modo ativo" id="modoLivre" role="tab" aria-selected="true">🎵 Brincar livre</button>
+    <button class="modo" id="modoSiga" role="tab" aria-selected="false">⭐ Siga a música</button>
+  </div>
+
+  <div class="placar" id="placar" hidden>
+    <span>Rodada <b id="rodada">1</b></span>
+    <span>Estrelas <b id="estrelas">0</b></span>
+    <span>Recorde <b id="recorde">0</b></span>
+  </div>
+
+  <div class="balao" id="balao" aria-live="polite">Toque em um amigo para ouvir a voz dele!</div>
+
+  <div class="palco" id="palco"></div>
+
+  <div class="acoes">
+    <button class="acao" id="btTodos">🎉 Todos juntos!</button>
+    <button class="acao" id="btComecar" hidden>▶ Começar</button>
+    <button class="acao secundaria" id="btOuvir" hidden>🔁 Ouvir de novo</button>
+  </div>
+  <p class="dica">No computador, use as teclas 1 a 5.</p>
+</div>
+<div class="confete" id="confete"></div>
+
+<script>
+// =====================================================================
+//  PERSONAGENS
+//  Cada um é desenhado em SVG a partir destas características.
+//  Para mudar nomes, cores ou notas, edite esta lista.
+// =====================================================================
+const PERSONAGENS = [
+  {nome:'Lia',  cor:'#2E9A5B', nota:'C4', pele:'#E8B08A', cabelo:'#17171C', estilo:'liso',     roupa:'vestido',  corRoupa:'#1F8A4C', olho:'#4A2E1E', brincos:true,  colar:false, gola:true,  cilios:true},
+  {nome:'Theo', cor:'#2F6FD0', nota:'D4', pele:'#EDB792', cabelo:'#7A4A28', estilo:'cacheado', roupa:'camiseta', corRoupa:'#2F6FD0', olho:'#3B2A20', brincos:false, colar:false, gola:false, cilios:false},
+  {nome:'Bela', cor:'#E8609A', nota:'E4', pele:'#F6D7C3', cabelo:'#E8C26C', estilo:'rabo',     roupa:'vestido',  corRoupa:'#EC6FA0', olho:'#2F5F9A', brincos:false, colar:false, gola:true,  cilios:true},
+  {nome:'Davi', cor:'#E0A100', nota:'G4', pele:'#6B3F22', cabelo:'#17171C', estilo:'curto',    roupa:'camiseta', corRoupa:'#F4B81F', olho:'#2B1A12', brincos:false, colar:false, gola:false, cilios:false},
+  {nome:'Jade', cor:'#8E4FB5', nota:'A4', pele:'#8F5A34', cabelo:'#8251C4', estilo:'black',    roupa:'vestido',  corRoupa:'#9152BE', olho:'#2B1A12', brincos:true,  colar:true,  gola:false, cilios:true},
+];
+
+// ---------- utilidades de desenho SVG ----------
+// clareia (f>0) ou escurece (f<0) uma cor #rrggbb
+function tom(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map(v=> Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
+  return '#' + c.map(v=> v.toString(16).padStart(2, '0')).join('');
+}
+const r1 = n => Math.round(n * 100) / 100;
+function forma(d, cor, contorno, lw = 1.3, extra = ''){
+  return `<path d="${d}" fill="${cor}"${contorno ? ` stroke="${contorno}" stroke-width="${lw}" stroke-linejoin="round"` : ''} ${extra}/>`;
+}
+function elipse(cx, cy, rx, ry, cor, contorno, lw = 1.3, rot = 0, extra = ''){
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${cor}"${contorno ? ` stroke="${contorno}" stroke-width="${lw}"` : ''}${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''} ${extra}/>`;
+}
+function circulo(cx, cy, r, cor, contorno, lw = 1.3){
+  return `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${cor}"${contorno ? ` stroke="${contorno}" stroke-width="${lw}"` : ''}/>`;
+}
+// braço ou perna: traço arredondado com contorno (dois traços sobrepostos)
+function membro(d, largura, cor, contorno){
+  return `<path d="${d}" fill="none" stroke="${contorno}" stroke-width="${largura + 2.4}" stroke-linecap="round" stroke-linejoin="round"/>` +
+         `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${largura}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+// cabelo fofo feito de círculos: contorno (círculos um pouco maiores) e depois o recheio
+function nuvem(circulos, cor, contorno){
+  return circulos.map(([x, y, r])=> circulo(x, y, r + 1.25, contorno)).join('') +
+         circulos.map(([x, y, r])=> circulo(x, y, r, cor)).join('');
+}
+// arco de círculo (ângulos em radianos), para sorrisos e cachinhos
+function arco(x, y, r, a0, a1){
+  const p0 = [r1(x + r * Math.cos(a0)), r1(y + r * Math.sin(a0))];
+  const p1 = [r1(x + r * Math.cos(a1)), r1(y + r * Math.sin(a1))];
+  return `M${p0[0]} ${p0[1]} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p1[0]} ${p1[1]}`;
+}
+function cachinhos(pontos, cor){
+  return pontos.map(([x, y])=> `<path d="${arco(x, y, 1.8, Math.PI * 1.1, Math.PI * 1.9)}" fill="none" stroke="${cor}" stroke-width="0.9" stroke-linecap="round"/>`).join('');
+}
+
+// ---------- o personagem em SVG ----------
+// Origem nos pés, olhando para a direita; o desenho ocupa ~70 unidades de altura.
+// Partes animáveis: .corpo, .cabelo-tras, .braco, .cabeca, .olho, .sorriso, .boca-aberta
+function desenharPersonagem(p){
+  const pele = p.pele, peleC = tom(pele, -0.5);
+  const cab = p.cabelo, cabC = tom(cab, -0.55), cabB = tom(cab, 0.3);
+  const roupa = p.corRoupa, roupaC = tom(roupa, -0.5), roupaS = tom(roupa, -0.2), roupaB = tom(roupa, 0.28);
+  const ouro = '#F0B93A', ouroC = '#9A6A12';
+  const camiseta = p.roupa === 'camiseta';
+  const jeans = '#24345A', jeansC = '#141C33';
+  let s = '';
+
+  // sombra no chão (fora do corpo, para não "respirar")
+  const sombra = elipse(0, 0.6, 11, 2.2, 'rgba(110,74,15,0.18)', null, 0, 0, 'class="sombra"');
+
+  // ---------- pernas e sapatos ----------
+  [[-3.5, -3, -3.2], [3.5, -3, 3.2]].forEach(([px, py, qx])=>{
+    if(camiseta){
+      s += membro(`M${qx} -20 L${px} ${py}`, 5.2, jeans, jeansC);
+      s += `<rect x="${px - 3}" y="${py - 2.6}" width="6" height="1.6" fill="#3A5590"/>`;   // barra dobrada
+      s += elipse(px + 1.2, py + 0.6, 4.4, 2.6, '#1E2A4A', '#120E16', 1.1);             // tênis
+      s += `<rect x="${px - 3}" y="${py + 1.6}" width="8.6" height="1.3" fill="#fff"/><rect x="${px + 0.3}" y="${py - 1.4}" width="2.4" height="0.9" fill="#fff"/>`;
+    } else {
+      s += membro(`M${qx} -20 L${px} ${py}`, 3.8, pele, peleC);
+      s += elipse(px + 1.2, py + 0.6, 4.4, 2.6, '#2A2230', '#120E16', 1.1);             // sapatinho boneca
+      s += elipse(px + 2.6, py - 0.4, 1.3, 0.6, '#fff', null, 0, -17);
+    }
+  });
+
+  // corpo e cabeça 3 unidades acima (pernas mais compridas)
+  s += '<g transform="translate(0,-3)">';
+
+  // ---------- cabelo de trás ----------
+  let tras = '';
+  if(p.estilo === 'liso'){
+    tras += forma('M-8.5 -50 Q-14.5 -36 -12.5 -19 Q-7 -15 -1 -19 Q-3 -32 -1 -40 Z', cab, cabC);
+    tras += `<path d="M-10 -44 Q-11.5 -33 -10 -23" fill="none" stroke="${cabB}" stroke-width="1" stroke-linecap="round"/>`;
+  } else if(p.estilo === 'rabo'){
+    tras += forma('M-6 -53 Q-19 -52 -16 -33 Q-13 -27 -10 -31 Q-12 -42 -5 -47 Z', cab, cabC);
+    tras += `<path d="M-11 -50 Q-15 -44 -14 -36" fill="none" stroke="${cabB}" stroke-width="0.9" stroke-linecap="round"/>`;
+  } else if(p.estilo === 'black'){
+    const c = [[0, -47, 15]];
+    for(let k=0;k<13;k++){
+      const a = Math.PI * 0.55 + (k / 12) * Math.PI * 1.55;
+      c.push([0 + Math.cos(a) * 15, -47 + Math.sin(a) * 14.5, 5.6]);
+    }
+    tras += nuvem(c, cab, cabC);
+    tras += cachinhos([[-14,-50],[-13,-40],[-6,-61],[3,-62],[-15,-58],[-10,-33]], cabB);
+  } else if(p.estilo === 'cacheado'){
+    tras += nuvem([[-6,-40,4.6],[-8,-47,5],[-6,-54,5]], cab, cabC);
+  }
+  if(tras) s += `<g class="cabelo-tras">${tras}</g>`;
+
+  // ---------- braço de trás ----------
+  s += membro('M-4.5 -29 Q-7 -24 -7.5 -19.5', 3.6, tom(pele, -0.08), peleC);
+  s += circulo(-7.6, -19.2, 2.1, tom(pele, -0.08), peleC, 1.1);
+
+  // ---------- roupa ----------
+  if(camiseta){
+    s += forma('M-7 -19 L7.5 -19 L7.2 -15.5 L-7 -15.5 Z', jeans, jeansC);
+    s += forma('M-6.5 -32 Q0 -34 6.8 -32 L7.8 -18.5 L-7.5 -18.5 Z', roupa, roupaC);
+    s += `<path d="M-2 -32.4 Q0.5 -30.6 3 -32.6" fill="none" stroke="${roupaS}" stroke-width="1"/>`;
+    s += `<text x="1.3" y="-22.6" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="serif">♫</text>`;
+  } else {
+    s += forma('M-6 -22 L6.5 -22 Q11 -15 12.5 -9.5 Q9.5 -8 6.5 -9 Q3 -7.5 0 -8.8 Q-3.5 -7.5 -6.5 -9 Q-9.5 -8 -12 -9.5 Q-10.5 -15 -6 -22 Z', roupa, roupaC);
+    s += [[-2.5,-21,-6,-9.4],[2.5,-21,4,-9.2],[0,-21,-1,-9]].map(([a,b,c,d])=>
+      `<path d="M${a} ${b} L${c} ${d}" stroke="${roupaS}" stroke-width="0.9"/>`).join('');
+    s += forma('M-6 -32 Q0 -34 6.5 -32 L6.6 -21.5 L-6 -21.5 Z', roupa, roupaC);
+    s += `<rect x="-6.3" y="-23.4" width="13.2" height="2.4" fill="${roupaS}" stroke="${roupaC}" stroke-width="1"/>`;
+    s += `<path d="M-3.5 -30.5 Q-4.3 -27.5 -3.3 -24.5" fill="none" stroke="${roupaB}" stroke-width="1" stroke-linecap="round"/>`;
+    if(p.gola) s += forma('M-3.5 -32.6 Q-2.2 -29.4 0.6 -31.6 Q3 -29.4 4.6 -32.6 Z', '#FFFDF7', '#B9AE98', 0.8);
+  }
+  s += `<rect x="-1.8" y="-35" width="4" height="3.5" fill="${tom(pele, -0.1)}"/>`;      // pescoço
+  if(p.colar){
+    for(let k=0;k<7;k++){
+      const a = Math.PI * (0.15 + k * 0.7 / 6);
+      s += circulo(0.6 + Math.cos(a) * 4.6, -34.6 + Math.sin(a) * 3.2, 0.8, ouro);
+    }
+  }
+  // manga do braço de trás
+  s += camiseta ? forma('M-7.6 -32 L-4 -32.3 L-4.4 -27 L-8.6 -27.6 Z', roupa, roupaC, 1.1)
+                : elipse(-5.2, -29.8, 2.9, 2.4, roupa, roupaC, 1.1, -17);
+
+  // ---------- braço da frente, levantado (anima acenando) ----------
+  const mao = {x:16, y:-38};
+  s += `<g class="braco">` +
+       membro(`M5.5 -29.5 Q11.5 -31 ${mao.x - 1} ${mao.y + 0.8}`, 3.6, pele, peleC) +
+       elipse(mao.x + 0.3, mao.y - 0.8, 2.4, 3.1, pele, peleC, 1.1, 20) +
+       `<path d="M${mao.x - 1.4} ${mao.y - 2.6} L${mao.x - 0.6} ${mao.y - 4.2}" stroke="${peleC}" stroke-width="0.7" stroke-linecap="round"/>` +
+       `</g>`;
+  // manga da frente
+  if(camiseta) s += forma('M4 -32.4 L8 -31.8 L9.4 -27.2 L5 -26.6 Z', roupa, roupaC, 1.1);
+  else s += elipse(6.2, -29.8, 3, 2.5, roupa, roupaC, 1.1, 17) +
+            `<path d="${arco(6, -30.2, 1.5, Math.PI * 1.1, Math.PI * 1.7)}" fill="none" stroke="${roupaB}" stroke-width="0.8"/>`;
+
+  // ---------- cabeça ----------
+  let cabeca = '';
+  cabeca += circulo(2, -44, 11.5, pele, peleC, 1.4);
+  cabeca += elipse(5, -48.5, 5, 2.6, 'rgba(255,255,255,0.18)', null, 0, -10);   // brilho suave na testa
+
+  // cabelo da frente
+  const capa = fim => `M-9.8 ${fim} Q-13.5 -58.5 2 -57.2 Q14.6 -56.5 13.4 -45.5 Q10.5 -51.5 4.5 -51.6 Q0.5 -51 -1.5 -47.5 Q-3.8 -44 -4.6 ${fim + 1.5} Z`;
+  const brilhoTopo = `<path d="M-6 -53 Q-1 -56.5 6 -55.6" fill="none" stroke="${cabB}" stroke-width="1.2" stroke-linecap="round"/>`;
+  if(p.estilo === 'liso'){
+    cabeca += forma(capa(-36), cab, cabC) + brilhoTopo +
+      `<path d="M-8 -48 Q-8.6 -42 -7.6 -38" fill="none" stroke="${cabB}" stroke-width="1.2" stroke-linecap="round"/>`;
+  } else if(p.estilo === 'rabo'){
+    const laco = '#F26B9A', lacoC = '#A3305A';
+    cabeca += forma(capa(-41), cab, cabC) + brilhoTopo +
+      forma('M-7 -54 L-13 -59.5 L-11.8 -51 Z', laco, lacoC, 1) +
+      forma('M-7 -54 L-3.2 -61 L-1.5 -54 Z', laco, lacoC, 1) +
+      circulo(-6.4, -54.6, 1.9, laco, lacoC, 1);
+  } else if(p.estilo === 'curto'){
+    cabeca += nuvem([[-7,-46,4.2],[-6,-52,4.4],[-1,-55.5,4.6],[5,-56,4.4],[10,-52.5,3.6],[12,-48.3,2.6],[-7.5,-41,3.2]], cab, cabC) +
+              cachinhos([[-3,-55],[4,-56],[-7,-48]], cabB);
+  } else if(p.estilo === 'cacheado'){
+    cabeca += nuvem([[-7,-46,4.6],[-6.5,-52.5,5],[-1,-56.5,5.2],[5.5,-57,5],[10.8,-53,4.2],[13,-48,3],[-8,-40.5,3.6]], cab, cabC) +
+              cachinhos([[-4,-56],[3,-58],[9,-54],[-8,-48]], cabB);
+  } else if(p.estilo === 'black'){
+    cabeca += nuvem([[-7,-46,5.2],[-6.5,-53,5.6],[-0.5,-57.5,5.8],[6,-58,5.4],[11.3,-54,4.4],[13.5,-49,3]], cab, cabC) +
+              cachinhos([[-4,-57],[3,-59],[9.5,-55],[-8.5,-49]], cabB);
+  }
+
+  // orelha e brinco
+  cabeca += elipse(-3.2, -42.5, 2.6, 3.3, pele, peleC, 1.2);
+  cabeca += `<path d="${arco(-3, -42.4, 1.3, -Math.PI / 2, Math.PI / 2)}" fill="none" stroke="${peleC}" stroke-width="0.8"/>`;
+  if(p.brincos) cabeca += circulo(-3.4, -37.6, 1.7, ouro, ouroC, 0.8) + circulo(-3.9, -38.2, 0.5, '#FFF3C4');
+
+  // rosto
+  cabeca += `<path d="M5.3 -49.3 Q7.3 -50.6 9.4 -49.6" fill="none" stroke="${cabC}" stroke-width="0.9" stroke-linecap="round"/>`;
+  cabeca += `<g class="olho">` +
+    elipse(7.4, -44.6, 2.5, 3.3, tom(p.olho, -0.2), '#1A1210', 0.8) +
+    elipse(7.7, -44.2, 1.4, 2, '#120C0A') +
+    circulo(6.7, -45.9, 1, '#fff') + circulo(8.4, -43.1, 0.5, '#fff') +
+    (p.cilios ? `<path d="M9.4 -46.8 L10.9 -47.9 M9.8 -45.6 L11.3 -46.1" stroke="#120C0A" stroke-width="0.9" stroke-linecap="round"/>` : '') +
+    `</g>`;
+  cabeca += elipse(6.2, -39.6, 2.5, 1.45, 'rgba(240,110,110,0.45)');
+  cabeca += `<path class="sorriso" d="${arco(10.4, -40.6, 1.9, 0.15 * Math.PI, 0.75 * Math.PI)}" fill="none" stroke="${peleC}" stroke-width="0.9" stroke-linecap="round"/>`;
+  cabeca += elipse(9.9, -39.3, 1.4, 1.75, '#7A2E2E', peleC, 0.6, 0, 'class="boca-aberta"');
+
+  s += `<g class="cabeca">${cabeca}</g>`;
+  s += '</g>';
+
+  return `<svg viewBox="-27 -75 52 79" role="img" aria-label="${p.nome}">${sombra}<g class="corpo">${s}</g></svg>`;
+}
+
+// =====================================================================
+//  SOM (sintetizado: um timbre de marimba, sem arquivos)
+// =====================================================================
+let audio = null, saida = null;
+function ctx(){
+  if(!audio){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    audio = new AC();
+    saida = audio.createDynamicsCompressor();
+    saida.connect(audio.destination);
+  }
+  if(audio.state === 'suspended') audio.resume();
+  return audio;
+}
+const SEMITOM = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
+function freq(nota){ return 440 * Math.pow(2, (12 * (Number(nota.slice(-1)) + 1) + SEMITOM[nota[0]] - 69) / 12); }
+
+function tocar(f, quando = 0, volume = 0.5, duracao = 1.1){
+  const a = ctx(); if(!a) return;
+  const t = a.currentTime + quando;
+  // som da marimba: fundamental + parcial agudo (4x) que some rápido
+  [[1, 'sine', 1, duracao], [4, 'sine', 0.22, 0.18], [2, 'triangle', 0.1, duracao * 0.5]].forEach(([mult, tipo, vol, dur])=>{
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = tipo; o.frequency.value = f * mult;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume * vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(saida);
+    o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+function somAcerto(){ ['C5','E5','G5','C6'].forEach((n, i)=> tocar(freq(n), i * 0.09, 0.35, 0.5)); }
+function somErro(){ tocar(freq('C4') * 0.75, 0, 0.4, 0.4); tocar(freq('C4') * 0.7, 0.16, 0.4, 0.5); }
+
+// =====================================================================
+//  TELA
+// =====================================================================
+const palco = document.getElementById('palco');
+const balao = document.getElementById('balao');
+const bonecos = PERSONAGENS.map((p, i)=>{
+  const b = document.createElement('button');
+  b.className = 'boneco';
+  b.style.setProperty('--cor', p.cor);
+  b.style.setProperty('--atraso', (-i * 0.37) + 's');
+  b.style.setProperty('--atraso-pisca', (-i * 0.9) + 's');
+  b.setAttribute('aria-label', p.nome + ', toque para cantar');
+  b.innerHTML = `<span class="aura"></span>${desenharPersonagem(p)}<span class="nome">${p.nome}</span><span class="tecla">tecla ${i + 1}</span>`;
+  b.addEventListener('pointerdown', ev=>{ ev.preventDefault(); tocarPersonagem(i, true); });
+  b.addEventListener('keydown', ev=>{ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); tocarPersonagem(i, true); } });
+  palco.appendChild(b);
+  return b;
+});
+
+function falar(texto, tipo = ''){
+  balao.textContent = texto;
+  balao.className = 'balao ' + tipo;
+  void balao.offsetWidth;
+  balao.classList.add('pulso');
+}
+
+// O personagem canta: pula, abre a boca, solta uma notinha e toca a nota dele.
+function cantar(i, duracao = 420){
+  const b = bonecos[i], p = PERSONAGENS[i];
+  tocar(freq(p.nota));
+  b.classList.remove('pulando'); void b.offsetWidth;
+  b.classList.add('pulando', 'cantando');
+  clearTimeout(b._fim);
+  b._fim = setTimeout(()=> b.classList.remove('cantando'), duracao);
+  setTimeout(()=> b.classList.remove('pulando'), 560);
+  soltarNotinha(i);
+}
+function soltarNotinha(i){
+  const b = bonecos[i];
+  const n = document.createElement('span');
+  n.className = 'notinha';
+  n.textContent = ['♪','♫','♩','♬'][Math.floor(Math.random() * 4)];
+  n.style.setProperty('--cor', PERSONAGENS[i].cor);
+  n.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+  n.style.left = (b.offsetLeft + b.offsetWidth * 0.75) + 'px';
+  n.style.top = (b.offsetTop - 6) + 'px';
+  palco.appendChild(n);
+  setTimeout(()=> n.remove(), 1150);
+}
+
+function confete(qtd = 70){
+  const caixa = document.getElementById('confete');
+  const cores = PERSONAGENS.map(p=> p.cor).concat(['#F0B93A', '#E8623D']);
+  for(let k=0;k<qtd;k++){
+    const c = document.createElement('i');
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cores[k % cores.length];
+    c.style.setProperty('--t', (1.8 + Math.random() * 1.6) + 's');
+    c.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+    c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    c.style.animationDelay = Math.random() * 0.4 + 's';
+    caixa.appendChild(c);
+    setTimeout(()=> c.remove(), 4000);
+  }
+}
+
+// "Todos juntos": a turminha canta em onda, do primeiro ao último, e de volta.
+let ondaAtiva = false;
+function todosJuntos(){
+  if(ondaAtiva) return;
+  ondaAtiva = true;
+  const ordem = [0, 1, 2, 3, 4, 3, 2, 1, 0];
+  ordem.forEach((i, k)=> setTimeout(()=> cantar(i, 260), k * 170));
+  setTimeout(()=>{
+    PERSONAGENS.forEach((p, i)=> cantar(i, 700));
+    confete();
+    falar('Que turminha afinada! 🎉', 'bom');
+    ondaAtiva = false;
+  }, ordem.length * 170 + 120);
+}
+
+// =====================================================================
+//  MODOS DE JOGO
+// =====================================================================
+let modo = 'livre';
+const jogo = {seq: [], passo: 0, travado: true, estrelas: 0, rodada: 1, errosSeguidos: 0, vez: 0};
+const RODADAS_PARA_VENCER = 8;
+function lerRecorde(){ try{ return Number(localStorage.getItem('turminha_recorde')) || 0; }catch(e){ return 0; } }
+function salvarRecorde(n){ try{ localStorage.setItem('turminha_recorde', String(n)); }catch(e){} }
+
+function mudarModo(novo){
+  modo = novo;
+  jogo.vez++;                        // cancela uma sequência que estivesse tocando
+  bonecos.forEach(b=> b.classList.remove('cantando'));
+  document.getElementById('modoLivre').classList.toggle('ativo', novo === 'livre');
+  document.getElementById('modoSiga').classList.toggle('ativo', novo === 'siga');
+  document.getElementById('modoLivre').setAttribute('aria-selected', novo === 'livre');
+  document.getElementById('modoSiga').setAttribute('aria-selected', novo === 'siga');
+  document.getElementById('placar').hidden = novo !== 'siga';
+  document.getElementById('btTodos').hidden = novo !== 'livre';
+  document.getElementById('btComecar').hidden = novo !== 'siga';
+  document.getElementById('btOuvir').hidden = true;
+  if(novo === 'livre'){
+    falar('Toque em um amigo para ouvir a voz dele!');
+  } else {
+    jogo.travado = true;
+    document.getElementById('recorde').textContent = lerRecorde();
+    document.getElementById('rodada').textContent = 1;
+    document.getElementById('estrelas').textContent = 0;
+    falar('A turminha vai cantar. Depois é a sua vez de repetir!');
+  }
+}
+
+function comecarSiga(){
+  jogo.seq = [aleatorio(), aleatorio()];
+  jogo.estrelas = 0; jogo.rodada = 1; jogo.errosSeguidos = 0;
+  document.getElementById('btComecar').hidden = true;
+  atualizarPlacar();
+  mostrarSequencia();
+}
+function aleatorio(){ return Math.floor(Math.random() * PERSONAGENS.length); }
+function atualizarPlacar(){
+  document.getElementById('rodada').textContent = jogo.rodada;
+  document.getElementById('estrelas').textContent = '⭐'.repeat(Math.min(jogo.estrelas, 8)) || 0;
+  document.getElementById('recorde').textContent = lerRecorde();
+}
+
+function mostrarSequencia(){
+  jogo.travado = true; jogo.passo = 0;
+  const vez = ++jogo.vez;
+  document.getElementById('btOuvir').hidden = true;
+  falar('Escute a turminha… 👂');
+  const intervalo = Math.max(420, 720 - jogo.rodada * 30);   // fica um pouquinho mais rápido a cada rodada
+  jogo.seq.forEach((i, k)=>{
+    setTimeout(()=>{ if(vez === jogo.vez) cantar(i, intervalo * 0.7); }, 700 + k * intervalo);
+  });
+  setTimeout(()=>{
+    if(vez !== jogo.vez) return;
+    jogo.travado = false;
+    document.getElementById('btOuvir').hidden = false;
+    falar('Sua vez! Toque na mesma ordem 🎵');
+  }, 700 + jogo.seq.length * intervalo);
+}
+
+function tocarPersonagem(i, peloJogador){
+  ctx();
+  if(modo === 'livre'){
+    cantar(i);
+    falar(PERSONAGENS[i].nome + ' cantou! ' + ['♪','♫','🎶'][i % 3]);
+    return;
+  }
+  if(jogo.travado) return;
+  cantar(i, 300);
+  if(i === jogo.seq[jogo.passo]){
+    jogo.passo++;
+    if(jogo.passo === jogo.seq.length){
+      // completou a sequência
+      jogo.travado = true; jogo.errosSeguidos = 0;
+      jogo.estrelas++;
+      if(jogo.estrelas > lerRecorde()) salvarRecorde(jogo.estrelas);
+      document.getElementById('btOuvir').hidden = true;
+      setTimeout(somAcerto, 250);
+      if(jogo.estrelas >= RODADAS_PARA_VENCER){
+        atualizarPlacar();
+        falar('Você é um maestro! 🏆 ' + jogo.estrelas + ' estrelas!', 'bom');
+        setTimeout(()=>{ confete(120); PERSONAGENS.forEach((p, k)=> setTimeout(()=> cantar(k, 500), k * 120)); }, 400);
+        terminarJogo();
+        return;
+      }
+      falar(['Isso aí! ⭐','Muito bem! ⭐','Que ouvido! ⭐','Arrasou! ⭐'][jogo.estrelas % 4], 'bom');
+      jogo.rodada++;
+      jogo.seq.push(aleatorio());
+      atualizarPlacar();
+      const vez = jogo.vez;
+      setTimeout(()=>{ if(vez === jogo.vez) mostrarSequencia(); }, 1300);
+    }
+  } else {
+    // errou: sem "fim de jogo" — a turminha mostra de novo
+    jogo.travado = true; jogo.errosSeguidos++;
+    const b = bonecos[i];
+    b.classList.remove('errou'); void b.offsetWidth; b.classList.add('errou');
+    setTimeout(()=> b.classList.remove('errou'), 420);
+    somErro();
+    const certo = PERSONAGENS[jogo.seq[jogo.passo]].nome;
+    if(jogo.errosSeguidos >= 3){
+      falar('Era ' + certo + '. Você juntou ' + jogo.estrelas + ' ⭐! Vamos de novo?', 'ruim');
+      terminarJogo();
+      return;
+    }
+    falar('Quase! Era ' + certo + '. Vamos ouvir de novo 🙂', 'ruim');
+    const vez = jogo.vez;
+    setTimeout(()=>{ if(vez === jogo.vez) mostrarSequencia(); }, 1500);
+  }
+}
+
+function terminarJogo(){
+  jogo.travado = true;
+  document.getElementById('btOuvir').hidden = true;
+  const bt = document.getElementById('btComecar');
+  bt.textContent = '▶ Jogar de novo';
+  bt.hidden = false;
+}
+
+// ---------- botões e teclado ----------
+document.getElementById('modoLivre').addEventListener('click', ()=> mudarModo('livre'));
+document.getElementById('modoSiga').addEventListener('click', ()=> mudarModo('siga'));
+document.getElementById('btTodos').addEventListener('click', ()=>{ ctx(); todosJuntos(); });
+document.getElementById('btComecar').addEventListener('click', ()=>{ ctx(); comecarSiga(); });
+document.getElementById('btOuvir').addEventListener('click', ()=>{ if(!jogo.travado) mostrarSequencia(); });
+window.addEventListener('keydown', ev=>{
+  if(ev.repeat) return;
+  const n = Number(ev.key);
+  if(n >= 1 && n <= PERSONAGENS.length){ tocarPersonagem(n - 1, true); }
+});
+</script>
+</body>
+</html>
