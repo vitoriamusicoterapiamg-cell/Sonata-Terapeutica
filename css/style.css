@@ -398,3 +398,31 @@ button, canvas, .cm-palco{touch-action:manipulation;}
 .cm-fases .cm-chip{background:#FFF7E8;}
 .cm-fases .cm-chip.escolhido{background:var(--coral);border-color:var(--coral);color:#fff;}
 .cm-item-mini{width:20px;height:auto;vertical-align:middle;}
+
+/* Castelo da Música: a tela do jogo usa quase toda a largura, até caber na altura sem rolar */
+body[data-tela="castelo"] .wrap{max-width:1400px;padding-left:12px;padding-right:12px;}
+body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{max-width:640px;margin-left:auto;margin-right:auto;}
+#screen-castelo .game-head, #screen-castelo .cm-placar, #screen-castelo .cm-controles, #screen-castelo > .back{
+  width:min(100%, calc((100svh - 250px) * var(--cm-aspecto, 1.78)));margin-left:auto;margin-right:auto;
+}
+#screen-castelo > .back{display:block;}
+.cm-palco{width:min(100%, calc((100svh - 250px) * var(--cm-aspecto, 1.78)));min-width:min(100%, 320px);margin:0 auto;}
+/* tela deitada (celular, tablet, computador): o cabeçalho some e os botões ficam por cima do jogo, nos cantos */
+@media (orientation: landscape){
+  body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{display:none;}
+  body[data-tela="castelo"] .wrap{padding-bottom:4px;min-height:0;}
+  body[data-tela="castelo"] .creditos{display:none;}
+  #screen-castelo > .back{padding:8px 0 0;}
+  #screen-castelo .game-head{margin:0 auto 2px;}
+  #screen-castelo .game-head h2{font-size:18px;margin:0;}
+  #screen-castelo .game-head, #screen-castelo .cm-placar, #screen-castelo > .back, .cm-palco{
+    width:min(100%, calc((100svh - 105px) * var(--cm-aspecto, 1.78)));
+  }
+  .cm-controles{
+    position:fixed;left:max(12px, env(safe-area-inset-left));right:max(12px, env(safe-area-inset-right));bottom:12px;
+    width:auto !important;margin:0 !important;pointer-events:none;z-index:5;
+  }
+  .cm-controles .cm-botao{pointer-events:auto;opacity:0.78;}
+  /* durante a abertura (escolha de personagem) os botões não aparecem */
+  #screen-castelo:has(#cmIntro:not([hidden])) .cm-controles{display:none;}
+}

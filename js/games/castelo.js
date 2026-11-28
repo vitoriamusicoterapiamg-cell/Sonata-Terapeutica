@@ -228,11 +228,16 @@ document.getElementById('cmComecar').addEventListener('click', async ()=>{
 // ----- tela e controles -----
 function cmAjustarCanvas(){
   const canvas = document.getElementById('cmCanvas');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const larguraTela = document.querySelector('#screen-castelo .cm-palco').clientWidth || 640;
-  cmVW = larguraTela < 560 ? 480 : 640;
+  const palco = document.querySelector('#screen-castelo .cm-palco');
+  // celular em pé: mostra um trecho menor da fase (tudo aparece maior); senão, o trecho normal
+  cmVW = Math.min(window.innerWidth, window.innerHeight * 1.9) < 600 ? 480 : 640;
+  document.getElementById('screen-castelo').style.setProperty('--cm-aspecto', String(cmVW / CM_H));
   canvas.style.aspectRatio = cmVW + ' / ' + CM_H;
-  canvas.width = cmVW * dpr; canvas.height = CM_H * dpr;
+  // desenha na resolução real da tela (o jogo fica nítido mesmo bem grande)
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const largura = Math.max(320, palco.clientWidth || 640);
+  canvas.width = Math.round(largura * dpr);
+  canvas.height = Math.round(largura * dpr * CM_H / cmVW);
 }
 document.querySelector('#screen-castelo .cm-palco').addEventListener('contextmenu', ev=> ev.preventDefault());
 window.addEventListener('resize', ()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } });
@@ -719,9 +724,9 @@ function cmDesenhar(){
           g.save(); g.translate(x + CM_TILE / 2, y + CM_TILE / 2); cmDesenharClave(g, 0.8, '#7A4A08'); g.restore();
         }
       } else if(ch === '#'){
-        g.fillStyle = tema.chao; g.fillRect(x, y, CM_TILE, CM_TILE);
+        g.fillStyle = tema.chao; g.fillRect(x - 0.5, y - 0.5, CM_TILE + 1, CM_TILE + 1);   // um pouquinho maior: sem frestas ao ampliar
         if(!cmSolido(c, l - 1)){
-          g.fillStyle = tema.grama; g.fillRect(x, y, CM_TILE, 12);
+          g.fillStyle = tema.grama; g.fillRect(x - 0.5, y, CM_TILE + 1, 12);
           g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, CM_TILE, 3);
           if(tema.bloco === 'nuvem'){     // borda de nuvem fofa
             g.fillStyle = '#FFFFFF';

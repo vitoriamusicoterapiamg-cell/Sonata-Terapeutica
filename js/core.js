@@ -342,6 +342,7 @@ function showScreen(id){
   if(id !== 'result') pararSonsAgendados(); // e os sons que ainda iam tocar
   document.querySelectorAll('.pad.active, .pad.wrong').forEach(p=> p.classList.remove('active', 'wrong'));
   document.querySelectorAll('section[id^="screen-"]').forEach(s => s.hidden = true);
+  document.body.dataset.tela = id;   // o Castelo usa a tela mais larga (css)
   document.getElementById('screen-' + id).hidden = false;
   document.getElementById('scorePill').hidden = (id !== 'game');
   if(id === 'leaderboard'){ renderLeaderboard(); carregarRankingGeral(); }
