@@ -55,9 +55,13 @@ const CM_FASES = [
   },
   {
     nome: 'Minas Gerais', icone: '🧀', chave: 'sonata_scores_castelo3',
-    // Toada mineira composta para o jogo (troque pela melodia que quiser: uma nota por nota pega)
-    melodia: ['G4','B4','D5','D5','C5','B4','A4', 'A4','C5','E5','E5','D5','C5','B4',
-              'G4','B4','D5','G5','F#5','E5','D5', 'C5','A4','B4','A4','G4','A4','B4','A4','G4'],
+    // Hino de Minas Gerais ("Oh! Minas Gerais", de Manoel Araújo e José Duduca de Morais):
+    // cada nota pega toca o próximo ACORDE da cifra (tom de Lá), no violão.
+    // Refrão, estrofe e refrão de novo.
+    acordes: ['A','E','A','A7', 'D','A', 'D','C#m', 'D','A', 'A','E','A',
+              'A','E','A', 'A','E', 'A','E','A', 'A','E','A', 'F#m','C#m', 'D','F#', 'A','A7','D','Dm', 'A','E','A',
+              'A','E','A','A7', 'D','A', 'D','C#m', 'D','A', 'A','E','A'],
+    melodia: ['A4'],
     tema: {ceu: ['#F6E3CF', '#F7F1E3'], fundo: 'minas', morros: 'rgba(150,110,70,0.14)',
            chao: '#8E4B2F', grama: '#6FA05A', bloco: 'tijolo'},
     // no lugar dos instrumentos: queijos (Q) e pães de queijo (D)
@@ -338,10 +342,14 @@ function cmAtualizar(dt){
   cm.notas.forEach(n=>{
     if(!n.pega && cmToca(alcance, {x:n.x - 22, y:n.y - 26, w:44, h:52})){
       n.pega = true; cm.notasPegas++;
-      const melodia = CM_FASES[cm.fase].melodia;
-      const nota = melodia[cm.notaMelodia % melodia.length];
+      const fase = CM_FASES[cm.fase];
+      if(fase.acordes){
+        cmTocarAcorde(fase.acordes[cm.notaMelodia % fase.acordes.length]);
+      } else {
+        const nota = fase.melodia[cm.notaMelodia % fase.melodia.length];
+        tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
+      }
       cm.notaMelodia++;
-      tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
       cmAtualizarPlacar();
     }
   });
@@ -416,6 +424,27 @@ function cmPerdeu(){
   }, 1800);
 }
 
+// Acordes da cifra, como no violão (notas com bemol: Db = Dó#, Gb = Fá#, Ab = Sol#, Bb = Lá#)
+const CM_ACORDES_VIOLAO = {
+  'A':   ['A2','E3','A3','Db4','E4'],
+  'A7':  ['A2','E3','G3','Db4','E4'],
+  'E':   ['E3','B3','E4','Ab4','B4'],
+  'D':   ['D3','A3','D4','Gb4'],
+  'Dm':  ['D3','A3','D4','F4'],
+  'C#m': ['Db3','Ab3','Db4','E4','Ab4'],
+  'F#m': ['Gb3','Db4','Gb4','A4'],
+  'F#':  ['Gb3','Db4','Gb4','Bb4'],
+};
+// Toca um acorde "dedilhado" para baixo, como uma batida de violão.
+function cmTocarAcorde(nome, quando){
+  const notas = CM_ACORDES_VIOLAO[nome];
+  if(!notas) return;
+  try{
+    const ctx = getCtx(); const t = quando != null ? quando : ctx.currentTime;
+    notas.forEach((n, i)=> tocarNota('violao', n, {quando: t + i * 0.022, volume: 0.42}));
+  }catch(e){}
+}
+
 function cmChegou(){
   cm.fim = true;
   const segundos = Math.round((performance.now() - cm.inicio) / 1000);
@@ -423,7 +452,8 @@ function cmChegou(){
   try{
     const ctx = getCtx(); let t = ctx.currentTime + 0.1;
     cm.achados.forEach(nome=>{ if(instrumentSynth[nome]){ instrumentSynth[nome](ctx, t); t += 0.45; } });
-    CM_FASES[cm.fase].melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
+    if(CM_FASES[cm.fase].acordes) CM_FASES[cm.fase].acordes.slice(0, 13).forEach((a, i)=> cmTocarAcorde(a, t + 0.2 + i * 0.55));
+    else CM_FASES[cm.fase].melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('🏰 Você chegou ao Castelo da Música!');
