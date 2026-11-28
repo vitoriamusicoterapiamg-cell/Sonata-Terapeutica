@@ -1,21 +1,17 @@
 # Monta o sprite sheet final (fundo transparente, sem textos) a partir dos 16 quadros extraídos.
-# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída>
-import json, os, sys, numpy as np
+# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída> [nome] [cor-da-roupa]
+#   nome:          prefixo dos arquivos (padrão: tia-vitoria → tia-vitoria-sprites.png)
+#   cor-da-roupa:  cor da roupa do tronco em hexadecimal, usada para alinhar os quadros
+#                  (padrão: verde do vestido da Tia Vitória). Ex.: 2F6FD0 (camiseta azul)
+import json, os, sys, numpy as np, cv2
 from PIL import Image, ImageOps
 
 SAIDA = os.path.abspath(sys.argv[2]); os.makedirs(SAIDA, exist_ok=True)
+NOME = sys.argv[3] if len(sys.argv) > 3 else 'tia-vitoria'
+COR_ROUPA = sys.argv[4].lstrip('#') if len(sys.argv) > 4 else None
 os.chdir(sys.argv[1])
-
 info = json.load(open('quadros.json'))
 quadros = [Image.open(f'q{k:02d}.png') for k in range(16)]
-
-# Âncora de cada quadro: centro da "vaga" que ele ocupava na folha original (x) e
-#  - caminhada: a linha do chão daquela fileira (todos pisam no mesmo chão)
-#  - pulo: a sola do sapato (os pés ficam na base da célula, como no jogo)
-VAGA = (2150 - 22) / 8
-def centro_vaga(xq, wq):
-    meio = xq + wq / 2
-    return 22 + (int((meio - 22) // VAGA) + 0.5) * VAGA
 
 def opaco(q):
     a = np.array(q)[..., 3] > 0
@@ -23,10 +19,21 @@ def opaco(q):
     return xs.min(), ys.min(), xs.max(), ys.max()
 
 def centro_vestido(q):
-    # x médio dos pixels verdes do vestido: o "tronco" da personagem
-    a = np.array(q).astype(int)
-    verde = (a[..., 3] > 200) & (a[..., 1] > a[..., 0] + 25) & (a[..., 1] > a[..., 2] + 5)
-    return np.nonzero(verde)[1].mean()
+    # x médio dos pixels da roupa do tronco: o "centro" estável da personagem
+    a = np.array(q)
+    if COR_ROUPA:
+        alvo = np.uint8([[[int(COR_ROUPA[i:i + 2], 16) for i in (0, 2, 4)]]])
+        lab_alvo = cv2.cvtColor(alvo, cv2.COLOR_RGB2LAB).astype(float)[0, 0]
+        lab = cv2.cvtColor(a[..., :3], cv2.COLOR_RGB2LAB).astype(float)
+        roupa = (a[..., 3] > 200) & (np.linalg.norm(lab - lab_alvo, axis=-1) < 40)
+    else:
+        a = a.astype(int)
+        roupa = (a[..., 3] > 200) & (a[..., 1] > a[..., 0] + 25) & (a[..., 1] > a[..., 2] + 5)
+    if roupa.sum() < 200:   # não achou a cor: usa o centro da faixa do tronco
+        ys, xs = np.nonzero(np.array(q)[..., 3] > 128)
+        meio = (ys > ys.min() + 0.45 * (ys.max() - ys.min())) & (ys < ys.min() + 0.7 * (ys.max() - ys.min()))
+        return xs[meio].mean()
+    return np.nonzero(roupa)[1].mean()
 
 ancoras = []
 chao_andar = max(info[k]['pos'][1] + opaco(quadros[k])[3] for k in range(8))
@@ -68,14 +75,14 @@ linhas = [andar, [ImageOps.mirror(c) for c in andar], pulo, [ImageOps.mirror(c) 
 folha = Image.new('RGBA', (CW * 8, CH * 4), (0, 0, 0, 0))
 for l, linha in enumerate(linhas):
     for k, c in enumerate(linha): folha.alpha_composite(c, (k * CW, l * CH))
-folha.save(os.path.join(SAIDA, 'tia-vitoria-sprites.png'), optimize=True)
+folha.save(os.path.join(SAIDA, NOME + '-sprites.png'), optimize=True)
 
 nomes_pulo = ['parada', 'preparacao', 'impulso', 'subida', 'auge', 'descida', 'aterrissagem', 'parada_pos_pulo']
-mapa = {'imagem': 'tia-vitoria-sprites.png', 'celula': {'largura': CW, 'altura': CH}, 'pes_y': PE_Y,
+mapa = {'imagem': NOME + '-sprites.png', 'celula': {'largura': CW, 'altura': CH}, 'pes_y': PE_Y,
         'animacoes': {
           'andar_direita':  {'linha': 0, 'quadros': 8},
           'andar_esquerda': {'linha': 1, 'quadros': 8},
           'pulo_direita':   {'linha': 2, 'quadros': nomes_pulo},
           'pulo_esquerda':  {'linha': 3, 'quadros': nomes_pulo}}}
-json.dump(mapa, open(os.path.join(SAIDA, 'tia-vitoria-sprites.json'), 'w'), ensure_ascii=False, indent=2)
+json.dump(mapa, open(os.path.join(SAIDA, NOME + '-sprites.json'), 'w'), ensure_ascii=False, indent=2)
 

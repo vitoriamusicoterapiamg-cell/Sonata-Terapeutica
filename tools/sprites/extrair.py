@@ -7,19 +7,36 @@ from PIL import Image
 
 ORIG = os.path.abspath(sys.argv[1])
 os.makedirs(sys.argv[2], exist_ok=True); os.chdir(sys.argv[2])
-im = Image.open(ORIG)
+im = Image.open(ORIG).convert('RGBA')
 branco = Image.new('RGBA', im.size, (255, 255, 255, 255)); branco.alpha_composite(im)
 rgb = np.array(branco.convert('RGB'))
 alfa_orig = np.array(im)[..., 3]
+H, W = alfa_orig.shape
+lab_todo = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.int16)
 
-# 1) acha as 16 silhuetas pela transparência (as maiores e mais altas peças opacas)
+def fundo_claro(lab):
+    # fundo = pixels claros e pouco coloridos ligados à borda da imagem
+    L = lab[..., 0].astype(np.float32) * 100 / 255
+    croma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    claro = ((L > 50) & (croma < 22)).astype(np.uint8)
+    nn, rr = cv2.connectedComponents(claro, connectivity=4)
+    borda = set(np.unique(np.concatenate([rr[0], rr[-1], rr[:, 0], rr[:, -1]]))) - {0}
+    return np.isin(rr, list(borda))
+
+# A folha pode vir com transparência (como a da Tia Vitória) ou com fundo branco/claro comum.
+tem_transparencia = (alfa_orig < 250).mean() > 0.2
+if not tem_transparencia:
+    alfa_orig = np.where(fundo_claro(lab_todo), 0, 255).astype(np.uint8)
+    print('folha sem transparência: fundo detectado pela cor')
+
+# 1) acha as 16 silhuetas: peças opacas altas (os rótulos e números são baixos)
 solido = (alfa_orig > 200).astype(np.uint8)
 n, rot, st, cen = cv2.connectedComponentsWithStats(solido, 8)
-pecas = [i for i in range(1, n) if st[i, cv2.CC_STAT_HEIGHT] > 120 and st[i, cv2.CC_STAT_WIDTH] < 300]
-pecas.sort(key=lambda i: (st[i, cv2.CC_STAT_TOP] > 360, st[i, cv2.CC_STAT_LEFT]))
+pecas = [i for i in range(1, n) if st[i, cv2.CC_STAT_HEIGHT] > 0.15 * H and st[i, cv2.CC_STAT_WIDTH] < 0.25 * W]
+pecas.sort(key=lambda i: (cen[i][1] > H / 2, st[i, cv2.CC_STAT_LEFT]))   # fileira de cima, depois a de baixo
 print('silhuetas achadas:', len(pecas))
-
-lab_todo = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.int16)
+if len(pecas) != 16:
+    sys.exit('Esperava 16 personagens (8 andando + 8 pulando). Confira a folha.')
 
 # bordas dos painéis: só linhas retas e longas (horizontais ou verticais) da transparência
 linhas_alfa = (alfa_orig > 60).astype(np.uint8)
@@ -40,10 +57,7 @@ def recortar(i):
     L = lab[..., 0].astype(np.float32) * 100 / 255
     croma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
     # fundo = claro e pouco colorido (branco, sombra bege, painel) ligado à borda do quadro
-    claro = ((L > 50) & (croma < 22)).astype(np.uint8)
-    nn, rr = cv2.connectedComponents(claro, connectivity=4)
-    borda = set(np.unique(np.concatenate([rr[0], rr[-1], rr[:, 0], rr[:, -1]]))) - {0}
-    fundo = np.isin(rr, list(borda))
+    fundo = fundo_claro(lab)
     pers = ~fundo
     # só a personagem (maior peça); some com restos de sombra/painel
     k, rot2, st2, _ = cv2.connectedComponentsWithStats(pers.astype(np.uint8), 8)
