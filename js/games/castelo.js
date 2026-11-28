@@ -12,6 +12,7 @@
 //                                 tRompete, Flauta, Sino)
 //   m  plataforma que se move de um lado para o outro (vários m seguidos = uma plataforma)
 //   Q D  queijo e pão de queijo (só nas fases com "itens", como Minas Gerais)
+//   v  bloco da clave de sol: batendo a cabeça embaixo dele, sai uma clave que devolve um coração
 // Fases. Cada uma tem um mapa (9 linhas; cada caractere é um bloco de 40 px), um tema
 // de cores e a música que as notas tocam. Símbolos do mapa: veja o comentário do topo.
 const CM_FASES = [
@@ -27,7 +28,7 @@ const CM_FASES = [
     '                                                                                                                          ',
     '                                                               R                                                          ',
     '                    ooo                 V            P    ooo ===              o o o              S                       ',
-    '               oo   ===                 =                 ===                 =======      oo     =                       ',
+    '               oo   ===             v   =                 ===                 =======      oo   v =                       ',
     '     ooo                       ooo     ==          o  o                ooo                        =  oooo                 ',
     '  @         e             T           ===    e  c   ==            e  e           F    e c         =    e   e      C       ',
     '###############  ##############   #################    ################   #################  #############################',
@@ -46,7 +47,7 @@ const CM_FASES = [
     '                                                                                                                                  ',
     '                                              P                                         o S                                       ',
     '                       V        ooo     ooo  ===        R      o o o o               o    =                                       ',
-    '              oo       =                ===                    =======       oo        =  =      o o                              ',
+    '              oo   v   =                ===                    =======       oo        =  =      o o                 v            ',
     '     ooo              == oo     mmmm                   o                    mmm     =  =  =             oooo    oo                ',
     '  @       e  mmm     ===    e               e    e c  mmmm   e    F     e           =  =  =  ec  mmmm     e  T e   e      C       ',
     '#############    ##############      ################      #################    ################      ############################',
@@ -72,7 +73,7 @@ const CM_FASES = [
     '                                                                                                                                    ',
     '                                             Q                                         o D                                          ',
     '                    Q          ooD     ooo  ===             o o o o                 o    =        oo                                ',
-    '            ooo     =                  ===          oo      =======        oo         =  =                      Q                   ',
+    '            ooo     =                  ===          oo      =======        oo    v    =  =                  v   Q                   ',
     '     ooo           ==  oo      mmmm                                                =  =  =        mm   oooo      ooo                ',
     '  @      e        ===     e                e    ec  mm    e    D     e    mmmm     =  =  =  e  c         e    e     e       C       ',
     '############   ###############      ###############    ##################      ##################    ###############################',
@@ -107,11 +108,11 @@ function cmSolido(col, lin){
   if(col < 0) return true;                                  // parede invisível no começo
   if(lin < 0 || lin >= CM_MAPA.length || col >= CM_MAPA[0].length) return false;
   const ch = CM_MAPA[lin][col];
-  return ch === '#' || ch === '=';
+  return ch === '#' || ch === '=' || ch === 'v';
 }
 
 function cmNovaPartida(){
-  const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], plataformas:[], castelo:null, fase:cmFase,
+  const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], plataformas:[], blocosUsados:{}, claves:[], castelo:null, fase:cmFase,
              notasPegas:0, notaMelodia:0, achados:[], vidas:CM_VIDAS, inicio:performance.now(),
              fim:false, aviso:null};
   CM_MAPA.forEach((linha, lin)=>{
@@ -312,6 +313,18 @@ function cmAtualizar(dt){
   j.vy = Math.min(900, j.vy + CM_FISICA.gravidade * dt);
   const peAntes = j.y + j.h;
   const r = cmMover(j, j.vx * dt, j.vy * dt);
+  // bateu a cabeça num bloco da clave de sol: sai uma clave que devolve um coração
+  if(r.teto){
+    const lin = Math.floor((j.y - 2) / CM_TILE);
+    for(let c = Math.floor(j.x / CM_TILE); c <= Math.floor((j.x + j.w - 1) / CM_TILE); c++){
+      if(lin >= 0 && CM_MAPA[lin][c] === 'v' && !cm.blocosUsados[c + ',' + lin]){
+        cm.blocosUsados[c + ',' + lin] = true;
+        cm.claves.push({x: c * CM_TILE + 8, y: lin * CM_TILE - 4, w: 24, h: 32, vx: 70, vy: -330, pega: false, parada: false});
+        tocarFrase('xilofone', [['G5',0],['C6',0.07],['E6',0.14]], {volume: 0.6});
+        break;
+      }
+    }
+  }
   if(r.chao || r.teto) j.vy = 0;
   // pousou numa plataforma? (só vindo de cima)
   j.plataforma = null;
@@ -350,6 +363,30 @@ function cmAtualizar(dt){
         tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
       }
       cm.notaMelodia++;
+      cmAtualizarPlacar();
+    }
+  });
+
+  // claves de sol: pulam para fora do bloco, caem e param no chão; pegar devolve um coração
+  cm.claves.forEach(cl=>{
+    if(cl.pega) return;
+    if(!cl.parada){
+      cl.vy = Math.min(700, cl.vy + CM_FISICA.gravidade * 0.7 * dt);
+      const rc = cmMover(cl, cl.vx * dt, cl.vy * dt);
+      if(rc.bateuX) cl.vx = -cl.vx;
+      if(rc.chao){ cl.vy = 0; cl.vx *= 0.9; if(Math.abs(cl.vx) < 8) cl.parada = true; }
+      if(cl.y > CM_H + 40) cl.pega = true;   // caiu num buraco: some
+    }
+    if(!cl.pega && cmToca(alcance, cl)){
+      cl.pega = true;
+      if(cm.vidas < CM_VIDAS){
+        cm.vidas++;
+        cmMostrarAviso('🎼 Clave de sol! Você ganhou um coração ❤️');
+      } else {
+        cm.notasPegas += 3;
+        cmMostrarAviso('🎼 Clave de sol! Corações cheios: +3 notas de bônus');
+      }
+      tocarFrase('harpa', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.7});
       cmAtualizarPlacar();
     }
   });
@@ -601,7 +638,15 @@ function cmDesenhar(){
     for(let c=c0;c<=c1;c++){
       const ch = CM_MAPA[l][c];
       const x = c * CM_TILE, y = l * CM_TILE;
-      if(ch === '#'){
+      if(ch === 'v'){
+        const usado = cm.blocosUsados[c + ',' + l];
+        g.fillStyle = usado ? '#B9A58A' : '#F0B43C'; g.fillRect(x + 1, y + 1, CM_TILE - 2, CM_TILE - 2);
+        g.strokeStyle = usado ? '#8D7A62' : '#9A6A12'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, CM_TILE - 4, CM_TILE - 4);
+        if(!usado){
+          g.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.15 * Math.sin(t * 4)) + ')'; g.fillRect(x + 4, y + 4, CM_TILE - 8, 4);
+          g.save(); g.translate(x + CM_TILE / 2, y + CM_TILE / 2); cmDesenharClave(g, 0.8, '#7A4A08'); g.restore();
+        }
+      } else if(ch === '#'){
         g.fillStyle = tema.chao; g.fillRect(x, y, CM_TILE, CM_TILE);
         if(!cmSolido(c, l - 1)){
           g.fillStyle = tema.grama; g.fillRect(x, y, CM_TILE, 12);
@@ -673,6 +718,14 @@ function cmDesenhar(){
       const im = CM_IMG[ins.item.img];
       if(im && im.complete){ const w = 38, h = w * im.height / im.width; g.drawImage(im, ins.x - w / 2, ins.y + bob - h / 2, w, h); }
     } else { g.font = '28px sans-serif'; g.fillText(ins.icon, ins.x, ins.y + bob + 2); }
+  });
+
+  // claves de sol soltas
+  cm.claves.forEach(cl=>{
+    if(cl.pega) return;
+    const bob = cl.parada ? Math.sin(t * 3) * 3 : 0;
+    g.fillStyle = 'rgba(240,180,60,0.35)'; g.beginPath(); g.arc(cl.x + 12, cl.y + 16 + bob, 19, 0, Math.PI * 2); g.fill();
+    g.save(); g.translate(cl.x + 12, cl.y + 16 + bob); cmDesenharClave(g, 1.1, '#C4861A'); g.restore();
   });
 
   // Desafinados
@@ -832,6 +885,23 @@ function cmAtualizarAbertura(){
 }
 document.getElementById('cmUsarVitoria').addEventListener('click', ()=>{ cmEscolha.usar = 'vitoria'; cmSalvarEscolha(); cmAtualizarAbertura(); });
 document.getElementById('cmUsarMeu').addEventListener('click', ()=>{ cmEscolha.usar = 'meu'; cmSalvarEscolha(); cmAtualizarAbertura(); });
+
+// Clave de sol desenhada em traço (centro na origem; `escala` 1 ≈ 30 px de altura).
+function cmDesenharClave(g, escala, cor){
+  g.save(); g.scale(escala, escala); g.translate(0, 9);
+  g.strokeStyle = cor; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(1.5, 4);
+  g.quadraticCurveTo(-2.5, 4.5, -2, 2);
+  g.lineTo(1.5, -21);
+  g.bezierCurveTo(4.5, -24, 6, -18, 0.5, -13.5);
+  g.bezierCurveTo(-5, -9, -5, -2.5, 0.5, -2);
+  g.bezierCurveTo(5.5, -1.5, 5, -8, 1, -8);
+  g.bezierCurveTo(-1.5, -8, -1.5, -5, 0.8, -4.8);
+  g.stroke();
+  g.fillStyle = cor; g.beginPath(); g.arc(-1.6, 3, 1.9, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
 
 function cmDesenharDesafinado(g, e, t){
   if(e.feliz){

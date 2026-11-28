@@ -110,7 +110,7 @@ Cada fase é uma entrada em `CM_FASES` (`js/games/castelo.js`): nome, música (u
 tema de cores e um mapa de texto de 9 linhas, em que cada caractere é um bloco:
 
 `#` chão · `=` bloco · `m` plataforma que se move · `o` nota · `e` Desafinado · `c` bandeira ·
-`@` início · `C` castelo · `T V P R F S` instrumentos.
+`@` início · `C` castelo · `T V P R F S` instrumentos · `v` bloco da clave de sol (devolve um coração).
 
 - Fase 1 · Campo: "Brilha, brilha, estrelinha".
 - Fase 2 · Floresta Encantada: "Hino à Alegria", com plataformas móveis sobre os buracos.
