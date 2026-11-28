@@ -391,3 +391,4 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
 input, textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
 button, canvas, .cm-palco{touch-action:manipulation;}
+.cm-vidas{font-size:16px;letter-spacing:1px;}

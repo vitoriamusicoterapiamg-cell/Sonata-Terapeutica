@@ -30,6 +30,7 @@ const CM_INSTRUMENTOS = {T:'Tambor', V:'Violão', P:'Piano', R:'Trompete', F:'Fl
 const CM_MELODIA = ['C4','C4','G4','G4','A4','A4','G4', 'F4','F4','E4','E4','D4','D4','C4',
                     'G4','G4','F4','F4','E4','E4','D4', 'G4','G4','F4','F4','E4','E4','D4'];
 const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45};
+const CM_VIDAS = 3;   // chances: na 3ª esbarrada num Desafinado, o jogo acaba
 
 const CORES = {papel:'#F7F1E3', tinta:'#221A33', coral:'#E14E2A', teal:'#137566', tealEscuro:'#0B4038',
                ouro:'#E3A23A', ouroEscuro:'#6E4A0F', cinza:'#8C8799', pele:'#E9B98F', cabelo:'#3B2418'};
@@ -47,7 +48,7 @@ function cmSolido(col, lin){
 
 function cmNovaPartida(){
   const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], castelo:null,
-             notasPegas:0, notaMelodia:0, achados:[], tropecos:0, inicio:performance.now(),
+             notasPegas:0, notaMelodia:0, achados:[], tropecos:0, vidas:CM_VIDAS, inicio:performance.now(),
              fim:false, aviso:null};
   CM_MAPA.forEach((linha, lin)=>{
     [...linha].forEach((ch, col)=>{
@@ -70,6 +71,7 @@ function cmNovaPartida(){
 
 function startCastelo(){
   if(!exigirNome()) return;
+  ultimoJogo = startCastelo;   // "Jogar de novo" volta para cá, de onde quer que o jogo tenha sido aberto
   cm = cmNovaPartida();
   cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   document.getElementById('cmIntro').hidden = false;
@@ -255,17 +257,40 @@ function cmAtualizar(dt){
         e.feliz = true;
         j.vy = -CM_FISICA.pulo * 0.6;
         tocarFrase('xilofone', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.7});
-      } else if(j.piscando <= 0){
-        cmTropeco('Esbarrou num Desafinado! Pule em cima dele para afiná-lo.');
+      } else if(j.piscando <= 0 && !cm.fim){
+        // esbarrou: perde uma chance (e pisca um pouco, sem perder outra nesse tempo)
+        cm.vidas--;
+        cmAtualizarPlacar();
+        if(!tocarNota('violoncelo', 'C2', {volume: 0.7, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
         j.piscando = 1.2;
         j.vx = 0; j.vy = -350;
         cmMover(j, (j.x < e.x ? -1 : 1) * 40, 0);
+        if(cm.vidas <= 0){ cmPerdeu(); return; }
+        cmMostrarAviso(cm.vidas === 1 ? 'Ai! Só resta 1 chance. Pule em cima dos Desafinados!'
+                                       : 'Ai! Restam ' + cm.vidas + ' chances. Pule em cima dele para afiná-lo.');
       }
     }
   });
 
   // chegou ao castelo
-  if(cm.castelo && j.x + j.w > cm.castelo.x + 70 && j.noChao) cmChegou();
+  if(!cm.fim && cm.castelo && j.x + j.w > cm.castelo.x + 70 && j.noChao) cmChegou();
+}
+
+// Os Desafinados esbarraram 3 vezes: fim de jogo (sem entrar no quadro de pontos).
+function cmPerdeu(){
+  cm.fim = true;
+  try{ tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.7}); }catch(e){}
+  cmDesenhar();
+  cmMostrarAviso('Os Desafinados ganharam desta vez!');
+  setTimeout(()=>{
+    document.getElementById('resultTitle').textContent = 'Fim de jogo!';
+    document.getElementById('resultEmoji').textContent = '💪';
+    document.getElementById('resultText').innerHTML =
+      'Os Desafinados esbarraram em você 3 vezes. Você juntou <span>' + cm.notasPegas + '</span> notas e <span>' +
+      cm.achados.length + '</span> instrumentos.<br>Dica: pule em cima deles para afiná-los. Tente de novo!';
+    document.getElementById('resultRank').textContent = '';
+    showScreen('result');
+  }, 1800);
 }
 
 function cmChegou(){
@@ -298,7 +323,8 @@ function cmChegou(){
 // ----- placar e avisos (fora do canvas) -----
 function cmAtualizarPlacar(){
   document.getElementById('cmNotas').textContent = cm.notasPegas + '/' + cm.totalNotas;
-  document.getElementById('cmTropecos').textContent = cm.tropecos;
+  document.getElementById('cmVidas').textContent = '❤️'.repeat(Math.max(0, cm.vidas)) + '🤍'.repeat(CM_VIDAS - Math.max(0, cm.vidas));
+  document.getElementById('cmVidas').setAttribute('aria-label', cm.vidas + (cm.vidas === 1 ? ' chance' : ' chances'));
   document.getElementById('cmInstr').innerHTML = Object.values(CM_INSTRUMENTOS).map(nome=>{
     const icon = instruments.find(i=> i.name === nome).icon;
     return `<span class="${cm.achados.includes(nome) ? 'achado' : ''}" title="${nome}">${icon}</span>`;
