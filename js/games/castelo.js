@@ -58,8 +58,8 @@ const CM_FASES = [
     // Toada mineira composta para o jogo (troque pela melodia que quiser: uma nota por nota pega)
     melodia: ['G4','B4','D5','D5','C5','B4','A4', 'A4','C5','E5','E5','D5','C5','B4',
               'G4','B4','D5','G5','F#5','E5','D5', 'C5','A4','B4','A4','G4','A4','B4','A4','G4'],
-    tema: {ceu: ['#BFE3F5', '#F6EBD9'], fundo: 'minas', morros: 'rgba(120,150,90,0.0)',
-           chao: '#9C4526', grama: '#5AA343', bloco: 'tijolo'},
+    tema: {ceu: ['#F6E3CF', '#F7F1E3'], fundo: 'minas', morros: 'rgba(150,110,70,0.14)',
+           chao: '#8E4B2F', grama: '#6FA05A', bloco: 'tijolo'},
     // no lugar dos instrumentos: queijos (Q) e pães de queijo (D)
     itens: {Q: {nome: 'queijo', artigo: 'um queijo', img: 'queijo'}, D: {nome: 'pão de queijo', artigo: 'um pão de queijo', img: 'pao'}},
     termo: ['delícia mineira', 'delícias mineiras'],
@@ -492,15 +492,40 @@ function cmDesenhar(){
   ceu.addColorStop(0, tema.ceu[0]); ceu.addColorStop(1, tema.ceu[1]);
   g.fillStyle = ceu; g.fillRect(0, 0, cmVW, CM_H);
 
-  if(tema.fundo === 'minas' && CM_IMG.cenario && CM_IMG.cenario.complete){
-    // cenário de Minas (a ilustração), repetido e espelhado em sequência, andando devagar
-    const im = CM_IMG.cenario, h = 300, w = im.width * h / im.height;
-    const desl = camX * 0.2;
-    for(let k = Math.floor(desl / w); k * w < desl + cmVW; k++){
-      const x = k * w - desl;
-      if(k % 2 === 0) g.drawImage(im, x, 0, w, h);
-      else { g.save(); g.translate(x + w, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); }
+  if(tema.fundo === 'minas'){
+    // serras de Minas ao fundo (bem claras, andam devagar)
+    g.save(); g.translate(-camX * 0.12, 0);
+    g.fillStyle = 'rgba(140,110,90,0.14)';
+    g.beginPath(); g.moveTo(-50, 260);
+    for(let x = -50; x < larguraFase * 0.2 + cmVW + 100; x += 60){
+      g.lineTo(x + 30, 150 + Math.sin(x * 0.013) * 35 + Math.sin(x * 0.031) * 18);
     }
+    g.lineTo(larguraFase * 0.2 + cmVW + 100, 260); g.closePath(); g.fill();
+    g.restore();
+    // casinhas coloniais e igrejinhas (tons suaves, como as outras fases)
+    g.save(); g.translate(-camX * 0.3, 0);
+    for(let x = 20, k = 0; x < larguraFase * 0.35 + cmVW; x += 170, k++){
+      const base = 285;
+      if(k % 4 === 2){
+        // igrejinha de duas torres
+        g.fillStyle = 'rgba(255,255,255,0.55)';
+        g.fillRect(x, base - 90, 30, 90); g.fillRect(x + 70, base - 90, 30, 90); g.fillRect(x + 25, base - 70, 50, 70);
+        g.fillStyle = 'rgba(181,86,47,0.28)';
+        [x, x + 70].forEach(tx=>{ g.beginPath(); g.moveTo(tx - 3, base - 90); g.lineTo(tx + 15, base - 112); g.lineTo(tx + 33, base - 90); g.fill(); });
+        g.beginPath(); g.moveTo(x + 22, base - 70); g.lineTo(x + 50, base - 92); g.lineTo(x + 78, base - 70); g.fill();
+        g.fillStyle = 'rgba(70,110,170,0.22)';
+        g.fillRect(x + 42, base - 36, 16, 36); g.fillRect(x + 10, base - 70, 10, 14); g.fillRect(x + 80, base - 70, 10, 14);
+        continue;
+      }
+      const w = 90 + (k % 3) * 20, h = 46 + (k % 2) * 14;
+      g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x, base - h, w, h);
+      g.fillStyle = 'rgba(181,86,47,0.26)';
+      g.beginPath(); g.moveTo(x - 6, base - h); g.lineTo(x + w / 2, base - h - 22); g.lineTo(x + w + 6, base - h); g.fill();
+      const cores = ['rgba(70,110,170,0.22)', 'rgba(60,130,90,0.22)', 'rgba(200,150,40,0.25)'];
+      g.fillStyle = cores[k % 3];
+      for(let jx = x + 12; jx < x + w - 14; jx += 26) g.fillRect(jx, base - h + 12, 13, 20);
+    }
+    g.restore();
   } else if(tema.fundo === 'arvores'){
     // árvores ao fundo (andam devagar: dá sensação de profundidade)
     g.save(); g.translate(-camX * 0.25, 0);
@@ -558,8 +583,8 @@ function cmDesenhar(){
         }
       } else if(ch === '=' && tema.bloco === 'tijolo'){
         // tijolinho mineiro
-        g.fillStyle = '#B5562F'; g.fillRect(x, y, CM_TILE, CM_TILE);
-        g.strokeStyle = '#7A3218'; g.lineWidth = 1.5;
+        g.fillStyle = '#C47452'; g.fillRect(x, y, CM_TILE, CM_TILE);
+        g.strokeStyle = '#94503A'; g.lineWidth = 1.2;
         for(let f = 0; f < 4; f++){
           const yy = y + f * 10; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + CM_TILE, yy); g.stroke();
           const off = f % 2 ? 10 : 0;

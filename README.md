@@ -114,7 +114,7 @@ tema de cores e um mapa de texto de 9 linhas, em que cada caractere é um bloco:
 
 - Fase 1 · Campo: "Brilha, brilha, estrelinha".
 - Fase 2 · Floresta Encantada: "Hino à Alegria", com plataformas móveis sobre os buracos.
-- Fase 3 · Minas Gerais: cenário da ilustração `assets/fase3/referencia-minas.png`; no lugar dos
+- Fase 3 · Minas Gerais: serras, casinhas coloniais e igrejinhas em tons suaves; no lugar dos
   instrumentos, 3 queijos e 3 pães de queijo (`Q` e `D` no mapa, imagens em `js/fase3-dados.js`).
 
 Para criar outra fase, acrescente uma entrada em `CM_FASES` e um quadro em `quadrosNovos` (`js/core.js`).
