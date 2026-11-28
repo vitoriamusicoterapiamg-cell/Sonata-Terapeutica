@@ -1,20 +1,31 @@
 # Monta o sprite sheet final (fundo transparente, sem textos) a partir dos 16 quadros extraídos.
-# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída> [nome] [cor-da-roupa] [altura]
+# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída> [nome] [cor-da-roupa] [altura] [quadros-do-pulo]
 #   nome:          prefixo dos arquivos (padrão: tia-vitoria → tia-vitoria-sprites.png)
 #   cor-da-roupa:  cor da roupa do tronco em hexadecimal, usada para alinhar os quadros
 #                  (padrão: verde do vestido da Tia Vitória). Ex.: 2F6FD0 (camiseta azul)
 #   altura:        altura, em pixels, do personagem parado na folha final. Use a mesma para
 #                  todos os personagens (a Tia Vitória tem 203) para ficarem do mesmo tamanho.
+#   quadros-do-pulo: se a fileira do pulo tiver mais de 8 desenhos, quais usar (contando do 0),
+#                  ex.: 0,1,2,3,5,6,7,8. Use '-' nas opções que quiser deixar no padrão.
 import json, os, sys, numpy as np, cv2
 from PIL import Image, ImageOps
 
 SAIDA = os.path.abspath(sys.argv[2]); os.makedirs(SAIDA, exist_ok=True)
 NOME = sys.argv[3] if len(sys.argv) > 3 else 'tia-vitoria'
 COR_ROUPA = sys.argv[4].lstrip('#') if len(sys.argv) > 4 and sys.argv[4] != '-' else None
-ALTURA = float(sys.argv[5]) if len(sys.argv) > 5 else None
+ALTURA = float(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] != '-' else None
+ESCOLHA_PULO = [int(v) for v in sys.argv[6].split(',')] if len(sys.argv) > 6 else None
 os.chdir(sys.argv[1])
-info = json.load(open('quadros.json'))
-quadros = [Image.open(f'q{k:02d}.png') for k in range(16)]
+info_todos = json.load(open('quadros.json'))
+andar = [k for k, i in enumerate(info_todos) if i.get('fileira', int(k >= 8)) == 0]
+pulo = [k for k, i in enumerate(info_todos) if i.get('fileira', int(k >= 8)) == 1]
+if ESCOLHA_PULO: pulo = [pulo[j] for j in ESCOLHA_PULO]
+if len(andar) != 8 or len(pulo) != 8:
+    sys.exit(f'Preciso de 8 quadros de andar e 8 de pulo (achei {len(andar)} e {len(pulo)}). '
+             'Se uma fileira tiver mais de 8, escolha quais usar no último parâmetro.')
+escolhidos = andar + pulo                    # daqui em diante: 0–7 andar, 8–15 pulo
+info = [info_todos[k] for k in escolhidos]
+quadros = [Image.open(f'q{k:02d}.png') for k in escolhidos]
 
 def opaco(q):
     a = np.array(q)[..., 3] > 0

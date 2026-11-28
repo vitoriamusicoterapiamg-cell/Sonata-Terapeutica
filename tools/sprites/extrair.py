@@ -35,8 +35,10 @@ n, rot, st, cen = cv2.connectedComponentsWithStats(solido, 8)
 pecas = [i for i in range(1, n) if st[i, cv2.CC_STAT_HEIGHT] > 0.15 * H and st[i, cv2.CC_STAT_WIDTH] < 0.25 * W]
 pecas.sort(key=lambda i: (cen[i][1] > H / 2, st[i, cv2.CC_STAT_LEFT]))   # fileira de cima, depois a de baixo
 print('silhuetas achadas:', len(pecas))
-if len(pecas) != 16:
-    sys.exit('Esperava 16 personagens (8 andando + 8 pulando). Confira a folha.')
+fileiras = [int(cen[i][1] > H / 2) for i in pecas]
+print('por fileira: andar =', fileiras.count(0), '· pular =', fileiras.count(1))
+if fileiras.count(0) < 8 or fileiras.count(1) < 8:
+    sys.exit('Cada fileira precisa de pelo menos 8 desenhos (andar em cima, pular embaixo). Confira a folha.')
 
 # bordas dos painéis: só linhas retas e longas (horizontais ou verticais) da transparência
 linhas_alfa = (alfa_orig > 60).astype(np.uint8)
@@ -58,6 +60,10 @@ def recortar(i):
     croma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
     # fundo = claro e pouco colorido (branco, sombra bege, painel) ligado à borda do quadro
     fundo = fundo_claro(lab)
+    if tem_transparencia:
+        # vão de fundo preso entre partes do desenho (ex.: entre o braço e o corpo):
+        # claro e transparente na folha original
+        fundo |= (L > 50) & (croma < 22) & (alfa_orig[y0:y1, x0:x1] < 60)
     pers = ~fundo
     # só a personagem (maior peça); some com restos de sombra/painel
     k, rot2, st2, _ = cv2.connectedComponentsWithStats(pers.astype(np.uint8), 8)
@@ -83,8 +89,11 @@ def recortar(i):
     for j in range(1, k2):
         if j in bordas: continue
         buraco = rot3 == j
-        # buraquinho (brilho no olho ou no cabelo) = preenche; vão grande e claro (entre as pernas) = fundo
-        if st3[j, cv2.CC_STAT_AREA] < 60 or not (L[buraco].mean() > 80 and croma[buraco].mean() < 15):
+        if tem_transparencia:
+            # a folha diz o que é fundo: brilho no olho é opaco; vão entre braço e corpo é transparente
+            if alfa_orig[y0:y1, x0:x1][buraco].mean() > 128: cheio |= buraco
+        # sem transparência: buraquinho (brilho) = preenche; vão grande e claro (entre as pernas) = fundo
+        elif st3[j, cv2.CC_STAT_AREA] < 60 or not (L[buraco].mean() > 80 and croma[buraco].mean() < 15):
             cheio |= buraco
     # borda suave: a faixa de 1 px mistura o contorno com o branco
     a = cheio.astype(np.float32)
@@ -99,5 +108,5 @@ def recortar(i):
 quadros = [recortar(i) for i in pecas]
 for k, (q, pos) in enumerate(quadros):
     Image.fromarray(q).save(f'q{k:02d}.png')
-json.dump([dict(pos=[int(v) for v in pos], tam=[q.shape[1], q.shape[0]]) for q, pos in quadros], open('quadros.json', 'w'))
+json.dump([dict(pos=[int(v) for v in pos], tam=[q.shape[1], q.shape[0]], fileira=f) for (q, pos), f in zip(quadros, fileiras)], open('quadros.json', 'w'))
 

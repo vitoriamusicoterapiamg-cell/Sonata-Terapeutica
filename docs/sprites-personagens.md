@@ -22,7 +22,7 @@ Troque `[PERSONAGEM]` pela descrição da tabela abaixo:
 | Arquivo | Personagem | Cor da roupa (para alinhar) |
 |---|---|---|
 | `theo` ✅ pronto | menino de cabelo castanho cacheado, camiseta azul com uma nota musical branca, calça jeans escura e tênis | `2F6FD0` |
-| `bela` | menina loira de rabo de cavalo com laço rosa, vestido rosa com golinha branca e sapatinho preto | `EC6FA0` |
+| `bela` ✅ pronto | menina loira de rabo de cavalo com laço rosa, vestido rosa com golinha branca e sapatinho preto | `EC6FA0` |
 | `davi` | menino negro de cabelo curto, camiseta amarela com uma nota musical branca, calça jeans escura e tênis | `F4B81F` |
 | `jade` | menina negra de cabelo roxo cacheado bem volumoso, vestido roxo, brincos e colar dourados | `9152BE` |
 
