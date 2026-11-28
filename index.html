@@ -838,6 +838,7 @@
         <h3 id="cmIntroTitulo">Ajude a Tia Vitória!</h3>
         <p>Pegue as notas 🎵, encontre os 6 instrumentos e chegue ao <b>Castelo da Música</b>.
         Pule em cima dos Desafinados para afiná-los! Você tem <b>3 corações</b>: esbarrar num Desafinado ou cair num buraco tira um.</p>
+        <div class="cm-quem cm-fases" id="cmFases" aria-label="Escolha a fase"></div>
         <div class="cm-quem">
           <button type="button" class="cm-chip" id="cmUsarVitoria">👩🏽 Tia Vitória</button>
           <button type="button" class="cm-chip" id="cmUsarMeu">🎨 Criar meu personagem</button>
@@ -863,6 +864,7 @@
       <p id="resultText">Você acertou <span id="finalScore">0</span> de 5 rodadas.</p>
       <p class="rank" id="resultRank"></p>
       <div class="result-btns">
+        <button class="btn primary" id="resultProxima" hidden>Próxima fase →</button>
         <button class="btn primary" data-action="replay">Jogar de novo</button>
         <button class="btn ghost" data-nav="leaderboard">Ver quadro geral</button>
       </div>

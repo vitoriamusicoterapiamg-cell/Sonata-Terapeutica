@@ -268,7 +268,8 @@ const quadrosNovos = [
   {id:'lbListEscondido',  titulo:'🎷 Instrumento Escondido',  chave:'sonata_scores_escondido',  campo:'mistakes', menor:true,  sufixo:()=> ' erros'},
   {id:'lbListEspelho',    titulo:'🪞 Espelho Musical',        chave:'sonata_scores_espelho',    campo:'mistakes', menor:true,  sufixo:()=> ' erros'},
   {id:'lbListBateTempo',  titulo:'👏 Bate no tempo',          chave:'sonata_scores_batetempo',  campo:'points',   menor:false, sufixo:()=> '/' + BT_BATIDAS},
-  {id:'lbListCastelo',    titulo:'🏰 Castelo da Música',      chave:'sonata_scores_castelo',    campo:'points',   menor:false, sufixo:()=> ' pontos'},
+  {id:'lbListCastelo',    titulo:'🏰 Castelo da Música · fase 1', chave:'sonata_scores_castelo',  campo:'points',   menor:false, sufixo:()=> ' pontos'},
+  {id:'lbListCastelo2',   titulo:'🌳 Castelo da Música · fase 2', chave:'sonata_scores_castelo2', campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListEspelhoMov', titulo:'🪩 Espelho de movimentos',  chave:'sonata_scores_espelhomov', campo:'level',    menor:false, sufixo:()=> ' rodadas'},
 ];
 function renderQuadrosNovos(){
@@ -335,6 +336,7 @@ function renderLeaderboard(){
 // ---------- navigation ----------
 function showScreen(id){
   visitaTela++;                          // cancela os temporizadores da tela anterior
+  document.getElementById('resultProxima').hidden = true;   // só o Castelo mostra, depois de uma fase
   if(id !== 'result') pararSonsAgendados(); // e os sons que ainda iam tocar
   document.querySelectorAll('.pad.active, .pad.wrong').forEach(p=> p.classList.remove('active', 'wrong'));
   document.querySelectorAll('section[id^="screen-"]').forEach(s => s.hidden = true);

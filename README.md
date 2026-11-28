@@ -35,7 +35,7 @@ js/games/
   matematica.js         🔢 Matemática
   criativas.js          🎨 Atividades Criativas
   jogos.js              🎮 Jogos
-  castelo.js            🏰 Castelo da Música (jogo de plataforma; a fase é um mapa de texto no topo do arquivo)
+  castelo.js            🏰 Castelo da Música (jogo de plataforma; as fases são mapas de texto em CM_FASES)
 docs/wireframe-home.html  wireframe original da tela inicial
 tools/gerar_sons.py     baixa e prepara as gravações dos instrumentos
 ```
@@ -103,3 +103,16 @@ python3 tools/sprites/exportar_jogo.py         # gera js/sprites-dados.js
 
 Para ter um novo tipo de cabelo ou de roupa, gere uma folha nova (veja `docs/sprites-personagens.md`),
 prepare com os scripts e acrescente o personagem em `tools/sprites/regioes.py` e `exportar_jogo.py`.
+
+## Fases do Castelo da Música
+
+Cada fase é uma entrada em `CM_FASES` (`js/games/castelo.js`): nome, música (uma nota por nota pega),
+tema de cores e um mapa de texto de 9 linhas, em que cada caractere é um bloco:
+
+`#` chão · `=` bloco · `m` plataforma que se move · `o` nota · `e` Desafinado · `c` bandeira ·
+`@` início · `C` castelo · `T V P R F S` instrumentos.
+
+- Fase 1 · Campo: "Brilha, brilha, estrelinha".
+- Fase 2 · Floresta Encantada: "Hino à Alegria", com plataformas móveis sobre os buracos.
+
+Para criar outra fase, acrescente uma entrada em `CM_FASES` e um quadro em `quadrosNovos` (`js/core.js`).

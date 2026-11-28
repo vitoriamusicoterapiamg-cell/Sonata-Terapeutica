@@ -10,25 +10,57 @@
 //   @  início        e  Desafinado           c  bandeira (ponto de volta)
 //   C  castelo       T V P R F S  instrumentos (Tambor, Violão, Piano,
 //                                 tRompete, Flauta, Sino)
-const CM_MAPA = [
-  '                                                                                                                          ',
-  '                                                                                                                          ',
-  '                                                               R                                                          ',
-  '                    ooo                 V            P    ooo ===              o o o              S                       ',
-  '               oo   ===                 =                 ===                 =======      oo     =                       ',
-  '     ooo                       ooo     ==          o  o                ooo                        =  oooo                 ',
-  '  @         e             T           ===    e  c   ==            e  e           F    e c         =    e   e      C       ',
-  '###############  ##############   #################    ################   #################  #############################',
-  '###############  ##############   #################    ################   #################  #############################',
+//   m  plataforma que se move de um lado para o outro (vários m seguidos = uma plataforma)
+// Fases. Cada uma tem um mapa (9 linhas; cada caractere é um bloco de 40 px), um tema
+// de cores e a música que as notas tocam. Símbolos do mapa: veja o comentário do topo.
+const CM_FASES = [
+  {
+    nome: 'Campo', icone: '🌼', chave: 'sonata_scores_castelo',
+    // "Brilha, brilha, estrelinha" (melodia tradicional, domínio público)
+    melodia: ['C4','C4','G4','G4','A4','A4','G4', 'F4','F4','E4','E4','D4','D4','C4',
+              'G4','G4','F4','F4','E4','E4','D4', 'G4','G4','F4','F4','E4','E4','D4'],
+    tema: {ceu: ['#FCE9C8', '#F7F1E3'], fundo: 'pauta', morros: 'rgba(19,117,102,0.16)',
+           chao: '#0B4038', grama: '#137566', bloco: 'piano'},
+    mapa: [
+    '                                                                                                                          ',
+    '                                                                                                                          ',
+    '                                                               R                                                          ',
+    '                    ooo                 V            P    ooo ===              o o o              S                       ',
+    '               oo   ===                 =                 ===                 =======      oo     =                       ',
+    '     ooo                       ooo     ==          o  o                ooo                        =  oooo                 ',
+    '  @         e             T           ===    e  c   ==            e  e           F    e c         =    e   e      C       ',
+    '###############  ##############   #################    ################   #################  #############################',
+    '###############  ##############   #################    ################   #################  #############################',
+    ],
+  },
+  {
+    nome: 'Floresta Encantada', icone: '🌳', chave: 'sonata_scores_castelo2',
+    // "Hino à Alegria" (Beethoven, domínio público)
+    melodia: ['E4','E4','F4','G4','G4','F4','E4','D4','C4','C4','D4','E4','E4','D4','D4',
+              'E4','E4','F4','G4','G4','F4','E4','D4','C4','C4','D4','E4','D4','C4','C4'],
+    tema: {ceu: ['#D9EBD3', '#F2F0DC'], fundo: 'arvores', morros: 'rgba(46,110,52,0.20)',
+           chao: '#5C3B22', grama: '#4E9A3E', bloco: 'madeira'},
+    mapa: [
+    '                                                                                                                                  ',
+    '                                                                                                                                  ',
+    '                                              P                                         o S                                       ',
+    '                       V        ooo     ooo  ===        R      o o o o               o    =                                       ',
+    '              oo       =                ===                    =======       oo        =  =      o o                              ',
+    '     ooo              == oo     mmmm                   o                    mmm     =  =  =             oooo    oo                ',
+    '  @       e  mmm     ===    e               e    e c  mmmm   e    F     e           =  =  =  ec  mmmm     e  T e   e      C       ',
+    '#############    ##############      ################      #################    ################      ############################',
+    '#############    ##############      ################      #################    ################      ############################',
+    ],
+  },
 ];
+let cmFase = 0;                                    // índice da fase escolhida (lembrada no aparelho)
+try{ cmFase = Math.min(CM_FASES.length - 1, Math.max(0, Number(localStorage.getItem('sonata_castelo_fase')) || 0)); }catch(e){}
+let CM_MAPA = CM_FASES[0].mapa;                    // mapa da fase em jogo
 const CM_TILE = 40, CM_H = 360;
 // Largura visível da fase: 640 no computador; no celular a câmera mostra um
 // trecho menor (480) para a personagem e os objetos aparecerem maiores.
 let cmVW = 640;
 const CM_INSTRUMENTOS = {T:'Tambor', V:'Violão', P:'Piano', R:'Trompete', F:'Flauta', S:'Sino'};
-// "Brilha, brilha, estrelinha" (melodia tradicional, domínio público)
-const CM_MELODIA = ['C4','C4','G4','G4','A4','A4','G4', 'F4','F4','E4','E4','D4','D4','C4',
-                    'G4','G4','F4','F4','E4','E4','D4', 'G4','G4','F4','F4','E4','E4','D4'];
 const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45};
 const CM_VIDAS = 3;   // corações: esbarrar num Desafinado ou cair num buraco tira um; sem corações, o jogo acaba
 
@@ -47,7 +79,7 @@ function cmSolido(col, lin){
 }
 
 function cmNovaPartida(){
-  const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], castelo:null,
+  const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], plataformas:[], castelo:null, fase:cmFase,
              notasPegas:0, notaMelodia:0, achados:[], vidas:CM_VIDAS, inicio:performance.now(),
              fim:false, aviso:null};
   CM_MAPA.forEach((linha, lin)=>{
@@ -58,6 +90,18 @@ function cmNovaPartida(){
       else if(ch === 'o') s.notas.push({x: x + 20, y: y + 20, pega:false});
       else if(ch === 'e') s.inimigos.push({x: x + 4, y: y + 8, w:32, h:32, vx:-CM_FISICA.desafinado, feliz:false, subida:0});
       else if(ch === 'c') s.bandeiras.push({x: x + 20, y: y + 40, ativa:false});
+      else if(ch === 'm' && linha[col - 1] !== 'm'){
+        // plataforma móvel: anda para lá e para cá sobre o buraco
+        let n = 1; while(linha[col + n] === 'm') n++;
+        // o buraco embaixo: a plataforma vai de uma beirada à outra (encosta nas duas)
+        const chao = CM_MAPA[CM_MAPA.length - 2];
+        let esq = col; while(esq > 0 && chao[esq] !== '#') esq--;
+        let dir = col + n; while(dir < chao.length - 1 && chao[dir] !== '#') dir++;
+        const meio = (esq + 1 + dir) / 2 * CM_TILE;          // centro do buraco
+        const folga = Math.max(0.8, (dir - esq - 1 - n) / 2 + 0.5) * CM_TILE;
+        s.plataformas.push({x0: meio - n * CM_TILE / 2, x: meio - n * CM_TILE / 2, y: y, w: n * CM_TILE, h: 14, dx: 0,
+                            amp: folga, vel: 1.15 + (col % 3) * 0.1, fase: col * 0.7});   // ~5 s para ir e voltar
+      }
       else if(ch === 'C') s.castelo = {x: x - 80, y: y + 40};
       else if(CM_INSTRUMENTOS[ch]){
         const nome = CM_INSTRUMENTOS[ch];
@@ -69,10 +113,27 @@ function cmNovaPartida(){
   return s;
 }
 
+function cmEscolherFase(i){
+  cmFase = i;
+  try{ localStorage.setItem('sonata_castelo_fase', String(i)); }catch(e){}
+  CM_MAPA = CM_FASES[cmFase].mapa;
+  cm = cmNovaPartida();
+  cmAtualizarPlacar();
+  document.querySelectorAll('#cmFases button').forEach((b, k)=> b.classList.toggle('escolhido', k === cmFase));
+}
+// botões de escolha de fase na abertura
+CM_FASES.forEach((f, i)=>{
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'cm-chip';
+  b.textContent = f.icone + ' Fase ' + (i + 1) + ' · ' + f.nome;
+  b.addEventListener('click', ()=> cmEscolherFase(i));
+  document.getElementById('cmFases').appendChild(b);
+});
+
 function startCastelo(){
   if(!exigirNome()) return;
   ultimoJogo = startCastelo;   // "Jogar de novo" volta para cá, de onde quer que o jogo tenha sido aberto
-  cm = cmNovaPartida();
+  cmEscolherFase(cmFase);
   cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   document.getElementById('cmIntro').hidden = false;
   document.getElementById('cmCanvas').hidden = true;
@@ -203,11 +264,30 @@ function cmAtualizar(dt){
     j.pulando = false;
     if(j.vy < -250) j.vy = -250;   // soltar o botão cedo = pulo mais baixo
   }
+  // plataformas móveis: andam e levam junto quem está em cima (no relógio do jogo)
+  cm.relogio = (cm.relogio || 0) + dt;
+  cm.plataformas.forEach(pl=>{
+    const novoX = pl.x0 + Math.sin(cm.relogio * pl.vel + pl.fase) * pl.amp;
+    pl.dx = novoX - pl.x; pl.x = novoX;
+  });
+  if(j.plataforma) cmMover(j, j.plataforma.dx, 0);
+
   j.vy = Math.min(900, j.vy + CM_FISICA.gravidade * dt);
+  const peAntes = j.y + j.h;
   const r = cmMover(j, j.vx * dt, j.vy * dt);
   if(r.chao || r.teto) j.vy = 0;
+  // pousou numa plataforma? (só vindo de cima)
+  j.plataforma = null;
+  if(j.vy >= 0){
+    for(const pl of cm.plataformas){
+      const pe = j.y + j.h;
+      if(peAntes <= pl.y + 4 && pe >= pl.y && j.x + j.w > pl.x + 2 && j.x < pl.x + pl.w - 2){
+        j.y = pl.y - j.h; j.vy = 0; j.plataforma = pl; break;
+      }
+    }
+  }
   const estavaNoAr = !j.noChao;
-  j.noChao = r.chao;
+  j.noChao = r.chao || !!j.plataforma;
   // logo depois de tocar o chão, mostra o quadro da aterrissagem (agachadinha)
   j.aterrissou = (estavaNoAr && j.noChao) ? 0.12 : Math.max(0, (j.aterrissou || 0) - dt);
   j.passo = (j.noChao && dir) ? j.passo + dt * 10 : 0;
@@ -225,7 +305,8 @@ function cmAtualizar(dt){
   cm.notas.forEach(n=>{
     if(!n.pega && cmToca(alcance, {x:n.x - 22, y:n.y - 26, w:44, h:52})){
       n.pega = true; cm.notasPegas++;
-      const nota = CM_MELODIA[cm.notaMelodia % CM_MELODIA.length];
+      const melodia = CM_FASES[cm.fase].melodia;
+      const nota = melodia[cm.notaMelodia % melodia.length];
       cm.notaMelodia++;
       tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
       cmAtualizarPlacar();
@@ -304,7 +385,7 @@ function cmChegou(){
   try{
     const ctx = getCtx(); let t = ctx.currentTime + 0.1;
     cm.achados.forEach(nome=>{ instrumentSynth[nome](ctx, t); t += 0.45; });
-    CM_MELODIA.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
+    CM_FASES[cm.fase].melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('🏰 Você chegou ao Castelo da Música!');
@@ -312,15 +393,21 @@ function cmChegou(){
   const todos = cm.achados.length === Object.keys(CM_INSTRUMENTOS).length;
   setTimeout(()=>{
     mostrarResultado({
-      chave:'sonata_scores_castelo', campo:'points', valor:pontos, menorMelhor:false,
+      chave: CM_FASES[cm.fase].chave, campo:'points', valor:pontos, menorMelhor:false,
       emoji: todos ? '🏰' : '🎉',
-      titulo: todos ? 'A banda está completa!' : 'Você chegou ao castelo!',
+      titulo: (todos ? 'A banda está completa!' : 'Você chegou ao castelo!') + (CM_FASES.length > 1 ? ' (fase ' + (cm.fase + 1) + ')' : ''),
       texto: 'Você juntou <span>' + cm.notasPegas + '</span> de ' + cm.totalNotas + ' notas e <span>' + cm.achados.length +
              '</span> de 6 instrumentos em ' + segundos + ' segundos' +
              (cm.vidas < CM_VIDAS ? ', com ' + cm.vidas + (cm.vidas === 1 ? ' coração sobrando.' : ' corações sobrando.') : ', sem perder nenhum coração!') +
              (todos ? '' : '<br>Volte para achar os instrumentos que faltaram!'),
-      nomeJogo:'Castelo da Música',
+      nomeJogo: 'Castelo da Música (fase ' + (cm.fase + 1) + ')',
     });
+    // terminou uma fase que tem outra depois: oferece a próxima
+    if(cm.fase < CM_FASES.length - 1){
+      const prox = document.getElementById('resultProxima');
+      prox.textContent = 'Fase ' + (cm.fase + 2) + ': ' + CM_FASES[cm.fase + 1].nome + ' →';
+      prox.hidden = false;
+    }
   }, 3200);
 }
 
@@ -354,11 +441,29 @@ function cmDesenhar(){
   const camX = Math.max(0, Math.min(larguraFase - cmVW, j.x - cmVW * 0.36));
   const t = performance.now() / 1000;
 
+  const tema = CM_FASES[cm.fase].tema;
   // céu
   const ceu = g.createLinearGradient(0, 0, 0, CM_H);
-  ceu.addColorStop(0, '#FCE9C8'); ceu.addColorStop(1, CORES.papel);
+  ceu.addColorStop(0, tema.ceu[0]); ceu.addColorStop(1, tema.ceu[1]);
   g.fillStyle = ceu; g.fillRect(0, 0, cmVW, CM_H);
 
+  if(tema.fundo === 'arvores'){
+    // árvores ao fundo (andam devagar: dá sensação de profundidade)
+    g.save(); g.translate(-camX * 0.25, 0);
+    for(let x = -40, k = 0; x < larguraFase; x += 150, k++){
+      const alt = 150 + (k % 3) * 30, cx = x + (k % 2) * 40;
+      g.fillStyle = 'rgba(92,59,34,0.18)'; g.fillRect(cx - 7, 290 - alt * 0.45, 14, alt * 0.45);
+      g.fillStyle = 'rgba(46,110,52,0.20)';
+      g.beginPath(); g.arc(cx, 290 - alt * 0.55, 46, 0, Math.PI * 2); g.arc(cx - 32, 290 - alt * 0.4, 32, 0, Math.PI * 2); g.arc(cx + 32, 290 - alt * 0.42, 34, 0, Math.PI * 2); g.fill();
+    }
+    // vaga-lumes / notinhas flutuando
+    g.fillStyle = 'rgba(227,162,58,0.55)';
+    for(let k = 0; k < 40; k++){
+      const fx = k * 137 % larguraFase, fy = 60 + (k * 53 % 170) + Math.sin(t * 1.5 + k) * 6;
+      g.beginPath(); g.arc(fx, fy, 2.2, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  } else {
   // pauta musical ao fundo (anda devagar: dá sensação de profundidade)
   g.save(); g.translate(-camX * 0.2, 0);
   g.strokeStyle = 'rgba(34,26,51,0.10)'; g.lineWidth = 1.5;
@@ -366,10 +471,11 @@ function cmDesenhar(){
   g.fillStyle = 'rgba(34,26,51,0.12)'; g.font = '28px serif';
   for(let x=60; x<larguraFase; x+=260) g.fillText(x % 520 === 60 ? '♫' : '♩', x, 82);
   g.restore();
+  }
 
   // morros
   g.save(); g.translate(-camX * 0.45, 0);
-  g.fillStyle = 'rgba(19,117,102,0.16)';
+  g.fillStyle = tema.morros;
   for(let x=-100; x<larguraFase; x+=360){
     g.beginPath(); g.ellipse(x + 180, 300, 220, 110, 0, Math.PI, 0); g.fill();
   }
@@ -387,11 +493,21 @@ function cmDesenhar(){
       const ch = CM_MAPA[l][c];
       const x = c * CM_TILE, y = l * CM_TILE;
       if(ch === '#'){
-        g.fillStyle = CORES.tealEscuro; g.fillRect(x, y, CM_TILE, CM_TILE);
+        g.fillStyle = tema.chao; g.fillRect(x, y, CM_TILE, CM_TILE);
         if(!cmSolido(c, l - 1)){
-          g.fillStyle = CORES.teal; g.fillRect(x, y, CM_TILE, 12);
+          g.fillStyle = tema.grama; g.fillRect(x, y, CM_TILE, 12);
           g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, CM_TILE, 3);
+          if(tema.bloco === 'madeira'){   // tufinhos de grama
+            g.fillStyle = tema.grama;
+            g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + 11, y - 6); g.lineTo(x + 14, y); g.moveTo(x + 24, y); g.lineTo(x + 28, y - 8); g.lineTo(x + 31, y); g.fill();
+          }
         }
+      } else if(ch === '=' && tema.bloco === 'madeira'){
+        // caixote de madeira
+        g.fillStyle = '#B07A3E'; g.fillRect(x + 1, y + 1, CM_TILE - 2, CM_TILE - 2);
+        g.strokeStyle = '#6E4520'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, CM_TILE - 4, CM_TILE - 4);
+        g.beginPath(); g.moveTo(x + 3, y + 3); g.lineTo(x + CM_TILE - 3, y + CM_TILE - 3); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(x + 3, y + 3, CM_TILE - 6, 3);
       } else if(ch === '='){
         g.fillStyle = CORES.ouro; g.fillRect(x + 1, y + 1, CM_TILE - 2, CM_TILE - 2);
         g.fillStyle = CORES.ouroEscuro; g.globalAlpha = 0.35;
@@ -401,6 +517,15 @@ function cmDesenhar(){
       }
     }
   }
+
+  // plataformas móveis (tronco com folhas)
+  cm.plataformas.forEach(pl=>{
+    g.fillStyle = '#8A5A2B';
+    g.beginPath(); g.roundRect ? g.roundRect(pl.x, pl.y, pl.w, pl.h, 7) : g.rect(pl.x, pl.y, pl.w, pl.h); g.fill();
+    g.fillStyle = '#5E3A1A'; for(let k = 12; k < pl.w - 6; k += 22) g.fillRect(pl.x + k, pl.y + 4, 2, pl.h - 7);
+    g.fillStyle = '#5FAF4A';
+    g.beginPath(); g.roundRect ? g.roundRect(pl.x - 2, pl.y - 4, pl.w + 4, 7, 4) : g.rect(pl.x - 2, pl.y - 4, pl.w + 4, 7); g.fill();
+  });
 
   // bandeiras
   cm.bandeiras.forEach(b=>{
@@ -643,3 +768,8 @@ function cmDesenharCastelo(g, x, chao, t){
   g.fillText('Castelo da Música', x + W / 2, topo + 100);
   g.textAlign = 'start';
 }
+
+document.getElementById('resultProxima').addEventListener('click', ()=>{
+  cmEscolherFase(Math.min(CM_FASES.length - 1, cm.fase + 1));
+  startCastelo();
+});

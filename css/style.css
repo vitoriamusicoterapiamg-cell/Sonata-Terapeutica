@@ -392,3 +392,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 input, textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
 button, canvas, .cm-palco{touch-action:manipulation;}
 .cm-vidas{font-size:16px;letter-spacing:1px;}
+.result-btns{flex-wrap:wrap;}
+#resultProxima[hidden]{display:none;}
+.cm-fases{margin-bottom:2px;}
+.cm-fases .cm-chip{background:#FFF7E8;}
+.cm-fases .cm-chip.escolhido{background:var(--coral);border-color:var(--coral);color:#fff;}
