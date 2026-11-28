@@ -120,13 +120,10 @@ function quadroDoPersonagem(e){
 }
 
 // Desenha um quadro com os pés em (x, yPes), com o personagem parado medindo `altura` px.
-// Devolve onde ficou a mão da frente (para desenhar o que ele segura).
 function desenharQuadroPersonagem(g, folha, linha, coluna, x, yPes, altura){
   const m = folha.m;
   const e = altura / ALTURA_PARADO;
   const w = m.largura * e, h = m.altura * e;
   const x0 = x - w / 2, y0 = yPes - m.pesY * e;
   g.drawImage(folha.canvas, coluna * m.largura, linha * m.altura, m.largura, m.altura, x0, y0, w, h);
-  const mao = m.maos[linha * 8 + coluna];
-  return {x: x0 + mao[0] * e, y: y0 + mao[1] * e};
 }

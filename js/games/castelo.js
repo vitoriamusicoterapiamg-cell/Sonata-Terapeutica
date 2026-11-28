@@ -442,20 +442,20 @@ const CM_CORES = {
   roupa:  [['#1F8A4C', 'Verde'], ['#2F6FD0', 'Azul'], ['#E8609A', 'Rosa'], ['#F4B81F', 'Amarelo'], ['#9152BE', 'Roxo'], ['#E14E2A', 'Vermelho'], ['#20A4A8', 'Turquesa'], ['#F2F0EA', 'Branco']],
   calca:  [['#24345A', 'Jeans'], ['#2B2B2E', 'Preta'], ['#7A5230', 'Marrom'], ['#5A7D3A', 'Verde'], ['#C9B48A', 'Bege']],
 };
-const CM_NA_MAO = [['nada', 'Nada'], ['batuta', '🪄 Batuta'], ['raio', '⚡ Raio'], ['clave', '🎼 Clave de sol']];
-// Tia Vitória: o desenho original, com a batuta de regente
-const TIA_VITORIA = {modelo: 'tia-vitoria', pele: null, cabelo: null, roupa: null, calca: null, naMao: 'batuta'};
-const CM_PERSONAGEM_PADRAO = {modelo: 'jade', pele: null, cabelo: null, roupa: null, calca: null, naMao: 'clave'};
+// Tia Vitória: o desenho original
+const TIA_VITORIA = {modelo: 'tia-vitoria', pele: null, cabelo: null, roupa: null, calca: null};
+const CM_PERSONAGEM_PADRAO = {modelo: 'jade', pele: null, cabelo: null, roupa: null, calca: null};
 
-// Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{modelo, pele, cabelo, roupa, calca, naMao}}
+// Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{modelo, pele, cabelo, roupa, calca}}
 function cmLerEscolha(){
   try{
     const e = JSON.parse(localStorage.getItem('sonata_personagem') || 'null');
-    if(e && e.meu && SPRITES[e.meu.modelo]){
-      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO, e.meu)};
+    if(e && e.meu){
+      // só guarda o que ainda existe (escolhas antigas podem ter outros campos)
+      const meu = Object.assign({}, CM_PERSONAGEM_PADRAO);
+      if(SPRITES[e.meu.modelo]) ['modelo', 'pele', 'cabelo', 'roupa', 'calca'].forEach(k=>{ if(k in e.meu) meu[k] = e.meu[k]; });
+      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu};
     }
-    if(e && e.meu)   // escolha do formato antigo (boneco desenhado): guarda só o que ainda existe
-      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO, {naMao: e.meu.naMao || 'clave'})};
   }catch(err){}
   return {usar: 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO)};
 }
@@ -476,59 +476,8 @@ function cmPrepararFolha(){
 const CM_ALTURA_PERSONAGEM = 60;   // altura na tela (px do jogo) do personagem parado
 function cmDesenharPersonagem(g, j){
   if(!cmFolha) return;
-  const [linha, coluna] = window.__forcar || quadroDoPersonagem(j);   // __forcar: só nos testes
-  const mao = desenharQuadroPersonagem(g, cmFolha, linha, coluna, j.x + j.w / 2, j.y + j.h + 1, CM_ALTURA_PERSONAGEM);
-  const tipo = cmAparencia().naMao;
-  if(tipo && tipo !== 'nada'){
-    g.save();
-    g.translate(mao.x, mao.y);
-    if(linha === 1 || linha === 3) g.scale(-1, 1);   // olhando para a esquerda
-    cmDesenharObjetoNaMao(g, tipo, {x: 0, y: 0});
-    g.restore();
-  }
-}
-
-// Objeto que o personagem segura: batuta, raio ou clave de sol.
-// A origem é a mão. Nada sobe a partir da mão (a cabeça dos personagens é grande e o
-// objeto cobriria o rosto): a batuta e o raio apontam para a frente e a clave fica
-// pendurada, segura pela parte de cima.
-function cmDesenharObjetoNaMao(g, tipo, mao){
-  if(!tipo || tipo === 'nada') return;
-  g.save();
-  g.translate(mao.x, mao.y);
-  if(tipo === 'batuta'){
-    g.strokeStyle = '#F4EEE0'; g.lineWidth = 1.6; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(11, -3); g.stroke();
-    g.strokeStyle = 'rgba(60,40,30,0.5)'; g.lineWidth = 0.6;
-    g.beginPath(); g.moveTo(0, 0.9); g.lineTo(11, -2.1); g.stroke();
-  } else if(tipo === 'raio'){
-    // raio amarelo com brilho, deitado, com a ponta para a frente
-    g.translate(2, 0);
-    g.rotate(Math.PI / 2 - 0.15);
-    g.scale(0.75, 0.75);
-    g.shadowColor = 'rgba(255,214,64,0.9)'; g.shadowBlur = 6;
-    g.fillStyle = '#FFD23F'; g.strokeStyle = '#B97F00'; g.lineWidth = 1; g.lineJoin = 'round';
-    g.beginPath();
-    g.moveTo(2, -22); g.lineTo(-5, -9); g.lineTo(0, -9); g.lineTo(-3, 1);
-    g.lineTo(6, -12); g.lineTo(1, -12); g.lineTo(6, -22);
-    g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke();
-  } else if(tipo === 'clave'){
-    // clave de sol dourada, pendurada na mão pela ponta de cima
-    g.translate(1, 21 * 0.7);
-    g.scale(0.7, 0.7);
-    g.strokeStyle = '#D9A43A'; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath();
-    g.moveTo(1.5, 4);
-    g.quadraticCurveTo(-2.5, 4.5, -2, 2);
-    g.lineTo(1.5, -21);
-    g.bezierCurveTo(4.5, -24, 6, -18, 0.5, -13.5);
-    g.bezierCurveTo(-5, -9, -5, -2.5, 0.5, -2);
-    g.bezierCurveTo(5.5, -1.5, 5, -8, 1, -8);
-    g.bezierCurveTo(-1.5, -8, -1.5, -5, 0.8, -4.8);
-    g.stroke();
-    g.fillStyle = '#D9A43A'; g.beginPath(); g.arc(-1.6, 3, 1.6, 0, Math.PI * 2); g.fill();
-  }
-  g.restore();
+  const [linha, coluna] = quadroDoPersonagem(j);
+  desenharQuadroPersonagem(g, cmFolha, linha, coluna, j.x + j.w / 2, j.y + j.h + 1, CM_ALTURA_PERSONAGEM);
 }
 
 // Retrato grande do personagem escolhido na tela de abertura.
@@ -542,9 +491,7 @@ function cmDesenharRetrato(){
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, 120, 150);
-    const mao = desenharQuadroPersonagem(g, f, 0, 0, 56, 146, 128);
-    const tipo = cmAparencia().naMao;
-    if(tipo && tipo !== 'nada'){ g.save(); g.translate(mao.x, mao.y); g.scale(1.7, 1.7); cmDesenharObjetoNaMao(g, tipo, {x: 0, y: 0}); g.restore(); }
+    desenharQuadroPersonagem(g, f, 0, 0, 56, 146, 128);
   });
 }
 
@@ -608,16 +555,6 @@ function cmMontarCriador(){
       b.addEventListener('click', ()=> cmEscolher(campo, cor));
       opcoes.appendChild(b);
     });
-  });
-
-  const mao = cmLinhaOpcoes(caixa, 'Na mão');
-  CM_NA_MAO.forEach(([valor, rotulo])=>{
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'cm-chip' + (meu.naMao === valor ? ' escolhido' : '');
-    b.textContent = rotulo;
-    b.addEventListener('click', ()=> cmEscolher('naMao', valor));
-    mao.appendChild(b);
   });
 }
 

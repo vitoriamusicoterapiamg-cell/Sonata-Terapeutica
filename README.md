@@ -90,7 +90,7 @@ A folha foi extraída de `folha-original.png` com `tools/sprites/extrair.py` e `
 
 No Castelo da Música, a criança joga com a Tia Vitória ou cria o próprio personagem: escolhe o
 **modelo** (que define o tipo de cabelo e a roupa: os 5 da turminha) e as **cores** da pele, do
-cabelo, da roupa e da calça, além do que leva na mão.
+cabelo, da roupa e da calça.
 
 A troca de cor usa um mapa de regiões de cada folha (`<nome>-regioes.png`) e muda só o tom,
 mantendo a luz e a sombra do desenho. Para regenerar depois de mudar uma folha:
