@@ -26,9 +26,64 @@ const CM_TILE = 40, CM_H = 360;
 // trecho menor (480) para a personagem e os objetos aparecerem maiores.
 let cmVW = 640;
 const CM_INSTRUMENTOS = {T:'Tambor', V:'Violão', P:'Piano', R:'Trompete', F:'Flauta', S:'Sino'};
-// "Brilha, brilha, estrelinha" (melodia tradicional, domínio público)
-const CM_MELODIA = ['C4','C4','G4','G4','A4','A4','G4', 'F4','F4','E4','E4','D4','D4','C4',
-                    'G4','G4','F4','F4','E4','E4','D4', 'G4','G4','F4','F4','E4','E4','D4'];
+// ----- a música da fase: "Brilha, brilha, estrelinha" (melodia tradicional, domínio público) -----
+// Cada nota pega toca o próximo pedaço da música (2 tempos), com acompanhamento. Os pedaços
+// são agendados um depois do outro no relógio do áudio, então pegar várias notas seguidas
+// emenda a música no ritmo certo; parando de pegar, ela pausa e continua dali na próxima nota.
+// A banda cresce com os instrumentos encontrados na fase.
+const CM_TEMPO = 0.6;                    // segundos por tempo (100 batidas por minuto)
+const CM_PEDACO = 2;                     // tempos tocados por nota pega
+// melodia: [nota, duração em tempos]
+const CM_BRILHA = [
+  ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+  ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],
+  ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+  ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+  ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+  ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],
+];
+// acorde de cada pedaço de 2 tempos (24 pedaços = a música inteira)
+const CM_ACORDES = ['C','C','F','C','F','C','G','C', 'C','G','C','G','C','G','C','G', 'C','C','F','C','F','C','G','C'];
+const CM_NOTAS_ACORDE = {C: ['C3','E3','G3'], F: ['F2','A2','C3'], G: ['G2','B2','D3']};
+// a música em tempos: em cada tempo, a nota da melodia que começa nele (ou null) e quanto dura
+const CM_TEMPOS = [];
+CM_BRILHA.forEach(([nota, dur])=>{ CM_TEMPOS.push({nota, dur}); for(let k=1;k<dur;k++) CM_TEMPOS.push({nota: null}); });
+function cmSubirOitava(n){ return n.slice(0, -1) + (Number(n.slice(-1)) + 1); }
+
+// Agenda um tempo da música no instante t, com os instrumentos que já foram encontrados.
+function cmTocarTempo(b, t, achados){
+  const tempo = CM_TEMPOS[b % CM_TEMPOS.length];
+  const acorde = CM_NOTAS_ACORDE[CM_ACORDES[Math.floor((b % CM_TEMPOS.length) / 2)]];
+  const inicioPedaco = b % 2 === 0;
+  const tem = nome=> achados.includes(nome);
+  // melodia
+  if(tempo.nota){
+    const dur = tempo.dur * CM_TEMPO * 0.92;
+    tocarNota(tem('Piano') ? 'piano' : 'marimba', tempo.nota, {quando: t, volume: 0.75, duracao: dur});
+    if(tem('Flauta')) tocarNota('flauta', cmSubirOitava(tempo.nota), {quando: t, volume: 0.32, duracao: dur});
+    if(tem('Trompete') && b % CM_TEMPOS.length >= 32) tocarNota('trompete', tempo.nota, {quando: t, volume: 0.3, duracao: dur});
+  }
+  // baixo (violoncelo) e harpa em arpejo: sempre
+  if(inicioPedaco) tocarNota('violoncelo', acorde[0].replace(/\d/, d=> String(Math.max(2, Number(d) - 1))), {quando: t, volume: 0.45, duracao: CM_TEMPO * 1.8});
+  tocarNota('harpa', inicioPedaco ? acorde[1] : acorde[2], {quando: t + CM_TEMPO / 2, volume: 0.28});
+  // instrumentos encontrados
+  if(tem('Violão') && inicioPedaco) acorde.forEach((n, k)=> tocarNota('violao', cmSubirOitava(n), {quando: t + k * 0.025, volume: 0.28}));
+  if(tem('Tambor')) tocarNota('tambor', inicioPedaco ? 'C3' : 'G3', {quando: t, volume: inicioPedaco ? 0.7 : 0.4});
+  if(tem('Sino') && b % 8 === 0) tocarNota('sino', 'C5', {quando: t, volume: 0.35});
+}
+
+// Toca `tempos` tempos a partir de onde a música parou, emendando no que já está agendado.
+function cmTocarPedaco(tempos){
+  try{
+    const ctx = getCtx();
+    const m = cm.musica;
+    let t = Math.max(ctx.currentTime + 0.03, m.fim);
+    if(t - ctx.currentTime > 3 * CM_PEDACO * CM_TEMPO) return;   // fila grande demais: não atrasa a música
+    for(let k = 0; k < tempos; k++){ cmTocarTempo(m.batida, t, cm.achados); m.batida++; t += CM_TEMPO; }
+    m.fim = t;
+  }catch(e){ /* sem áudio */ }
+}
+
 const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45};
 
 const CORES = {papel:'#F7F1E3', tinta:'#221A33', coral:'#E14E2A', teal:'#137566', tealEscuro:'#0B4038',
@@ -47,7 +102,7 @@ function cmSolido(col, lin){
 
 function cmNovaPartida(){
   const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], castelo:null,
-             notasPegas:0, notaMelodia:0, achados:[], tropecos:0, inicio:performance.now(),
+             notasPegas:0, musica:{batida:0, fim:0}, achados:[], tropecos:0, inicio:performance.now(),
              fim:false, aviso:null};
   CM_MAPA.forEach((linha, lin)=>{
     [...linha].forEach((ch, col)=>{
@@ -214,9 +269,8 @@ function cmAtualizar(dt){
   cm.notas.forEach(n=>{
     if(!n.pega && cmToca(alcance, {x:n.x - 22, y:n.y - 26, w:44, h:52})){
       n.pega = true; cm.notasPegas++;
-      const nota = CM_MELODIA[cm.notaMelodia % CM_MELODIA.length];
-      cm.notaMelodia++;
-      tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
+      tocarNota('xilofone', 'C6', {volume: 0.18});   // brilhinho na hora de pegar
+      cmTocarPedaco(CM_PEDACO);                      // e o próximo pedaço da música
       cmAtualizarPlacar();
     }
   });
@@ -271,11 +325,11 @@ function cmAtualizar(dt){
 function cmChegou(){
   cm.fim = true;
   const segundos = Math.round((performance.now() - cm.inicio) / 1000);
-  // a banda toca: cada instrumento encontrado, e depois o começo da melodia
+  // no castelo, a banda toca a música inteira, com todos os instrumentos encontrados
   try{
-    const ctx = getCtx(); let t = ctx.currentTime + 0.1;
-    cm.achados.forEach(nome=>{ instrumentSynth[nome](ctx, t); t += 0.45; });
-    CM_MELODIA.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
+    const ctx = getCtx(); let t = Math.max(ctx.currentTime + 0.3, cm.musica.fim + CM_TEMPO);
+    for(let b = 0; b < CM_TEMPOS.length; b++){ cmTocarTempo(b, t, cm.achados); t += CM_TEMPO; }
+    if(cm.achados.includes('Sino')) tocarNota('sino', 'C6', {quando: t, volume: 0.4});
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('🏰 Você chegou ao Castelo da Música!');
