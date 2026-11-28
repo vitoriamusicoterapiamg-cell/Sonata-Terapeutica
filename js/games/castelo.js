@@ -2,8 +2,8 @@
 // Jogo de plataforma: a Tia Vitória corre e pula pela fase, recolhe as notas
 // musicais (cada nota toca a próxima nota de "Brilha, brilha, estrelinha"),
 // encontra os 6 instrumentos e chega ao Castelo da Música.
-// Não tem "fim de jogo": cair num buraco ou esbarrar num Desafinado só conta
-// um tropeço e a Tia Vitória volta para a última bandeira.
+// São 3 corações: esbarrar num Desafinado ou cair num buraco tira um (quem cai volta
+// para a última bandeira). Sem corações, o jogo acaba e a criança pode jogar de novo.
 
 // Mapa da fase (9 linhas de altura, cada caractere é um bloco de 40 px):
 //   #  chão          =  bloco/plataforma     o  nota musical
@@ -30,7 +30,7 @@ const CM_INSTRUMENTOS = {T:'Tambor', V:'Violão', P:'Piano', R:'Trompete', F:'Fl
 const CM_MELODIA = ['C4','C4','G4','G4','A4','A4','G4', 'F4','F4','E4','E4','D4','D4','C4',
                     'G4','G4','F4','F4','E4','E4','D4', 'G4','G4','F4','F4','E4','E4','D4'];
 const CM_FISICA = {andar:220, gravidade:1800, pulo:720, desafinado:45};
-const CM_VIDAS = 3;   // chances: na 3ª esbarrada num Desafinado, o jogo acaba
+const CM_VIDAS = 3;   // corações: esbarrar num Desafinado ou cair num buraco tira um; sem corações, o jogo acaba
 
 const CORES = {papel:'#F7F1E3', tinta:'#221A33', coral:'#E14E2A', teal:'#137566', tealEscuro:'#0B4038',
                ouro:'#E3A23A', ouroEscuro:'#6E4A0F', cinza:'#8C8799', pele:'#E9B98F', cabelo:'#3B2418'};
@@ -48,7 +48,7 @@ function cmSolido(col, lin){
 
 function cmNovaPartida(){
   const s = {notas:[], instrumentos:[], inimigos:[], bandeiras:[], castelo:null,
-             notasPegas:0, notaMelodia:0, achados:[], tropecos:0, vidas:CM_VIDAS, inicio:performance.now(),
+             notasPegas:0, notaMelodia:0, achados:[], vidas:CM_VIDAS, inicio:performance.now(),
              fim:false, aviso:null};
   CM_MAPA.forEach((linha, lin)=>{
     [...linha].forEach((ch, col)=>{
@@ -169,13 +169,16 @@ function cmMover(corpo, dx, dy){
 
 function cmToca(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 
-function cmTropeco(texto){
+// Perde uma chance (esbarrou num Desafinado ou caiu num buraco). Sem chances: fim de jogo.
+function cmPerderChance(aviso){
   const j = cm.jogadora;
-  cm.tropecos++;
+  cm.vidas--;
   cmAtualizarPlacar();
-  cmMostrarAviso(texto);
   if(!tocarNota('violoncelo', 'C2', {volume: 0.7, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
-  return j;
+  j.piscando = 1.2;   // pisca um pouco, sem perder outra chance nesse tempo
+  if(cm.vidas <= 0){ cmPerdeu(); return false; }
+  cmMostrarAviso(aviso + (cm.vidas === 1 ? ' Só resta 1 coração!' : ' Restam ' + cm.vidas + ' corações.'));
+  return true;
 }
 
 function cmAtualizar(dt){
@@ -205,9 +208,9 @@ function cmAtualizar(dt){
   if(j.piscando > 0) j.piscando -= dt;
 
   // caiu num buraco
-  if(j.y > CM_H + 60){
-    cmTropeco('Ops! Caiu no buraco. Tente de novo!');
-    j.x = j.volta.x; j.y = j.volta.y; j.vx = j.vy = 0; j.piscando = 1.2;
+  if(j.y > CM_H + 60 && !cm.fim){
+    j.x = j.volta.x; j.y = j.volta.y; j.vx = j.vy = 0;   // volta para a última bandeira
+    cmPerderChance('Ops! Caiu no buraco.');
   }
 
   // notas e instrumentos: a área de "pegar" é generosa (jogo para crianças) e vai até o
@@ -258,16 +261,10 @@ function cmAtualizar(dt){
         j.vy = -CM_FISICA.pulo * 0.6;
         tocarFrase('xilofone', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.7});
       } else if(j.piscando <= 0 && !cm.fim){
-        // esbarrou: perde uma chance (e pisca um pouco, sem perder outra nesse tempo)
-        cm.vidas--;
-        cmAtualizarPlacar();
-        if(!tocarNota('violoncelo', 'C2', {volume: 0.7, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
-        j.piscando = 1.2;
+        // esbarrou: perde uma chance e é empurrada para trás
         j.vx = 0; j.vy = -350;
         cmMover(j, (j.x < e.x ? -1 : 1) * 40, 0);
-        if(cm.vidas <= 0){ cmPerdeu(); return; }
-        cmMostrarAviso(cm.vidas === 1 ? 'Ai! Só resta 1 chance. Pule em cima dos Desafinados!'
-                                       : 'Ai! Restam ' + cm.vidas + ' chances. Pule em cima dele para afiná-lo.');
+        cmPerderChance('Ai! Pule em cima do Desafinado para afiná-lo.');
       }
     }
   });
@@ -281,13 +278,14 @@ function cmPerdeu(){
   cm.fim = true;
   try{ tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.7}); }catch(e){}
   cmDesenhar();
-  cmMostrarAviso('Os Desafinados ganharam desta vez!');
+  cmMostrarAviso('Acabaram os corações!');
   setTimeout(()=>{
     document.getElementById('resultTitle').textContent = 'Fim de jogo!';
     document.getElementById('resultEmoji').textContent = '💪';
     document.getElementById('resultText').innerHTML =
-      'Os Desafinados esbarraram em você 3 vezes. Você juntou <span>' + cm.notasPegas + '</span> notas e <span>' +
-      cm.achados.length + '</span> instrumentos.<br>Dica: pule em cima deles para afiná-los. Tente de novo!';
+      'Os 3 corações acabaram. Você juntou <span>' + cm.notasPegas + '</span> ' + (cm.notasPegas === 1 ? 'nota' : 'notas') +
+      ' e <span>' + cm.achados.length + '</span> ' + (cm.achados.length === 1 ? 'instrumento' : 'instrumentos') +
+      '.<br>Dica: pule em cima dos Desafinados e por cima dos buracos. Tente de novo!';
     document.getElementById('resultRank').textContent = '';
     showScreen('result');
   }, 1800);
@@ -313,7 +311,7 @@ function cmChegou(){
       titulo: todos ? 'A banda está completa!' : 'Você chegou ao castelo!',
       texto: 'Você juntou <span>' + cm.notasPegas + '</span> de ' + cm.totalNotas + ' notas e <span>' + cm.achados.length +
              '</span> de 6 instrumentos em ' + segundos + ' segundos' +
-             (cm.tropecos ? ', com ' + cm.tropecos + (cm.tropecos === 1 ? ' tropeço.' : ' tropeços.') : ', sem nenhum tropeço!') +
+             (cm.vidas < CM_VIDAS ? ', com ' + cm.vidas + (cm.vidas === 1 ? ' coração sobrando.' : ' corações sobrando.') : ', sem perder nenhum coração!') +
              (todos ? '' : '<br>Volte para achar os instrumentos que faltaram!'),
       nomeJogo:'Castelo da Música',
     });
@@ -427,7 +425,7 @@ function cmDesenhar(){
   // Desafinados
   cm.inimigos.forEach(e=> cmDesenharDesafinado(g, e, t));
 
-  // Tia Vitória (pisca depois de um tropeço)
+  // personagem (pisca depois de perder um coração)
   if(!(j.piscando > 0 && Math.floor(t * 12) % 2)) cmDesenharPersonagem(g, j);
 
   g.restore();
