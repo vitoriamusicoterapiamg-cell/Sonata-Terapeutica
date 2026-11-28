@@ -11,6 +11,7 @@
 //   C  castelo       T V P R F S  instrumentos (Tambor, Violão, Piano,
 //                                 tRompete, Flauta, Sino)
 //   m  plataforma que se move de um lado para o outro (vários m seguidos = uma plataforma)
+//   Q D  queijo e pão de queijo (só nas fases com "itens", como Minas Gerais)
 // Fases. Cada uma tem um mapa (9 linhas; cada caractere é um bloco de 40 px), um tema
 // de cores e a música que as notas tocam. Símbolos do mapa: veja o comentário do topo.
 const CM_FASES = [
@@ -52,6 +53,28 @@ const CM_FASES = [
     '#############    ##############      ################      #################    ################      ############################',
     ],
   },
+  {
+    nome: 'Minas Gerais', icone: '🧀', chave: 'sonata_scores_castelo3',
+    // Toada mineira composta para o jogo (troque pela melodia que quiser: uma nota por nota pega)
+    melodia: ['G4','B4','D5','D5','C5','B4','A4', 'A4','C5','E5','E5','D5','C5','B4',
+              'G4','B4','D5','G5','F#5','E5','D5', 'C5','A4','B4','A4','G4','A4','B4','A4','G4'],
+    tema: {ceu: ['#BFE3F5', '#F6EBD9'], fundo: 'minas', morros: 'rgba(120,150,90,0.0)',
+           chao: '#9C4526', grama: '#5AA343', bloco: 'tijolo'},
+    // no lugar dos instrumentos: queijos (Q) e pães de queijo (D)
+    itens: {Q: {nome: 'queijo', artigo: 'um queijo', img: 'queijo'}, D: {nome: 'pão de queijo', artigo: 'um pão de queijo', img: 'pao'}},
+    termo: ['delícia mineira', 'delícias mineiras'],
+    mapa: [
+    '                                                                                                                                    ',
+    '                                                                                                                                    ',
+    '                                             Q                                         o D                                          ',
+    '                    Q          ooD     ooo  ===             o o o o                 o    =        oo                                ',
+    '            ooo     =                  ===          oo      =======        oo         =  =                      Q                   ',
+    '     ooo           ==  oo      mmmm                                                =  =  =        mm   oooo      ooo                ',
+    '  @      e        ===     e                e    ec  mm    e    D     e    mmmm     =  =  =  e  c         e    e     e       C       ',
+    '############   ###############      ###############    ##################      ##################    ###############################',
+    '############   ###############      ###############    ##################      ##################    ###############################',
+    ],
+  },
 ];
 let cmFase = 0;                                    // índice da fase escolhida (lembrada no aparelho)
 try{ cmFase = Math.min(CM_FASES.length - 1, Math.max(0, Number(localStorage.getItem('sonata_castelo_fase')) || 0)); }catch(e){}
@@ -66,6 +89,11 @@ const CM_VIDAS = 3;   // corações: esbarrar num Desafinado ou cair num buraco 
 
 const CORES = {papel:'#F7F1E3', tinta:'#221A33', coral:'#E14E2A', teal:'#137566', tealEscuro:'#0B4038',
                ouro:'#E3A23A', ouroEscuro:'#6E4A0F', cinza:'#8C8799', pele:'#E9B98F', cabelo:'#3B2418'};
+
+// imagens da fase de Minas (js/fase3-dados.js)
+const CM_IMG_SRC = window.SONATA_FASE3 || {};
+const CM_IMG = {};
+Object.entries(CM_IMG_SRC).forEach(([k, src])=>{ const im = new Image(); im.src = src; CM_IMG[k] = im; });
 
 let cm = null;          // estado da partida
 let cmLoopId = 0;
@@ -103,7 +131,12 @@ function cmNovaPartida(){
                             amp: folga, vel: 1.15 + (col % 3) * 0.1, fase: col * 0.7});   // ~5 s para ir e voltar
       }
       else if(ch === 'C') s.castelo = {x: x - 80, y: y + 40};
-      else if(CM_INSTRUMENTOS[ch]){
+      else if(CM_FASES[cmFase].itens && CM_FASES[cmFase].itens[ch]){
+        // fase com itens próprios (ex.: queijos e pães de queijo em Minas)
+        const it = CM_FASES[cmFase].itens[ch];
+        s.instrumentos.push({x: x + 20, y: y + 20, nome: it.nome + ' ' + (s.instrumentos.length + 1), item: it, pego:false});
+      }
+      else if(!CM_FASES[cmFase].itens && CM_INSTRUMENTOS[ch]){
         const nome = CM_INSTRUMENTOS[ch];
         s.instrumentos.push({x: x + 20, y: y + 20, nome, icon: instruments.find(i=> i.name === nome).icon, pego:false});
       }
@@ -317,8 +350,13 @@ function cmAtualizar(dt){
   cm.instrumentos.forEach(ins=>{
     if(!ins.pego && cmToca(alcance, {x:ins.x - 24, y:ins.y - 24, w:48, h:48})){
       ins.pego = true; cm.achados.push(ins.nome);
-      playInstrument(ins.nome);
-      cmMostrarAviso(ins.icon + ' Você encontrou o ' + ins.nome + '!');
+      if(ins.item){
+        tocarFrase('xilofone', [['C5',0],['E5',0.09],['G5',0.18],['C6',0.27]], {volume: 0.7});
+        cmMostrarAviso('Hmm! Você achou ' + ins.item.artigo + '!');
+      } else {
+        playInstrument(ins.nome);
+        cmMostrarAviso(ins.icon + ' Você encontrou o ' + ins.nome + '!');
+      }
       cmAtualizarPlacar();
     }
   });
@@ -371,7 +409,7 @@ function cmPerdeu(){
     document.getElementById('resultEmoji').textContent = '💪';
     document.getElementById('resultText').innerHTML =
       'Os 3 corações acabaram. Você juntou <span>' + cm.notasPegas + '</span> ' + (cm.notasPegas === 1 ? 'nota' : 'notas') +
-      ' e <span>' + cm.achados.length + '</span> ' + (cm.achados.length === 1 ? 'instrumento' : 'instrumentos') +
+      ' e <span>' + cm.achados.length + '</span> ' + ((CM_FASES[cm.fase].termo || ['instrumento','instrumentos'])[cm.achados.length === 1 ? 0 : 1]) +
       '.<br>Dica: pule em cima dos Desafinados e por cima dos buracos. Tente de novo!';
     document.getElementById('resultRank').textContent = '';
     showScreen('result');
@@ -384,22 +422,24 @@ function cmChegou(){
   // a banda toca: cada instrumento encontrado, e depois o começo da melodia
   try{
     const ctx = getCtx(); let t = ctx.currentTime + 0.1;
-    cm.achados.forEach(nome=>{ instrumentSynth[nome](ctx, t); t += 0.45; });
+    cm.achados.forEach(nome=>{ if(instrumentSynth[nome]){ instrumentSynth[nome](ctx, t); t += 0.45; } });
     CM_FASES[cm.fase].melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('🏰 Você chegou ao Castelo da Música!');
   const pontos = cm.notasPegas + cm.achados.length * 5;
-  const todos = cm.achados.length === Object.keys(CM_INSTRUMENTOS).length;
+  const total = cm.instrumentos.length;
+  const todos = cm.achados.length === total;
+  const [termo1, termoN] = CM_FASES[cm.fase].termo || ['instrumento', 'instrumentos'];
   setTimeout(()=>{
     mostrarResultado({
       chave: CM_FASES[cm.fase].chave, campo:'points', valor:pontos, menorMelhor:false,
       emoji: todos ? '🏰' : '🎉',
-      titulo: (todos ? 'A banda está completa!' : 'Você chegou ao castelo!') + (CM_FASES.length > 1 ? ' (fase ' + (cm.fase + 1) + ')' : ''),
+      titulo: (todos ? (CM_FASES[cm.fase].itens ? 'Achou todas as delícias!' : 'A banda está completa!') : 'Você chegou ao castelo!') + (CM_FASES.length > 1 ? ' (fase ' + (cm.fase + 1) + ')' : ''),
       texto: 'Você juntou <span>' + cm.notasPegas + '</span> de ' + cm.totalNotas + ' notas e <span>' + cm.achados.length +
-             '</span> de 6 instrumentos em ' + segundos + ' segundos' +
+             '</span> de ' + total + ' ' + termoN + ' em ' + segundos + ' segundos' +
              (cm.vidas < CM_VIDAS ? ', com ' + cm.vidas + (cm.vidas === 1 ? ' coração sobrando.' : ' corações sobrando.') : ', sem perder nenhum coração!') +
-             (todos ? '' : '<br>Volte para achar os instrumentos que faltaram!'),
+             (todos ? '' : '<br>Volte para achar ' + (CM_FASES[cm.fase].itens ? 'as ' : 'os ') + termoN + ' que faltaram!'),
       nomeJogo: 'Castelo da Música (fase ' + (cm.fase + 1) + ')',
     });
     // terminou uma fase que tem outra depois: oferece a próxima
@@ -416,6 +456,11 @@ function cmAtualizarPlacar(){
   document.getElementById('cmNotas').textContent = cm.notasPegas + '/' + cm.totalNotas;
   document.getElementById('cmVidas').textContent = '❤️'.repeat(Math.max(0, cm.vidas)) + '🤍'.repeat(CM_VIDAS - Math.max(0, cm.vidas));
   document.getElementById('cmVidas').setAttribute('aria-label', cm.vidas + (cm.vidas === 1 ? ' chance' : ' chances'));
+  if(CM_FASES[cm.fase].itens){
+    document.getElementById('cmInstr').innerHTML = cm.instrumentos.map(ins=>
+      `<span class="${ins.pego ? 'achado' : ''}" title="${ins.item.nome}"><img class="cm-item-mini" src="${CM_IMG_SRC[ins.item.img]}" alt=""></span>`).join('');
+    return;
+  }
   document.getElementById('cmInstr').innerHTML = Object.values(CM_INSTRUMENTOS).map(nome=>{
     const icon = instruments.find(i=> i.name === nome).icon;
     return `<span class="${cm.achados.includes(nome) ? 'achado' : ''}" title="${nome}">${icon}</span>`;
@@ -447,7 +492,16 @@ function cmDesenhar(){
   ceu.addColorStop(0, tema.ceu[0]); ceu.addColorStop(1, tema.ceu[1]);
   g.fillStyle = ceu; g.fillRect(0, 0, cmVW, CM_H);
 
-  if(tema.fundo === 'arvores'){
+  if(tema.fundo === 'minas' && CM_IMG.cenario && CM_IMG.cenario.complete){
+    // cenário de Minas (a ilustração), repetido e espelhado em sequência, andando devagar
+    const im = CM_IMG.cenario, h = 300, w = im.width * h / im.height;
+    const desl = camX * 0.2;
+    for(let k = Math.floor(desl / w); k * w < desl + cmVW; k++){
+      const x = k * w - desl;
+      if(k % 2 === 0) g.drawImage(im, x, 0, w, h);
+      else { g.save(); g.translate(x + w, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); }
+    }
+  } else if(tema.fundo === 'arvores'){
     // árvores ao fundo (andam devagar: dá sensação de profundidade)
     g.save(); g.translate(-camX * 0.25, 0);
     for(let x = -40, k = 0; x < larguraFase; x += 150, k++){
@@ -502,6 +556,16 @@ function cmDesenhar(){
             g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + 11, y - 6); g.lineTo(x + 14, y); g.moveTo(x + 24, y); g.lineTo(x + 28, y - 8); g.lineTo(x + 31, y); g.fill();
           }
         }
+      } else if(ch === '=' && tema.bloco === 'tijolo'){
+        // tijolinho mineiro
+        g.fillStyle = '#B5562F'; g.fillRect(x, y, CM_TILE, CM_TILE);
+        g.strokeStyle = '#7A3218'; g.lineWidth = 1.5;
+        for(let f = 0; f < 4; f++){
+          const yy = y + f * 10; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + CM_TILE, yy); g.stroke();
+          const off = f % 2 ? 10 : 0;
+          for(let xx = x + off; xx < x + CM_TILE; xx += 20){ g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + 10); g.stroke(); }
+        }
+        g.strokeRect(x + 0.75, y + 0.75, CM_TILE - 1.5, CM_TILE - 1.5);
       } else if(ch === '=' && tema.bloco === 'madeira'){
         // caixote de madeira
         g.fillStyle = '#B07A3E'; g.fillRect(x + 1, y + 1, CM_TILE - 2, CM_TILE - 2);
@@ -550,7 +614,10 @@ function cmDesenhar(){
     const bob = Math.sin(t * 2 + i) * 4;
     g.fillStyle = 'rgba(227,162,58,' + (0.35 + 0.15 * Math.sin(t * 4)) + ')';
     g.beginPath(); g.arc(ins.x, ins.y + bob, 22, 0, Math.PI * 2); g.fill();
-    g.font = '28px sans-serif'; g.fillText(ins.icon, ins.x, ins.y + bob + 2);
+    if(ins.item){
+      const im = CM_IMG[ins.item.img];
+      if(im && im.complete){ const w = 38, h = w * im.height / im.width; g.drawImage(im, ins.x - w / 2, ins.y + bob - h / 2, w, h); }
+    } else { g.font = '28px sans-serif'; g.fillText(ins.icon, ins.x, ins.y + bob + 2); }
   });
 
   // Desafinados

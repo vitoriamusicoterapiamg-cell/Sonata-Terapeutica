@@ -270,6 +270,7 @@ const quadrosNovos = [
   {id:'lbListBateTempo',  titulo:'👏 Bate no tempo',          chave:'sonata_scores_batetempo',  campo:'points',   menor:false, sufixo:()=> '/' + BT_BATIDAS},
   {id:'lbListCastelo',    titulo:'🏰 Castelo da Música · fase 1', chave:'sonata_scores_castelo',  campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListCastelo2',   titulo:'🌳 Castelo da Música · fase 2', chave:'sonata_scores_castelo2', campo:'points',   menor:false, sufixo:()=> ' pontos'},
+  {id:'lbListCastelo3',   titulo:'🧀 Castelo da Música · fase 3', chave:'sonata_scores_castelo3', campo:'points',   menor:false, sufixo:()=> ' pontos'},
   {id:'lbListEspelhoMov', titulo:'🪩 Espelho de movimentos',  chave:'sonata_scores_espelhomov', campo:'level',    menor:false, sufixo:()=> ' rodadas'},
 ];
 function renderQuadrosNovos(){

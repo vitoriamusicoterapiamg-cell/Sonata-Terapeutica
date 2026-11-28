@@ -397,3 +397,4 @@ button, canvas, .cm-palco{touch-action:manipulation;}
 .cm-fases{margin-bottom:2px;}
 .cm-fases .cm-chip{background:#FFF7E8;}
 .cm-fases .cm-chip.escolhido{background:var(--coral);border-color:var(--coral);color:#fff;}
+.cm-item-mini{width:20px;height:auto;vertical-align:middle;}
