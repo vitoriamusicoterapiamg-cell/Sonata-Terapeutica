@@ -64,3 +64,22 @@ Créditos: amostras do banco **FluidR3_GM** (Frank Wen), na versão pré-renderi
 No ranking aparece só o primeiro nome e a inicial do sobrenome (ex.: "Ana S."). Pelo site, ninguém
 consegue apagar ou alterar pontuações; para remover uma linha, use **Table Editor → pontuacoes** no
 painel do Supabase. Se o servidor estiver fora do ar, o jogo mostra o ranking do aparelho.
+
+## Sprites da Tia Vitória
+
+`assets/sprites/tia-vitoria/tia-vitoria-sprites.png`: folha com fundo transparente, 8 colunas × 4 linhas,
+células de 184 × 226 px, com os pés sempre na altura 218 da célula.
+
+| Linha | Animação | Quadros |
+|---|---|---|
+| 0 | andar → | 0 = parada, 1–7 = passos |
+| 1 | andar ← | igual à linha 0, espelhada |
+| 2 | pular → | parada, preparação, impulso, subida, auge, descida, aterrissagem, parada pós-pulo |
+| 3 | pular ← | igual à linha 2, espelhada |
+
+O quadro da coluna `c` e linha `l` começa em `x = c × 184`, `y = l × 226`. No CSS:
+`background-position: -(c×184)px -(l×226)px`; no canvas:
+`drawImage(img, c*184, l*226, 184, 226, x, y, largura, altura)`. Veja `assets/sprites/tia-vitoria/demo.html`.
+
+A folha foi extraída de `folha-original.png` com `tools/sprites/extrair.py` e `tools/sprites/montar.py`
+(remove o fundo, os rótulos e as sombras, alinha os pés e iguala o tamanho da caminhada e do pulo).

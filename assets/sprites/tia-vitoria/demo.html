@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprites da Tia Vitória</title>
+<style>
+  body{margin:0;background:#F8EBDD;color:#3B2A22;font-family:system-ui, sans-serif;}
+  .pagina{max-width:760px;margin:0 auto;padding:20px 16px 40px;}
+  h1{font-size:24px;margin:0 0 4px;}
+  p{margin:6px 0 14px;line-height:1.5;}
+  h2{font-size:17px;margin:26px 0 8px;}
+
+  /* ---------- 1) Recorte com CSS: background-position ----------
+     A célula tem 184 × 226 px. O quadro (coluna c, linha l) aparece com
+     background-position: -(c × 184)px -(l × 226)px.
+     A classe .tamanho reduz o desenho pela metade (para o jogo) mantendo o recorte certo. */
+  .sprite{
+    width:184px;height:226px;
+    background:url("tia-vitoria-sprites.png") no-repeat;
+    background-position:0 0;
+    image-rendering:auto;
+  }
+  .fila{display:flex;gap:6px;flex-wrap:wrap;}
+  .fila .sprite{transform:scale(0.5);transform-origin:top left;margin:0 -92px -113px 0;}
+
+  /* animação só com CSS: steps(8) passa pelos 8 quadros da linha 0 (andar →) */
+  .anda-css{
+    animation:andar-css 0.8s steps(8) infinite;
+  }
+  @keyframes andar-css{ from{background-position:0 0;} to{background-position:-1472px 0;} }
+
+  /* ---------- 2) Recorte com JavaScript + canvas: drawImage ---------- */
+  canvas{display:block;width:100%;max-width:720px;background:linear-gradient(#FCE9C8, #F8EBDD 70%);border-radius:14px;border:1.5px solid rgba(59,42,34,0.15);touch-action:none;}
+  .controles{display:flex;gap:10px;margin-top:10px;}
+  .controles button{flex:1;padding:14px;border:none;border-radius:12px;background:#3B2A22;color:#fff;font-size:18px;font-weight:700;touch-action:none;}
+  code{background:#fff6;padding:1px 5px;border-radius:5px;}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>Sprites da Tia Vitória</h1>
+  <p>Demonstração do arquivo <code>tia-vitoria-sprites.png</code>: 8 colunas × 4 linhas, cada célula com 184 × 226 px,
+     fundo transparente. Linha 0 = andar →, 1 = andar ←, 2 = pular →, 3 = pular ←.
+     Os pés ficam sempre na altura 218 da célula.</p>
+
+  <h2>1. Com CSS (background-position)</h2>
+  <div class="fila" id="fila"></div>
+  <p>Animada só com CSS (<code>steps(8)</code>):</p>
+  <div class="sprite anda-css" style="transform:scale(0.6);transform-origin:top left;margin-bottom:-90px;"></div>
+
+  <h2>2. Com JavaScript e canvas (drawImage) — teste andar e pular</h2>
+  <canvas id="tela" width="720" height="300"></canvas>
+  <div class="controles">
+    <button data-tecla="esq">◀</button><button data-tecla="pulo">pular</button><button data-tecla="dir">▶</button>
+  </div>
+  <p>No computador: setas ← → e espaço.</p>
+</div>
+
+<script>
+// ---------- mapa da folha (o mesmo do arquivo tia-vitoria-sprites.json) ----------
+const FOLHA = {
+  largura: 184, altura: 226, pesY: 218,
+  linhas: {andarDireita: 0, andarEsquerda: 1, puloDireita: 2, puloEsquerda: 3},
+  pulo: {parada: 0, preparacao: 1, impulso: 2, subida: 3, auge: 4, descida: 5, aterrissagem: 6, paradaPosPulo: 7},
+};
+
+// CSS: monta uma fila com todos os 32 quadros, só mudando background-position
+const fila = document.getElementById('fila');
+for(let l = 0; l < 4; l++) for(let c = 0; c < 8; c++){
+  const d = document.createElement('div');
+  d.className = 'sprite';
+  d.style.backgroundPosition = `${-c * FOLHA.largura}px ${-l * FOLHA.altura}px`;
+  d.title = `linha ${l}, coluna ${c}`;
+  fila.appendChild(d);
+}
+
+// ---------- canvas: desenha um quadro com drawImage(imagem, recorte..., destino...) ----------
+const img = new Image();
+img.src = 'tia-vitoria-sprites.png';
+const tela = document.getElementById('tela'), g = tela.getContext('2d');
+const ESCALA = 0.55;      // tamanho na tela (no jogo, ajuste à altura da personagem)
+const CHAO = 270;
+
+function desenharQuadro(linha, coluna, x, yPes){
+  const w = FOLHA.largura * ESCALA, h = FOLHA.altura * ESCALA;
+  g.drawImage(img,
+    coluna * FOLHA.largura, linha * FOLHA.altura, FOLHA.largura, FOLHA.altura,   // recorte na folha
+    x - w / 2, yPes - FOLHA.pesY * ESCALA, w, h);                                 // destino: pés em yPes
+}
+
+// estado da personagem
+const p = {x: 360, y: CHAO, vx: 0, vy: 0, olhando: 1, noChao: true, tempo: 0, aterrissou: 0};
+const teclas = {esq: false, dir: false, pulo: false};
+let pedidoDePulo = false;   // guarda um toque rápido no pulo até o próximo quadro
+
+function quadroAtual(){
+  const dir = p.olhando > 0;
+  if(!p.noChao){
+    // no ar: escolhe o quadro do pulo pela velocidade vertical
+    let q;
+    if(p.vy < -380) q = FOLHA.pulo.impulso;
+    else if(p.vy < -120) q = FOLHA.pulo.subida;
+    else if(p.vy < 120) q = FOLHA.pulo.auge;
+    else q = FOLHA.pulo.descida;
+    return [dir ? FOLHA.linhas.puloDireita : FOLHA.linhas.puloEsquerda, q];
+  }
+  if(p.aterrissou > 0)   // logo depois de cair: agachadinha da aterrissagem
+    return [dir ? FOLHA.linhas.puloDireita : FOLHA.linhas.puloEsquerda, FOLHA.pulo.aterrissagem];
+  if(p.vx !== 0){
+    // andando: quadros 1 a 7 em sequência (o quadro 0 é a pose parada)
+    const q = 1 + Math.floor(p.tempo * 11) % 7;
+    return [dir ? FOLHA.linhas.andarDireita : FOLHA.linhas.andarEsquerda, q];
+  }
+  return [dir ? FOLHA.linhas.andarDireita : FOLHA.linhas.andarEsquerda, 0];
+}
+
+let anterior = performance.now();
+function quadro(agora){
+  const dt = Math.min(0.05, (agora - anterior) / 1000); anterior = agora;
+  const dir = (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0);
+  p.vx = dir * 170; if(dir) p.olhando = dir;
+  if((teclas.pulo || pedidoDePulo) && p.noChao){ p.vy = -620; p.noChao = false; }
+  pedidoDePulo = false;
+  p.vy += 1500 * dt;
+  p.x = Math.max(40, Math.min(680, p.x + p.vx * dt));
+  p.y += p.vy * dt;
+  if(p.y >= CHAO){
+    if(!p.noChao) p.aterrissou = 0.12;
+    p.y = CHAO; p.vy = 0; p.noChao = true;
+  }
+  p.aterrissou = Math.max(0, p.aterrissou - dt);
+  p.tempo += dt;
+
+  g.clearRect(0, 0, tela.width, tela.height);
+  g.fillStyle = '#137566'; g.fillRect(0, CHAO, tela.width, 30);
+  if(img.complete){ const [l, c] = quadroAtual(); desenharQuadro(l, c, p.x, p.y); }
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+
+const MAPA = {ArrowLeft: 'esq', ArrowRight: 'dir', Space: 'pulo', ArrowUp: 'pulo'};
+addEventListener('keydown', e=>{ const k = MAPA[e.code]; if(k){ teclas[k] = true; if(k === 'pulo') pedidoDePulo = true; e.preventDefault(); } });
+addEventListener('keyup', e=>{ const k = MAPA[e.code]; if(k) teclas[k] = false; });
+document.querySelectorAll('[data-tecla]').forEach(b=>{
+  const k = b.dataset.tecla;
+  b.addEventListener('pointerdown', e=>{ e.preventDefault(); teclas[k] = true; if(k === 'pulo') pedidoDePulo = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev=> b.addEventListener(ev, ()=> teclas[k] = false));
+});
+</script>
+</body>
+</html>
