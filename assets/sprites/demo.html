@@ -33,12 +33,12 @@
   .desfile{display:flex;justify-content:space-around;align-items:flex-end;gap:4px;background:linear-gradient(#FCE9C8, #F8EBDD);
     border-radius:16px;border:1.5px solid rgba(59,42,34,0.15);padding:14px 6px 0;margin:10px 0 18px;position:relative;}
   .desfile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:#137566;border-radius:0 0 14px 14px;}
-  .desfile canvas{width:23%;max-width:150px;height:auto;background:none;border:none;border-radius:0;position:relative;z-index:1;margin-bottom:6px;}
+  .desfile canvas{width:19%;max-width:140px;height:auto;background:none;border:none;border-radius:0;position:relative;z-index:1;margin-bottom:6px;}
   /* cartões para escolher o personagem */
-  .escolha{display:grid;grid-template-columns:repeat(4, 1fr);gap:10px;margin:8px 0 6px;}
+  .escolha{display:grid;grid-template-columns:repeat(5, 1fr);gap:8px;margin:8px 0 6px;}
   .escolha button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 10px;border-radius:16px;
-    border:2.5px solid rgba(59,42,34,0.15);background:#FFF9F2;font-weight:800;font-size:15px;cursor:pointer;color:#3B2A22;}
-  .escolha button canvas{width:72px;height:96px;background:none;border:none;border-radius:0;}
+    border:2.5px solid rgba(59,42,34,0.15);background:#FFF9F2;font-weight:800;font-size:clamp(11px, 3vw, 15px);cursor:pointer;color:#3B2A22;min-width:0;}
+  .escolha button canvas{width:100%;max-width:72px;height:auto;aspect-ratio:3/4;background:none;border:none;border-radius:0;}
   .escolha button.ativo{border-color:#E8623D;background:#FFF1EA;box-shadow:0 3px 0 #E8623D;}
 
   /* ---------- 2) Recorte com JavaScript + canvas: drawImage ---------- */
@@ -76,6 +76,7 @@ const PERSONAGENS = {
   'Theo':        {imagem: 'theo/theo-sprites.png',               largura: 152, altura: 224, pesY: 215},
   'Bela':         {imagem: 'bela/bela-sprites.png',        largura: 176, altura: 223, pesY: 215},
   'Davi':         {imagem: 'davi/davi-sprites.png',        largura: 144, altura: 223, pesY: 214},
+  'Jade':         {imagem: 'jade/jade-sprites.png',        largura: 192, altura: 221, pesY: 213},
 };
 const FOLHA = Object.assign({}, PERSONAGENS['Tia Vitória'], {
   linhas: {andarDireita: 0, andarEsquerda: 1, puloDireita: 2, puloEsquerda: 3},
