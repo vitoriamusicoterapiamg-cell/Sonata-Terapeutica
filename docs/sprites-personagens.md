@@ -23,7 +23,7 @@ Troque `[PERSONAGEM]` pela descrição da tabela abaixo:
 |---|---|---|
 | `theo` ✅ pronto | menino de cabelo castanho cacheado, camiseta azul com uma nota musical branca, calça jeans escura e tênis | `2F6FD0` |
 | `bela` ✅ pronto | menina loira de rabo de cavalo com laço rosa, vestido rosa com golinha branca e sapatinho preto | `EC6FA0` |
-| `davi` | menino negro de cabelo curto, camiseta amarela com uma nota musical branca, calça jeans escura e tênis | `F4B81F` |
+| `davi` ✅ pronto | menino negro de cabelo curto, camiseta amarela com uma nota musical branca, calça jeans escura e tênis | `F4B81F` |
 | `jade` | menina negra de cabelo roxo cacheado bem volumoso, vestido roxo, brincos e colar dourados | `9152BE` |
 
 ## Preparar a folha
