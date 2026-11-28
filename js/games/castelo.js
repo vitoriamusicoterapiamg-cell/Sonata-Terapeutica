@@ -476,7 +476,7 @@ function cmPrepararFolha(){
 const CM_ALTURA_PERSONAGEM = 60;   // altura na tela (px do jogo) do personagem parado
 function cmDesenharPersonagem(g, j){
   if(!cmFolha) return;
-  const [linha, coluna] = quadroDoPersonagem(j);
+  const [linha, coluna] = window.__forcar || quadroDoPersonagem(j);   // __forcar: só nos testes
   const mao = desenharQuadroPersonagem(g, cmFolha, linha, coluna, j.x + j.w / 2, j.y + j.h + 1, CM_ALTURA_PERSONAGEM);
   const tipo = cmAparencia().naMao;
   if(tipo && tipo !== 'nada'){

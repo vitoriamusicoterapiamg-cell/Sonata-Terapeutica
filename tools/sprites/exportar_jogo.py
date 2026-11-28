@@ -19,7 +19,9 @@ def uri(caminho):
     return 'data:image/png;base64,' + base64.b64encode(open(caminho, 'rb').read()).decode()
 
 def maos(folha, regioes, cw, ch):
-    # mão da frente = ponto de pele mais à frente do corpo, sem contar o rosto e as orelhas
+    # Mão da frente = ponto de pele mais à frente, entre os ombros e a cintura.
+    # Ficam de fora: o rosto (maior pedaço de pele de cima), as orelhas (atrás do rosto)
+    # e as pernas (abaixo da roupa), que no pulo ficam à frente e enganariam a busca.
     import cv2
     a = np.array(folha)[..., 3] > 128
     pele = (np.array(regioes) == 1).astype(np.uint8)
@@ -31,23 +33,32 @@ def maos(folha, regioes, cw, ch):
             op, pl = a[sl], pele[sl]
             ys = np.nonzero(op.any(1))[0]
             topo, alt = ys.min(), max(1, ys.max() - ys.min())
+            rel = lambda y: (y - topo) / alt
             n, rot, st, cen = cv2.connectedComponentsWithStats(pl, 8)
+            altos = [i for i in range(1, n) if rel(st[i, cv2.CC_STAT_TOP]) < 0.45]
+            rosto = max(altos, key=lambda i: st[i, cv2.CC_STAT_AREA]) if altos else -1
+            rosto_x = cen[rosto][0] if rosto > 0 else cw / 2
+            if rosto > 0:
+                frente_rosto = (st[rosto, cv2.CC_STAT_LEFT] + st[rosto, cv2.CC_STAT_WIDTH]) if direita else st[rosto, cv2.CC_STAT_LEFT]
+            else:
+                frente_rosto = cw / 2
             cand = np.zeros_like(pl, bool)
-            if n > 1:
-                # rosto = maior pedaço de pele que começa na metade de cima
-                altos = [i for i in range(1, n) if (st[i, cv2.CC_STAT_TOP] - topo) / alt < 0.45]
-                rosto = max(altos, key=lambda i: st[i, cv2.CC_STAT_AREA]) if altos else -1
-                for i in range(1, n):
-                    if i == rosto or (cen[i][1] - topo) / alt < 0.42 or st[i, cv2.CC_STAT_AREA] < 6: continue
-                    cand |= rot == i
-            faixa = np.zeros_like(cand); faixa[int(topo + 0.33 * alt):int(topo + 0.8 * alt)] = True
-            yy, xx = np.nonzero(cand & faixa)
+            for i in range(1, n):
+                if i == rosto or st[i, cv2.CC_STAT_AREA] < 6: continue
+                cy = rel(cen[i][1])
+                if cy < 0.2 or cy > 0.66: continue                       # acima dos ombros ou perna
+                atras = cen[i][0] < rosto_x if direita else cen[i][0] > rosto_x
+                if cy < 0.45 and atras: continue                          # orelha
+                # na altura dos ombros, só conta se estiver à frente do rosto (mão levantada);
+                # o que fica embaixo do rosto é pescoço/queixo
+                a_frente = (cen[i][0] > frente_rosto - 3) if direita else (cen[i][0] < frente_rosto + 3)
+                if cy < 0.5 and (not a_frente or st[i, cv2.CC_STAT_AREA] < 14): continue   # (pedacinho de bochecha não é mão)
+                cand |= rot == i
+            yy, xx = np.nonzero(cand)
             if len(xx) == 0: out.append([cw // 2, int(topo + 0.55 * alt)]); continue
             x = xx.max() if direita else xx.min()
             perto = np.abs(xx - x) <= 2
-            # a mão nunca fica na altura da cabeça (o objeto cobriria o rosto)
-            y = max(int(np.median(yy[perto])), int(topo + 0.5 * alt))
-            out.append([int(x), y])
+            out.append([int(x), int(np.median(yy[perto]))])
     return out
 
 dados = {}
