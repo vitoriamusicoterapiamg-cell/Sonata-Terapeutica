@@ -359,7 +359,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 .cm-pulo span{font-size:11px;font-weight:600;}
 /* em tela grande (teclado), os botões de toque ficam menores */
 @media (hover:hover) and (pointer:fine){ .cm-botao{width:56px;height:56px;font-size:20px;} .cm-pulo{width:64px;height:64px;} }
-#cmRetrato{width:90px;height:120px;margin-bottom:2px;}
+#cmRetrato{width:120px;height:150px;margin-bottom:2px;}
 
 /* criador de personagem */
 .cm-quem{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 10px;}

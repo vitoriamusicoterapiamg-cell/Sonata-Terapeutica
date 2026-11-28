@@ -444,187 +444,236 @@ function cmTom(hex, f){
   return '#' + c.map(v=> v.toString(16).padStart(2, '0')).join('');
 }
 
+// Personagens no estilo "chibi": cabeça grande, olhos grandes e brilhantes,
+// contorno marrom em todas as partes, mangas bufantes e sapatinhos.
+// Origem nos pés, olhando para a direita; cerca de 60 unidades de altura.
+
+// Pinta uma forma (caminho criado por `caminho`) com cor e contorno.
+function cmForma(g, caminho, cor, contorno, lw){
+  g.beginPath(); caminho(); g.fillStyle = cor; g.fill();
+  if(contorno){ g.strokeStyle = contorno; g.lineWidth = lw || 1.3; g.lineJoin = 'round'; g.stroke(); }
+}
+// Braço ou perna: traço arredondado com contorno.
+function cmMembro(g, pontos, largura, cor, contorno){
+  const tracar = ()=>{
+    g.beginPath(); g.moveTo(pontos[0], pontos[1]);
+    if(pontos.length === 6) g.quadraticCurveTo(pontos[2], pontos[3], pontos[4], pontos[5]);
+    else g.lineTo(pontos[2], pontos[3]);
+  };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  tracar(); g.strokeStyle = contorno; g.lineWidth = largura + 2.4; g.stroke();
+  tracar(); g.strokeStyle = cor; g.lineWidth = largura; g.stroke();
+}
+// Cabelo fofo feito de círculos: primeiro o contorno (círculos maiores), depois o recheio.
+function cmNuvem(g, circulos, cor, contorno){
+  g.fillStyle = contorno;
+  circulos.forEach(([x, y, r])=>{ g.beginPath(); g.arc(x, y, r + 1.25, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = cor;
+  circulos.forEach(([x, y, r])=>{ g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
+}
+function cmCachinhos(g, pontos, cor){   // risquinhos claros que dão textura aos cachos
+  g.strokeStyle = cor; g.lineWidth = 0.9; g.lineCap = 'round';
+  pontos.forEach(([x, y])=>{ g.beginPath(); g.arc(x, y, 1.8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
+}
+
 function cmDesenharPersonagem(g, j, ap){
   ap = ap || cmAparencia();
   const cx = j.x + j.w / 2, base = j.y + j.h;
   const andando = j.noChao && Math.abs(j.vx) > 0;
-  const balanco = andando ? Math.sin(j.passo) * 6 : 0;
+  const bal = andando ? Math.sin(j.passo) : 0;          // -1..1
   const noAr = !j.noChao;
-  const pele = ap.pele, peleSombra = cmTom(ap.pele, -0.14);
-  const cabelo = ap.cabelo, cabeloBrilho = cmTom(ap.cabelo, 0.25);
-  const roupa = ap.corRoupa, roupaBrilho = cmTom(roupa, 0.3), roupaSombra = cmTom(roupa, -0.3);
-  const ouro = '#D9A43A';
-  const vento = noAr ? -6 : (andando ? -3 - Math.abs(balanco) * 0.3 : 0);
+  const pele = ap.pele, peleC = cmTom(ap.pele, -0.5);   // C = contorno
+  const cab = ap.cabelo, cabC = cmTom(ap.cabelo, -0.55), cabB = cmTom(ap.cabelo, 0.3);
+  const roupa = ap.corRoupa, roupaC = cmTom(roupa, -0.5), roupaS = cmTom(roupa, -0.2), roupaB = cmTom(roupa, 0.25);
+  const ouro = '#E8B23A', ouroC = '#9A6A12';
+  const camiseta = ap.roupa === 'camiseta';
+  const jeans = '#24345A', jeansC = '#141C33';
+  const H = {x: 2, y: -44, r: 11.5};                    // cabeça
+  const vento = noAr ? -3 : (andando ? -1.5 - Math.abs(bal) : 0);
+
   g.save();
-  g.translate(cx, base);          // origem nos pés, olhando para a direita
+  g.translate(cx, base);
+  // sombrinha no chão
+  if(j.noChao){
+    g.fillStyle = 'rgba(110,74,15,0.18)';
+    g.beginPath(); g.ellipse(0, 0.6, 11, 2.2, 0, 0, Math.PI * 2); g.fill();
+  }
   g.scale(j.olhando, 1);
-  g.lineCap = 'round';
 
-  // --- cabelo de trás ---
-  g.fillStyle = cabelo;
-  if(ap.estilo === 'liso'){
-    g.beginPath();
-    g.moveTo(-9, -52);
-    g.quadraticCurveTo(-13 + vento, -38, -10 + vento * 1.6, -22);
-    g.lineTo(-2 + vento * 0.6, -24);
-    g.quadraticCurveTo(-3, -40, 4, -50);
-    g.closePath(); g.fill();
-  } else if(ap.estilo === 'rabo'){
-    g.beginPath();
-    g.moveTo(-7, -58);
-    g.quadraticCurveTo(-16 + vento, -56, -14 + vento * 1.5, -40);
-    g.quadraticCurveTo(-11 + vento, -47, -6, -52);
-    g.closePath(); g.fill();
-  } else if(ap.estilo === 'cacheado'){
-    [[-7,-60,6],[-9,-53,5.5],[-6,-47,5],[0,-64,6],[6,-63,5]].forEach(([x,y,r])=>{
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    });
-  } else if(ap.estilo === 'black'){
-    // cabelo cacheado grande e volumoso: uma nuvem de cachos em volta da cabeça
-    const pulo = noAr ? -1.5 : 0;
-    g.beginPath(); g.ellipse(-1, -58 + pulo, 17, 16, 0, 0, Math.PI * 2); g.fill();
-    for(let k=0;k<14;k++){
-      const ang = (k / 14) * Math.PI * 2;
-      const x = -1 + Math.cos(ang) * 16, y = -58 + pulo + Math.sin(ang) * 15;
-      g.beginPath(); g.arc(x, y, 4.6, 0, Math.PI * 2); g.fill();
+  // ---------- pernas e sapatos ----------
+  const p1 = noAr ? {x:-5, y:-5} : {x:-3.5 + bal * 3, y:-3};
+  const p2 = noAr ? {x: 5.5, y:-6} : {x: 3.5 - bal * 3, y:-3};
+  [p1, p2].forEach((p, i)=>{
+    const quadril = {x: i ? 3.2 : -3.2, y: -20};
+    if(camiseta){
+      cmMembro(g, [quadril.x, quadril.y, p.x, p.y], 5.2, jeans, jeansC);
+      g.fillStyle = '#3A5590'; g.fillRect(p.x - 3, p.y - 2.6, 6, 1.6);     // barra dobrada
+    } else {
+      cmMembro(g, [quadril.x, quadril.y, p.x, p.y], 3.8, pele, peleC);
     }
-    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
-    [[-12,-66],[-14,-56],[-9,-46],[-3,-72],[6,-70],[-16,-62]].forEach(([x,y])=>{
-      g.beginPath(); g.arc(x, y + pulo, 2.2, 0.3, Math.PI * 1.3); g.stroke();
-    });
-  }
+    // sapato: tênis com a calça, sapatinho boneca com o vestido
+    cmForma(g, ()=> g.ellipse(p.x + 1.2, p.y + 0.6, 4.4, 2.6, 0, 0, Math.PI * 2), camiseta ? '#1E2A4A' : '#2A2230', '#120E16', 1.1);
+    g.fillStyle = '#fff';
+    if(camiseta){ g.fillRect(p.x - 3, p.y + 1.6, 8.6, 1.3); g.fillRect(p.x + 0.3, p.y - 1.4, 2.4, 0.9); }
+    else { g.beginPath(); g.ellipse(p.x + 2.6, p.y - 0.4, 1.3, 0.6, -0.3, 0, Math.PI * 2); g.fill(); }
+  });
 
-  // --- pernas (de calça, com camiseta) ---
-  const pe1 = noAr ? -6 : balanco, pe2 = noAr ? 7 : -balanco;
-  g.strokeStyle = ap.roupa === 'camiseta' ? '#2B3550' : pele;
-  g.lineWidth = ap.roupa === 'camiseta' ? 5 : 4;
-  g.beginPath(); g.moveTo(-3, -16); g.lineTo(-3 + pe1, -3); g.stroke();
-  g.beginPath(); g.moveTo(4, -16); g.lineTo(4 + pe2, -3); g.stroke();
-  g.fillStyle = '#2A1E1A';
-  g.beginPath(); g.ellipse(-2 + pe1, -1.5, 3.5, 2, 0, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.ellipse(5 + pe2, -1.5, 3.5, 2, 0, 0, Math.PI * 2); g.fill();
+  g.translate(0, -3);   // corpo e cabeça um pouco acima: pernas mais compridas
 
-  // --- braço de trás ---
-  g.strokeStyle = peleSombra; g.lineWidth = 3.6;
-  g.beginPath(); g.moveTo(-5, -36); g.quadraticCurveTo(-10, -30, -9 - balanco * 0.5, -22 + (noAr ? -12 : 0)); g.stroke();
-
-  // --- roupa ---
-  if(ap.roupa === 'vestido'){
-    // vestido tomara que caia com saia rodada
-    g.fillStyle = roupa;
-    g.beginPath();
-    g.moveTo(-7, -39);
-    g.quadraticCurveTo(0, -41, 7, -39);
-    g.lineTo(6.5, -29);
-    g.quadraticCurveTo(13, -20, 14 + balanco * 0.3, -12);
-    g.quadraticCurveTo(0, -9, -14 + balanco * 0.3, -12);
-    g.quadraticCurveTo(-13, -20, -6.5, -29);
-    g.closePath(); g.fill();
-    g.strokeStyle = roupaBrilho; g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(-4, -37); g.quadraticCurveTo(-5, -32, -3, -29); g.stroke();
-    g.beginPath(); g.moveTo(3, -27); g.quadraticCurveTo(7, -20, 6, -13); g.stroke();
-    g.strokeStyle = roupaSombra; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(-6.5, -29); g.quadraticCurveTo(0, -27, 6.5, -29); g.stroke();
-    // ombros e colo
-    g.fillStyle = pele;
-    g.beginPath(); g.moveTo(-7.5, -39); g.quadraticCurveTo(0, -46, 7.5, -39); g.quadraticCurveTo(0, -41, -7.5, -39); g.fill();
-  } else {
-    // camiseta de manga curta, com uma nota musical estampada
-    g.fillStyle = '#2B3550';
-    g.beginPath(); g.moveTo(-7, -24); g.lineTo(7, -24); g.lineTo(7.5, -15); g.lineTo(-7.5, -15); g.closePath(); g.fill();
-    g.fillStyle = roupa;
-    g.beginPath();
-    g.moveTo(-7, -41); g.quadraticCurveTo(0, -43, 7, -41);
-    g.lineTo(8, -23); g.lineTo(-8, -23); g.closePath(); g.fill();
-    g.fillStyle = roupaSombra; g.fillRect(-8, -25, 16, 2);
-    g.fillStyle = roupaBrilho; g.font = 'bold 8px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('♪', 1, -32);
-  }
-  g.fillStyle = pele; g.fillRect(-2.2, -46, 4.4, 5);   // pescoço
-
-  // --- colar ---
-  if(ap.joias){
-    g.strokeStyle = ouro; g.lineWidth = 1;
-    g.beginPath(); g.arc(0, -45, 4, 0.25 * Math.PI, 0.75 * Math.PI); g.stroke();
-    g.beginPath(); g.moveTo(-3, -42.5); g.quadraticCurveTo(0, -38.5, 3, -42.5); g.stroke();
-    g.fillStyle = ouro; g.beginPath(); g.arc(0, -39.8, 1.3, 0, Math.PI * 2); g.fill();
-  }
-
-  // --- braço da frente (o que estiver na mão é desenhado no fim, por cima de tudo) ---
-  const mao = noAr ? {x:14, y:-50} : {x:13, y:-42 + balanco * 0.3};
-  if(ap.roupa === 'camiseta'){   // manga
-    g.strokeStyle = roupa; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(5, -38); g.lineTo(8, -37); g.stroke();
-  }
-  g.strokeStyle = pele; g.lineWidth = 3.6;
-  g.beginPath(); g.moveTo(6, -37); g.quadraticCurveTo(10, -36, mao.x, mao.y); g.stroke();
-
-  // --- cabeça ---
-  g.fillStyle = pele;
-  g.beginPath(); g.ellipse(1, -54, 8, 9, 0, 0, Math.PI * 2); g.fill();
-  if(ap.joias){ g.fillStyle = ouro; g.beginPath(); g.arc(-2.5, -49.5, 1.8, 0, Math.PI * 2); g.fill(); }
-
-  // --- cabelo da frente ---
-  g.fillStyle = cabelo;
+  // ---------- cabelo de trás ----------
   if(ap.estilo === 'liso'){
-    g.beginPath();
-    g.moveTo(-8, -50);
-    g.quadraticCurveTo(-9, -64, 1, -64);
-    g.quadraticCurveTo(9.5, -63.5, 9, -57);
-    g.quadraticCurveTo(5, -61, 1, -62);       // repartido no meio
-    g.quadraticCurveTo(-3, -58, -4, -52);
-    g.quadraticCurveTo(-5.5, -44, -3.5, -31); // mecha longa sobre o ombro
-    g.lineTo(-6.5, -30);
-    g.quadraticCurveTo(-8.5, -40, -8, -50);
-    g.closePath(); g.fill();
-    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
-    g.beginPath(); g.moveTo(-5, -60); g.quadraticCurveTo(-7, -50, -5.5, -34); g.stroke();
+    cmForma(g, ()=>{
+      g.moveTo(-8.5, -50);
+      g.quadraticCurveTo(-14 + vento, -36, -12 + vento * 1.6, -21);
+      g.quadraticCurveTo(-7 + vento, -17, -1, -21);
+      g.quadraticCurveTo(-3, -32, -1, -40);
+      g.closePath();
+    }, cab, cabC);
+  } else if(ap.estilo === 'rabo'){
+    cmForma(g, ()=>{
+      g.moveTo(-6, -53);
+      g.quadraticCurveTo(-19 + vento, -52, -16 + vento * 1.5, -33);
+      g.quadraticCurveTo(-13 + vento, -27, -10 + vento, -31);
+      g.quadraticCurveTo(-12 + vento, -42, -5, -47);
+      g.closePath();
+    }, cab, cabC);
+    g.strokeStyle = cabB; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(-11, -50); g.quadraticCurveTo(-15 + vento, -44, -14 + vento, -36); g.stroke();
   } else if(ap.estilo === 'black'){
-    const pulo = noAr ? -1.5 : 0;
-    [[-6,-63,5.5],[0,-66,5.5],[6,-65,5],[10,-61,3.6],[-9,-56,5],[-9,-49,4.2],[-5,-45,3.4]].forEach(([x,y,r])=>{
-      g.beginPath(); g.arc(x, y + pulo, r, 0, Math.PI * 2); g.fill();
-    });
-    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
-    [[-2,-67],[5,-66],[-9,-57]].forEach(([x,y])=>{ g.beginPath(); g.arc(x, y + pulo, 2, 0.3, Math.PI * 1.3); g.stroke(); });
+    const c = [[H.x - 2, H.y - 3, 15]];
+    for(let k=0;k<13;k++){
+      const a = Math.PI * 0.55 + (k / 12) * Math.PI * 1.55;   // do lado da nuca até o alto da testa
+      c.push([H.x - 2 + Math.cos(a) * 15, H.y - 3 + Math.sin(a) * 14.5, 5.6]);
+    }
+    cmNuvem(g, c, cab, cabC);
+    cmCachinhos(g, [[-14,-50],[-13,-40],[-6,-61],[3,-62],[-15,-58],[-10,-33]], cabB);
   } else if(ap.estilo === 'cacheado'){
-    [[-5,-61,4.5],[0,-63.5,4.5],[5,-62.5,4],[8.5,-59,3],[-8,-56,4],[-8,-50,3.5]].forEach(([x,y,r])=>{
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    });
-  } else {
-    // curto ou preso (rabo de cavalo): touca de cabelo rente à cabeça
-    g.beginPath();
-    g.moveTo(-8, -50);
-    g.quadraticCurveTo(-9.5, -64, 1, -64);
-    g.quadraticCurveTo(9.5, -63.5, 9, -58);
-    g.quadraticCurveTo(4, -60.5, -1, -59);
-    g.quadraticCurveTo(-4, -56, -4, -51);
-    g.lineTo(-8, -50);
-    g.closePath(); g.fill();
-    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
-    g.beginPath(); g.moveTo(-5, -61); g.quadraticCurveTo(0, -63, 5, -61.5); g.stroke();
+    cmNuvem(g, [[-6,-40,4.6],[-8,-47,5],[-6,-54,5]], cab, cabC);
   }
 
-  // --- rosto ---
-  g.strokeStyle = cabelo; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(3, -58.2); g.quadraticCurveTo(5.5, -59.3, 8, -58.2); g.stroke();
-  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(5.4, -55.6, 1.9, 1.2, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = ap.olho; g.beginPath(); g.arc(5.9, -55.6, 1.05, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#111'; g.lineWidth = ap.maquiagem ? 0.9 : 0.6;
-  g.beginPath(); g.moveTo(3.4, -56.4); g.quadraticCurveTo(5.5, -57.4, 7.4, -56.3);
-  if(ap.maquiagem) g.lineTo(9, -57.4);       // delineado gatinho
-  g.stroke();
-  g.fillStyle = 'rgba(214,110,110,0.35)'; g.beginPath(); g.arc(5.5, -52.3, 1.8, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = peleSombra; g.lineWidth = 0.8;
-  g.beginPath(); g.moveTo(8.4, -54.8); g.lineTo(9.1, -52.6); g.lineTo(8.2, -52.3); g.stroke();
-  if(ap.maquiagem){
-    g.fillStyle = '#B0445A';
-    g.beginPath(); g.moveTo(5.2, -50.1); g.quadraticCurveTo(7, -51.4, 8.4, -50.4); g.quadraticCurveTo(7, -48.6, 5.2, -50.1); g.fill();
+  // ---------- braço de trás ----------
+  const maoTras = noAr ? {x:-10, y:-33} : {x:-7.5 - bal * 2.5, y:-19.5};
+  cmMembro(g, [-4.5, -29, -7, -24, maoTras.x, maoTras.y], 3.6, cmTom(pele, -0.08), peleC);
+
+  // ---------- roupa ----------
+  if(camiseta){
+    cmForma(g, ()=>{ g.moveTo(-7, -19); g.lineTo(7.5, -19); g.lineTo(7.2, -15.5); g.lineTo(-7, -15.5); g.closePath(); }, jeans, jeansC);
+    cmForma(g, ()=>{
+      g.moveTo(-6.5, -32); g.quadraticCurveTo(0, -34, 6.8, -32);
+      g.lineTo(7.8, -18.5); g.lineTo(-7.5, -18.5); g.closePath();
+    }, roupa, roupaC);
+    g.strokeStyle = roupaS; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(-2, -32.4); g.quadraticCurveTo(0.5, -30.6, 3, -32.6); g.stroke();   // gola
+    g.fillStyle = '#fff'; g.font = 'bold 8px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('♫', 1.5, -25);
   } else {
-    g.strokeStyle = '#7A3B2E'; g.lineWidth = 0.9;
-    g.beginPath(); g.moveTo(5.2, -50.6); g.quadraticCurveTo(6.9, -48.9, 8.4, -50.6); g.stroke();
+    // saia rodada com pregas
+    cmForma(g, ()=>{
+      g.moveTo(-6, -22); g.lineTo(6.5, -22);
+      g.quadraticCurveTo(11, -15, 12.5, -9.5);
+      g.quadraticCurveTo(9.5, -8, 6.5, -9); g.quadraticCurveTo(3, -7.5, 0, -8.8);
+      g.quadraticCurveTo(-3.5, -7.5, -6.5, -9); g.quadraticCurveTo(-9.5, -8, -12, -9.5);
+      g.quadraticCurveTo(-10.5, -15, -6, -22); g.closePath();
+    }, roupa, roupaC);
+    g.strokeStyle = roupaS; g.lineWidth = 0.9;
+    [[-2.5,-21,-6,-9.4],[2.5,-21,4,-9.2],[0,-21,-1,-9]].forEach(([a,b,c,d])=>{ g.beginPath(); g.moveTo(a,b); g.lineTo(c,d); g.stroke(); });
+    // corpete
+    cmForma(g, ()=>{ g.moveTo(-6, -32); g.quadraticCurveTo(0, -34, 6.5, -32); g.lineTo(6.6, -21.5); g.lineTo(-6, -21.5); g.closePath(); }, roupa, roupaC);
+    // faixa na cintura
+    cmForma(g, ()=> g.rect(-6.3, -23.4, 13.2, 2.4), roupaS, roupaC, 1);
+    g.strokeStyle = roupaB; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(-3.5, -30.5); g.quadraticCurveTo(-4.3, -27.5, -3.3, -24.5); g.stroke();
+    // golinha branca (com joias, um colar de bolinhas douradas no lugar)
+    if(!ap.joias){
+      cmForma(g, ()=>{ g.moveTo(-3.5, -32.6); g.quadraticCurveTo(-2.2, -29.4, 0.6, -31.6); g.quadraticCurveTo(3, -29.4, 4.6, -32.6); g.closePath(); }, '#FFFDF7', '#B9AE98', 0.8);
+    }
+  }
+  // pescoço
+  g.fillStyle = cmTom(pele, -0.1); g.fillRect(-1.8, -35, 4, 3.5);
+  if(ap.joias && !camiseta){
+    g.fillStyle = ouro;
+    for(let k=0;k<7;k++){ const a = Math.PI * (0.15 + k * 0.7 / 6); g.beginPath(); g.arc(0.6 + Math.cos(a) * 4.6, -34.6 + Math.sin(a) * 3.2, 0.75, 0, Math.PI * 2); g.fill(); }
+  }
+  // manga bufante (vestido) ou manga curta (camiseta) do braço de trás
+  if(!camiseta) cmForma(g, ()=> g.ellipse(-5.2, -29.8, 2.9, 2.4, -0.3, 0, Math.PI * 2), roupa, roupaC, 1.1);
+  else cmForma(g, ()=>{ g.moveTo(-7.6, -32); g.lineTo(-4, -32.3); g.lineTo(-4.4, -27); g.lineTo(-8.6, -27.6); g.closePath(); }, roupa, roupaC, 1.1);
+
+  // ---------- braço da frente (acenando) ----------
+  const mao = noAr ? {x: 13, y: -43} : {x: 17 + bal * 0.6, y: -32.5 + bal * 0.8};
+  cmMembro(g, [5.5, -29.5, 11, -30, mao.x - 1.2, mao.y + 0.4], 3.6, pele, peleC);
+  cmForma(g, ()=> g.ellipse(mao.x + 0.4, mao.y - 1, 2.3, 3, 0.35, 0, Math.PI * 2), pele, peleC, 1.1);   // mão aberta
+  if(!camiseta){
+    cmForma(g, ()=> g.ellipse(6.2, -29.8, 3, 2.5, 0.3, 0, Math.PI * 2), roupa, roupaC, 1.1);
+    g.strokeStyle = roupaB; g.lineWidth = 0.8; g.beginPath(); g.arc(6, -30.2, 1.5, Math.PI * 1.1, Math.PI * 1.7); g.stroke();
+  }
+  else cmForma(g, ()=>{ g.moveTo(4, -32.4); g.lineTo(8, -31.8); g.lineTo(9.4, -27.2); g.lineTo(5, -26.6); g.closePath(); }, roupa, roupaC, 1.1);
+
+  // ---------- cabeça ----------
+  cmForma(g, ()=> g.arc(H.x, H.y, H.r, 0, Math.PI * 2), pele, peleC, 1.4);
+
+  // ---------- cabelo da frente ----------
+  const capa = (fimNuca)=> ()=>{           // "capacete" de cabelo com franja de lado
+    g.moveTo(-9.8, fimNuca);
+    g.quadraticCurveTo(-13.5, -58.5, 2, -57.2);
+    g.quadraticCurveTo(14.6, -56.5, 13.4, -45.5);
+    g.quadraticCurveTo(10.5, -51.5, 4.5, -51.6);
+    g.quadraticCurveTo(0.5, -51, -1.5, -47.5);
+    g.quadraticCurveTo(-3.8, -44, -4.6, fimNuca + 1.5);
+    g.closePath();
+  };
+  if(ap.estilo === 'liso'){
+    cmForma(g, capa(-36), cab, cabC);
+    g.strokeStyle = cabB; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-6, -53); g.quadraticCurveTo(-1, -56.5, 6, -55.6); g.stroke();
+    g.beginPath(); g.moveTo(-8, -48); g.quadraticCurveTo(-8.6, -42, -7.6, -38); g.stroke();
+  } else if(ap.estilo === 'rabo'){
+    cmForma(g, capa(-41), cab, cabC);
+    g.strokeStyle = cabB; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-6, -53); g.quadraticCurveTo(-1, -56.5, 6, -55.6); g.stroke();
+    // laço
+    const laco = '#F26B9A', lacoC = '#A3305A';
+    cmForma(g, ()=>{ g.moveTo(-7, -54); g.lineTo(-12.5, -59); g.lineTo(-11.5, -51.5); g.closePath(); }, laco, lacoC, 1);
+    cmForma(g, ()=>{ g.moveTo(-7, -54); g.lineTo(-3.5, -60.5); g.lineTo(-1.8, -54); g.closePath(); }, laco, lacoC, 1);
+    cmForma(g, ()=> g.arc(-6.4, -54.6, 1.8, 0, Math.PI * 2), laco, lacoC, 1);
+  } else if(ap.estilo === 'curto'){
+    cmNuvem(g, [[-7,-46,4.2],[-6,-52,4.4],[-1,-55.5,4.6],[5,-56,4.4],[10,-52.5,3.6],[12,-48.3,2.6],[-7.5,-41,3.2]], cab, cabC);
+    cmCachinhos(g, [[-3,-55],[4,-56],[-7,-48]], cabB);
+  } else if(ap.estilo === 'cacheado'){
+    cmNuvem(g, [[-7,-46,4.6],[-6.5,-52.5,5],[-1,-56.5,5.2],[5.5,-57,5],[10.8,-53,4.2],[13,-48,3],[-8,-40.5,3.6]], cab, cabC);
+    cmCachinhos(g, [[-4,-56],[3,-58],[9,-54],[-8,-48]], cabB);
+  } else if(ap.estilo === 'black'){
+    cmNuvem(g, [[-7,-46,5.2],[-6.5,-53,5.6],[-0.5,-57.5,5.8],[6,-58,5.4],[11.3,-54,4.4],[13.5,-49,3]], cab, cabC);
+    cmCachinhos(g, [[-4,-57],[3,-59],[9.5,-55],[-8.5,-49]], cabB);
   }
 
-  cmDesenharObjetoNaMao(g, ap.naMao, mao);
+  // ---------- orelha e brinco ----------
+  cmForma(g, ()=> g.ellipse(-3.2, -42.5, 2.6, 3.3, 0, 0, Math.PI * 2), pele, peleC, 1.2);
+  g.strokeStyle = peleC; g.lineWidth = 0.8;
+  g.beginPath(); g.arc(-3, -42.4, 1.3, -0.5 * Math.PI, 0.5 * Math.PI); g.stroke();
+  if(ap.joias) cmForma(g, ()=> g.arc(-3.4, -37.8, 1.6, 0, Math.PI * 2), ouro, ouroC, 0.8);
+
+  // ---------- rosto ----------
+  // sobrancelha
+  g.strokeStyle = cabC; g.lineWidth = 0.9; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(5.3, -49.3); g.quadraticCurveTo(7.3, -50.6, 9.4, -49.6); g.stroke();
+  // olho grande e brilhante
+  cmForma(g, ()=> g.ellipse(7.4, -44.6, 2.5, 3.3, 0, 0, Math.PI * 2), cmTom(ap.olho, -0.35), '#1A1210', 0.8);
+  g.fillStyle = '#120C0A'; g.beginPath(); g.ellipse(7.7, -44.2, 1.4, 2, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(6.7, -45.9, 1, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(8.4, -43.1, 0.5, 0, Math.PI * 2); g.fill();
+  if(ap.maquiagem){   // cílios
+    g.strokeStyle = '#120C0A'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(9.4, -46.8); g.lineTo(10.9, -47.9); g.moveTo(9.8, -45.6); g.lineTo(11.3, -46.1); g.stroke();
+  }
+  // bochecha rosada
+  g.fillStyle = 'rgba(240,120,120,0.42)';
+  g.beginPath(); g.ellipse(6.2, -39.6, 2.4, 1.4, 0, 0, Math.PI * 2); g.fill();
+  // sorriso
+  g.strokeStyle = ap.maquiagem ? '#B83B5E' : peleC; g.lineWidth = ap.maquiagem ? 1.2 : 0.9;
+  g.beginPath(); g.arc(10.4, -40.6, 1.9, 0.15 * Math.PI, 0.75 * Math.PI); g.stroke();
+
+  cmDesenharObjetoNaMao(g, ap.naMao, {x: mao.x + 1, y: mao.y - 1});
   g.restore();
 }
 
@@ -667,11 +716,11 @@ function cmDesenharRetrato(){
   const c = document.getElementById('cmRetrato');
   if(!c) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  c.width = 90 * dpr; c.height = 120 * dpr;
+  c.width = 120 * dpr; c.height = 150 * dpr;
   const g = c.getContext('2d');
-  g.setTransform(dpr * 1.4, 0, 0, dpr * 1.4, 0, 0);   // espaço para o cabelo grande e o que estiver na mão
-  g.clearRect(0, 0, 90, 120);
-  cmDesenharPersonagem(g, {x:17, y:31, w:26, h:52, vx:0, noChao:true, olhando:1, passo:0});
+  g.setTransform(dpr * 1.75, 0, 0, dpr * 1.75, 0, 0);   // espaço para o cabelo grande e o que estiver na mão
+  g.clearRect(0, 0, 120, 150);
+  cmDesenharPersonagem(g, {x:20, y:31, w:26, h:52, vx:0, noChao:true, olhando:1, passo:0});
 }
 
 // ----- criador de personagem -----
