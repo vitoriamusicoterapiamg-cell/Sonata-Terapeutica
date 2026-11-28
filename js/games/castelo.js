@@ -407,23 +407,29 @@ function cmDesenhar(){
 // rosado; brincos de bolinha e colar dourados; vestido verde-esmeralda de cetim.
 // Cada criança também pode criar o próprio personagem (cmCriador).
 const TIA_VITORIA = {pele:'#C98C62', cabelo:'#15161B', estilo:'liso', roupa:'vestido', corRoupa:'#0F6B57',
-                     olho:'#5B6B3A', maquiagem:true, joias:true, batuta:true};
+                     olho:'#5B6B3A', maquiagem:true, joias:true, naMao:'batuta'};
 const CM_OPCOES = {
   pele:     ['#F2D3BD','#E2B48F','#C98C62','#A0673F','#6E4429','#4A2C1D'],
   cabelo:   ['#15161B','#4A2E1D','#8A5A35','#D9B26A','#B5532E','#7B4FA8'],
-  estilo:   [['liso','Longo'],['curto','Curto'],['cacheado','Cacheado'],['rabo','Rabo de cavalo']],
+  estilo:   [['liso','Longo'],['curto','Curto'],['cacheado','Cacheado'],['black','Cacheado grande'],['rabo','Rabo de cavalo']],
+  naMao:    [['nada','Nada'],['batuta','🪄 Batuta'],['raio','⚡ Raio'],['clave','🎼 Clave de sol']],
   roupa:    [['vestido','Vestido'],['camiseta','Camiseta']],
   corRoupa: ['#0F6B57','#E14E2A','#2F6FD0','#E3A23A','#8E4FB5','#E06A9A'],
   olho:     ['#3B2A20','#5B6B3A','#3A6EA5'],
 };
-const CM_PERSONAGEM_PADRAO = {pele:'#E2B48F', cabelo:'#4A2E1D', estilo:'cacheado', roupa:'camiseta', corRoupa:'#2F6FD0',
-                              olho:'#3B2A20', maquiagem:false, joias:false, batuta:false};
+const CM_PERSONAGEM_PADRAO = {pele:'#E2B48F', cabelo:'#4A2E1D', estilo:'black', roupa:'camiseta', corRoupa:'#2F6FD0',
+                              olho:'#3B2A20', maquiagem:false, joias:false, naMao:'clave'};
 
 // Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{...aparência}}
 function cmLerEscolha(){
   try{
     const e = JSON.parse(localStorage.getItem('sonata_personagem') || 'null');
-    if(e && e.meu) return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO, e.meu)};
+    if(e && e.meu){
+      const meu = Object.assign({}, CM_PERSONAGEM_PADRAO, e.meu);
+      if(!e.meu.naMao) meu.naMao = e.meu.batuta ? 'batuta' : 'nada';   // escolhas salvas antes desta opção
+      delete meu.batuta;
+      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu};
+    }
   }catch(err){}
   return {usar:'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO)};
 }
@@ -472,6 +478,19 @@ function cmDesenharPersonagem(g, j, ap){
   } else if(ap.estilo === 'cacheado'){
     [[-7,-60,6],[-9,-53,5.5],[-6,-47,5],[0,-64,6],[6,-63,5]].forEach(([x,y,r])=>{
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    });
+  } else if(ap.estilo === 'black'){
+    // cabelo cacheado grande e volumoso: uma nuvem de cachos em volta da cabeça
+    const pulo = noAr ? -1.5 : 0;
+    g.beginPath(); g.ellipse(-1, -58 + pulo, 17, 16, 0, 0, Math.PI * 2); g.fill();
+    for(let k=0;k<14;k++){
+      const ang = (k / 14) * Math.PI * 2;
+      const x = -1 + Math.cos(ang) * 16, y = -58 + pulo + Math.sin(ang) * 15;
+      g.beginPath(); g.arc(x, y, 4.6, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
+    [[-12,-66],[-14,-56],[-9,-46],[-3,-72],[6,-70],[-16,-62]].forEach(([x,y])=>{
+      g.beginPath(); g.arc(x, y + pulo, 2.2, 0.3, Math.PI * 1.3); g.stroke();
     });
   }
 
@@ -531,7 +550,7 @@ function cmDesenharPersonagem(g, j, ap){
     g.fillStyle = ouro; g.beginPath(); g.arc(0, -39.8, 1.3, 0, Math.PI * 2); g.fill();
   }
 
-  // --- braço da frente (com batuta de regente, se tiver) ---
+  // --- braço da frente (o que estiver na mão é desenhado no fim, por cima de tudo) ---
   const mao = noAr ? {x:14, y:-50} : {x:13, y:-42 + balanco * 0.3};
   if(ap.roupa === 'camiseta'){   // manga
     g.strokeStyle = roupa; g.lineWidth = 5;
@@ -539,10 +558,6 @@ function cmDesenharPersonagem(g, j, ap){
   }
   g.strokeStyle = pele; g.lineWidth = 3.6;
   g.beginPath(); g.moveTo(6, -37); g.quadraticCurveTo(10, -36, mao.x, mao.y); g.stroke();
-  if(ap.batuta){
-    g.strokeStyle = '#F4EEE0'; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(mao.x, mao.y); g.lineTo(mao.x + 9, mao.y - 9); g.stroke();
-  }
 
   // --- cabeça ---
   g.fillStyle = pele;
@@ -564,6 +579,13 @@ function cmDesenharPersonagem(g, j, ap){
     g.closePath(); g.fill();
     g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
     g.beginPath(); g.moveTo(-5, -60); g.quadraticCurveTo(-7, -50, -5.5, -34); g.stroke();
+  } else if(ap.estilo === 'black'){
+    const pulo = noAr ? -1.5 : 0;
+    [[-6,-63,5.5],[0,-66,5.5],[6,-65,5],[10,-61,3.6],[-9,-56,5],[-9,-49,4.2],[-5,-45,3.4]].forEach(([x,y,r])=>{
+      g.beginPath(); g.arc(x, y + pulo, r, 0, Math.PI * 2); g.fill();
+    });
+    g.strokeStyle = cabeloBrilho; g.lineWidth = 0.8;
+    [[-2,-67],[5,-66],[-9,-57]].forEach(([x,y])=>{ g.beginPath(); g.arc(x, y + pulo, 2, 0.3, Math.PI * 1.3); g.stroke(); });
   } else if(ap.estilo === 'cacheado'){
     [[-5,-61,4.5],[0,-63.5,4.5],[5,-62.5,4],[8.5,-59,3],[-8,-56,4],[-8,-50,3.5]].forEach(([x,y,r])=>{
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -602,6 +624,41 @@ function cmDesenharPersonagem(g, j, ap){
     g.beginPath(); g.moveTo(5.2, -50.6); g.quadraticCurveTo(6.9, -48.9, 8.4, -50.6); g.stroke();
   }
 
+  cmDesenharObjetoNaMao(g, ap.naMao, mao);
+  g.restore();
+}
+
+// Objeto que o personagem segura: batuta, raio ou clave de sol.
+function cmDesenharObjetoNaMao(g, tipo, mao){
+  if(!tipo || tipo === 'nada') return;
+  g.save();
+  g.translate(mao.x, mao.y);
+  if(tipo === 'batuta'){
+    g.strokeStyle = '#F4EEE0'; g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(9, -9); g.stroke();
+  } else if(tipo === 'raio'){
+    // raio amarelo com brilho, apontando para cima
+    g.rotate(0.35);
+    g.shadowColor = 'rgba(255,214,64,0.9)'; g.shadowBlur = 6;
+    g.fillStyle = '#FFD23F'; g.strokeStyle = '#B97F00'; g.lineWidth = 0.8; g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(2, -22); g.lineTo(-5, -9); g.lineTo(0, -9); g.lineTo(-3, 1);
+    g.lineTo(6, -12); g.lineTo(1, -12); g.lineTo(6, -22);
+    g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke();
+  } else if(tipo === 'clave'){
+    // clave de sol desenhada em traço, dourada
+    g.strokeStyle = '#D9A43A'; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(1.5, 4);                                   // gancho de baixo
+    g.quadraticCurveTo(-2.5, 4.5, -2, 2);
+    g.lineTo(1.5, -21);                                 // haste até o alto
+    g.bezierCurveTo(4.5, -24, 6, -18, 0.5, -13.5);      // laço de cima
+    g.bezierCurveTo(-5, -9, -5, -2.5, 0.5, -2);         // barriga
+    g.bezierCurveTo(5.5, -1.5, 5, -8, 1, -8);           // espiral para dentro
+    g.bezierCurveTo(-1.5, -8, -1.5, -5, 0.8, -4.8);
+    g.stroke();
+    g.fillStyle = '#D9A43A'; g.beginPath(); g.arc(-1.6, 3, 1.3, 0, Math.PI * 2); g.fill();
+  }
   g.restore();
 }
 
@@ -612,9 +669,9 @@ function cmDesenharRetrato(){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   c.width = 90 * dpr; c.height = 120 * dpr;
   const g = c.getContext('2d');
-  g.setTransform(dpr * 1.65, 0, 0, dpr * 1.65, 0, 0);
+  g.setTransform(dpr * 1.4, 0, 0, dpr * 1.4, 0, 0);   // espaço para o cabelo grande e o que estiver na mão
   g.clearRect(0, 0, 90, 120);
-  cmDesenharPersonagem(g, {x:14, y:14, w:26, h:52, vx:0, noChao:true, olhando:1, passo:0});
+  cmDesenharPersonagem(g, {x:17, y:31, w:26, h:52, vx:0, noChao:true, olhando:1, passo:0});
 }
 
 // ----- criador de personagem -----
@@ -623,7 +680,7 @@ function cmMontarCriador(){
   caixa.innerHTML = '';
   const linhas = [
     ['pele', 'Pele'], ['estilo', 'Cabelo'], ['cabelo', 'Cor do cabelo'],
-    ['roupa', 'Roupa'], ['corRoupa', 'Cor da roupa'], ['olho', 'Olhos'],
+    ['roupa', 'Roupa'], ['corRoupa', 'Cor da roupa'], ['olho', 'Olhos'], ['naMao', 'Na mão'],
   ];
   linhas.forEach(([campo, titulo])=>{
     const linha = document.createElement('div');
@@ -656,7 +713,7 @@ function cmMontarCriador(){
   const extras = document.createElement('div');
   extras.className = 'cm-linha';
   extras.innerHTML = '<span class="cm-rotulo">Extras</span><div class="cm-opcoes"></div>';
-  [['batuta','🪄 Batuta'], ['joias','💛 Joias'], ['maquiagem','💄 Maquiagem']].forEach(([campo, rotulo])=>{
+  [['joias','💛 Joias'], ['maquiagem','💄 Maquiagem']].forEach(([campo, rotulo])=>{
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'cm-chip' + (cmEscolha.meu[campo] ? ' escolhido' : '');
     b.textContent = rotulo;
