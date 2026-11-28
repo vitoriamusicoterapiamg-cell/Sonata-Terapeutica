@@ -56,13 +56,20 @@ const CM_FASES = [
   },
   {
     nome: 'Minas Gerais', icone: '🧀', chave: 'sonata_scores_castelo3',
-    // Hino de Minas Gerais ("Oh! Minas Gerais", de Manoel Araújo e José Duduca de Morais):
-    // cada nota pega toca o próximo ACORDE da cifra (tom de Lá), no violão.
-    // Refrão, estrofe e refrão de novo.
-    acordes: ['A','E','A','A7', 'D','A', 'D','C#m', 'D','A', 'A','E','A',
-              'A','E','A', 'A','E', 'A','E','A', 'A','E','A', 'F#m','C#m', 'D','F#', 'A','A7','D','Dm', 'A','E','A',
-              'A','E','A','A7', 'D','A', 'D','C#m', 'D','A', 'A','E','A'],
-    melodia: ['A4'],
+    // "Oh! Minas Gerais" (melodia tradicional de "Vieni sul mar"; versão de Manoel Araújo e
+    // José Duduca de Morais), no tom da cifra (Lá). Cada nota pega toca a próxima nota do
+    // refrão; o violão faz o acorde da cifra sempre que ele muda.
+    // (bemóis: Db = Dó#, Gb = Fá#, Ab = Sol#)
+    melodia: ['Db5','B4','A4','B4','A4',        // Ó, Minas Gerais
+              'A4','Gb4','D4','Gb4','E4',       // Ó, Minas Gerais
+              'A4','Gb4','A4','Ab4','E4',       // Quem te conhece
+              'Ab4','Gb4','D4','Gb4','E4',      // Não esquece jamais
+              'Db5','B4','A4','B4','A4'],       // Ó, Minas Gerais
+    acordes: ['A','E','A','A7','A7',
+              'D','D','D','D','A',
+              'D','D','D','C#m','C#m',
+              'C#m','D','D','D','A',
+              'A','E','A','A','A'],
     tema: {ceu: ['#F6E3CF', '#F7F1E3'], fundo: 'minas', morros: 'rgba(150,110,70,0.14)',
            chao: '#8E4B2F', grama: '#6FA05A', bloco: 'tijolo'},
     // no lugar dos instrumentos: queijos (Q) e pães de queijo (D)
@@ -356,12 +363,10 @@ function cmAtualizar(dt){
     if(!n.pega && cmToca(alcance, {x:n.x - 22, y:n.y - 26, w:44, h:52})){
       n.pega = true; cm.notasPegas++;
       const fase = CM_FASES[cm.fase];
-      if(fase.acordes){
-        cmTocarAcorde(fase.acordes[cm.notaMelodia % fase.acordes.length]);
-      } else {
-        const nota = fase.melodia[cm.notaMelodia % fase.melodia.length];
-        tocarNotaOuSint('marimba', freqDaNota(nota), {volume: 0.9});
-      }
+      const k = cm.notaMelodia % fase.melodia.length;
+      tocarNotaOuSint('marimba', freqDaNota(fase.melodia[k]), {volume: 0.9});
+      // acompanhamento de violão quando o acorde muda (ou no começo da música)
+      if(fase.acordes && (k === 0 || fase.acordes[k] !== fase.acordes[k - 1])) cmTocarAcorde(fase.acordes[k]);
       cm.notaMelodia++;
       cmAtualizarPlacar();
     }
@@ -489,8 +494,15 @@ function cmChegou(){
   try{
     const ctx = getCtx(); let t = ctx.currentTime + 0.1;
     cm.achados.forEach(nome=>{ if(instrumentSynth[nome]){ instrumentSynth[nome](ctx, t); t += 0.45; } });
-    if(CM_FASES[cm.fase].acordes) CM_FASES[cm.fase].acordes.slice(0, 13).forEach((a, i)=> cmTocarAcorde(a, t + 0.2 + i * 0.55));
-    else CM_FASES[cm.fase].melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
+    const fz = CM_FASES[cm.fase];
+    if(fz.acordes){
+      // refrão inteiro: melodia no piano e acordes no violão
+      fz.melodia.forEach((n, i)=>{
+        const ti = t + 0.2 + i * 0.42;
+        tocarNota('piano', n, {quando: ti, volume: 0.6});
+        if(i === 0 || fz.acordes[i] !== fz.acordes[i - 1]) cmTocarAcorde(fz.acordes[i], ti);
+      });
+    } else fz.melodia.slice(0, 7).forEach((n, i)=> tocarNota('piano', n, {quando: t + 0.2 + i * 0.32, volume: 0.6}));
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('🏰 Você chegou ao Castelo da Música!');
