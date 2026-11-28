@@ -100,6 +100,7 @@ function cmAjustarCanvas(){
   canvas.style.aspectRatio = cmVW + ' / ' + CM_H;
   canvas.width = cmVW * dpr; canvas.height = CM_H * dpr;
 }
+document.querySelector('#screen-castelo .cm-palco').addEventListener('contextmenu', ev=> ev.preventDefault());
 window.addEventListener('resize', ()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } });
 
 const CM_MAPA_TECLAS = {ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir', ArrowUp:'pulo', KeyW:'pulo', Space:'pulo'};
@@ -207,9 +208,11 @@ function cmAtualizar(dt){
     j.x = j.volta.x; j.y = j.volta.y; j.vx = j.vy = 0; j.piscando = 1.2;
   }
 
-  // notas
+  // notas e instrumentos: a área de "pegar" é generosa (jogo para crianças) e vai até o
+  // alto da cabeça desenhada, que é mais alta que a área de colisão com o chão
+  const alcance = {x: j.x - 6, y: j.y - 14, w: j.w + 12, h: j.h + 14};
   cm.notas.forEach(n=>{
-    if(!n.pega && cmToca(j, {x:n.x - 12, y:n.y - 14, w:24, h:28})){
+    if(!n.pega && cmToca(alcance, {x:n.x - 22, y:n.y - 26, w:44, h:52})){
       n.pega = true; cm.notasPegas++;
       const nota = CM_MELODIA[cm.notaMelodia % CM_MELODIA.length];
       cm.notaMelodia++;
@@ -220,7 +223,7 @@ function cmAtualizar(dt){
 
   // instrumentos
   cm.instrumentos.forEach(ins=>{
-    if(!ins.pego && cmToca(j, {x:ins.x - 18, y:ins.y - 18, w:36, h:36})){
+    if(!ins.pego && cmToca(alcance, {x:ins.x - 24, y:ins.y - 24, w:48, h:48})){
       ins.pego = true; cm.achados.push(ins.nome);
       playInstrument(ins.nome);
       cmMostrarAviso(ins.icon + ' Você encontrou o ' + ins.nome + '!');

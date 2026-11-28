@@ -385,3 +385,9 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 }
 .cm-modelo canvas{width:100%;max-width:64px;height:auto;aspect-ratio:96/112;}
 .cm-modelo.escolhido{border-color:var(--teal);background:#E8F4F1;box-shadow:0 2px 0 var(--teal);}
+
+/* Celular: tocar várias vezes ou segurar o dedo não seleciona texto, não abre o menu
+   "copiar" e não dá zoom. Só o campo do nome continua aceitando seleção de texto. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+input, textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
+button, canvas, .cm-palco{touch-action:manipulation;}

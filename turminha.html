@@ -29,6 +29,9 @@
     overflow-x:hidden;
   }
   button{font-family:inherit;cursor:pointer;}
+  /* celular: tocar várias vezes não seleciona texto nem abre o menu copiar */
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+  button, canvas{touch-action:manipulation;}
   .pagina{max-width:960px;margin:0 auto;padding:20px 16px 40px;}
 
   /* ---------- topo ---------- */
