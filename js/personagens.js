@@ -9,7 +9,6 @@
 
 const SPRITES = window.SONATA_SPRITES || {};
 const REGIAO = {pele: 1, cabelo: 2, roupa: 3, calca: 4};
-const ALTURA_PARADO = 101.5;      // altura do personagem parado na folha (todos iguais)
 
 // ----- cores (sRGB ⇄ LAB) -----
 function rgbParaLab(r, g, b){
@@ -37,69 +36,84 @@ function hexParaLab(hex){
   return rgbParaLab(n >> 16, (n >> 8) & 255, n & 255);
 }
 
-// ----- carregar um modelo (folha + mapa de regiões) -----
-const modelosCarregados = {};
+// ----- imagens de cada modelo -----
+const imagensModelo = {};
 function carregarImagem(src){
   return new Promise((ok, erro)=>{ const im = new Image(); im.onload = ()=> ok(im); im.onerror = erro; im.src = src; });
 }
 function carregarModelo(id){
-  if(!modelosCarregados[id]) modelosCarregados[id] = (async ()=>{
+  if(!imagensModelo[id]){
     const m = SPRITES[id];
-    const [img, reg] = await Promise.all([carregarImagem(m.folha), carregarImagem(m.regioes)]);
-    const w = img.width, h = img.height;
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d', {willReadFrequently: true});
-    g.drawImage(img, 0, 0);
-    const pixels = g.getImageData(0, 0, w, h);
-    g.clearRect(0, 0, w, h); g.drawImage(reg, 0, 0);
-    const r = g.getImageData(0, 0, w, h).data;
-    const rotulos = new Uint8Array(w * h);
-    const lab = new Float32Array(w * h * 3);
-    // mediana de cada canal LAB por região (por histograma), usada como "cor base" da região
-    const hist = {};
-    for(let i = 0; i < w * h; i++){
-      const rot = r[i * 4];
-      if(!rot || pixels.data[i * 4 + 3] === 0) continue;
-      rotulos[i] = rot;
-      const v = rgbParaLab(pixels.data[i * 4], pixels.data[i * 4 + 1], pixels.data[i * 4 + 2]);
-      lab[i * 3] = v[0]; lab[i * 3 + 1] = v[1]; lab[i * 3 + 2] = v[2];
-      const hs = hist[rot] = hist[rot] || [new Uint32Array(101), new Uint32Array(256), new Uint32Array(256), 0];
-      hs[0][Math.round(v[0])]++; hs[1][Math.round(v[1]) + 128]++; hs[2][Math.round(v[2]) + 128]++; hs[3]++;
-    }
-    const mediana = (hs, k, desloc)=>{ let s = 0; for(let i = 0; i < hs[k].length; i++){ s += hs[k][i]; if(s >= hs[3] / 2) return i - desloc; } return 0; };
-    const base = {};
-    for(const rot in hist) base[rot] = [mediana(hist[rot], 0, 0), mediana(hist[rot], 1, 128), mediana(hist[rot], 2, 128)];
-    return {m, w, h, pixels, rotulos, lab, base};
-  })();
-  return modelosCarregados[id];
+    imagensModelo[id] = Promise.all([carregarImagem(m.folha), carregarImagem(m.regioes)]).then(([folha, regioes])=> ({m, folha, regioes}));
+  }
+  return imagensModelo[id];
 }
 
-// ----- folha com as cores escolhidas -----
-// aparencia: {modelo, pele, cabelo, roupa, calca}; cada cor é '#rrggbb' ou null (= cor original do desenho)
-const folhasPintadas = new Map();
-function folhaPintada(ap){
-  const chave = [ap.modelo, ap.pele, ap.cabelo, ap.roupa, ap.calca].join('|');
-  if(!folhasPintadas.has(chave)) folhasPintadas.set(chave, (async ()=>{
-    const d = await carregarModelo(ap.modelo);
-    const alvo = {};
-    for(const nome in REGIAO) if(ap[nome] && d.base[REGIAO[nome]]) alvo[REGIAO[nome]] = hexParaLab(ap[nome]);
-    const saida = new ImageData(new Uint8ClampedArray(d.pixels.data), d.w, d.h);
-    const px = saida.data;
-    for(let i = 0; i < d.w * d.h; i++){
-      const rot = d.rotulos[i];
-      if(!rot || !alvo[rot]) continue;
-      const t = alvo[rot], b = d.base[rot];
-      const rgb = labParaRgb(
-        t[0] + (d.lab[i * 3] - b[0]),                 // claridade: mantém luz e sombra do desenho
-        t[1] + (d.lab[i * 3 + 1] - b[1]) * 0.5,       // tom: segue a cor nova
-        t[2] + (d.lab[i * 3 + 2] - b[2]) * 0.5);
-      px[i * 4] = rgb[0]; px[i * 4 + 1] = rgb[1]; px[i * 4 + 2] = rgb[2];
+// Pinta um retângulo da folha (a folha inteira ou um quadro só) com as cores escolhidas.
+// aparencia: {modelo, pele, cabelo, roupa, calca}; cada cor é '#rrggbb' ou null (= cor do desenho).
+// A "cor base" de cada região vem pronta (tools/sprites/exportar_jogo.py).
+async function pintar(ap, x, y, w, h){
+  const d = await carregarModelo(ap.modelo);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', {willReadFrequently: true});
+  g.drawImage(d.folha, x, y, w, h, 0, 0, w, h);
+  const alvo = {};
+  for(const nome in REGIAO) if(ap[nome] && d.m.base[REGIAO[nome]]) alvo[REGIAO[nome]] = hexParaLab(ap[nome]);
+  if(Object.keys(alvo).length === 0) return c;          // sem troca de cor: o desenho como é
+  const img = g.getImageData(0, 0, w, h), px = img.data;
+  const r = document.createElement('canvas'); r.width = w; r.height = h;
+  const gr = r.getContext('2d', {willReadFrequently: true});
+  gr.drawImage(d.regioes, x, y, w, h, 0, 0, w, h);
+  const rot = gr.getImageData(0, 0, w, h).data;
+  for(let i = 0; i < w * h; i++){
+    const rotulo = rot[i * 4];
+    const contorno = rotulo > 10;               // traço do contorno da região (região + 10)
+    const t = alvo[contorno ? rotulo - 10 : rotulo];
+    if(!t || px[i * 4 + 3] === 0) continue;
+    const v = rgbParaLab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+    let rgb;
+    if(contorno){
+      // contorno: continua escuro como no desenho, só tingido com a cor nova
+      rgb = labParaRgb(v[0], t[1] * 0.45, t[2] * 0.45);
+    } else {
+      const b = d.m.base[rotulo];
+      rgb = labParaRgb(
+        t[0] + (v[0] - b[0]),                   // claridade: mantém luz e sombra do desenho
+        t[1] + (v[1] - b[1]) * 0.5,             // tom: segue a cor nova
+        t[2] + (v[2] - b[2]) * 0.5);
     }
-    const c = document.createElement('canvas'); c.width = d.w; c.height = d.h;
-    c.getContext('2d').putImageData(saida, 0, 0);
-    return {canvas: c, m: d.m};
-  })());
-  return folhasPintadas.get(chave);
+    px[i * 4] = rgb[0]; px[i * 4 + 1] = rgb[1]; px[i * 4 + 2] = rgb[2];
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+// Guarda só as últimas folhas pintadas (cada uma ocupa alguns MB de memória).
+function guardaRecentes(limite){
+  const mapa = new Map();
+  return (chave, criar)=>{
+    if(mapa.has(chave)){ const v = mapa.get(chave); mapa.delete(chave); mapa.set(chave, v); return v; }
+    const v = criar(); mapa.set(chave, v);
+    while(mapa.size > limite) mapa.delete(mapa.keys().next().value);
+    return v;
+  };
+}
+const folhasRecentes = guardaRecentes(3), retratosRecentes = guardaRecentes(30);
+const chaveAparencia = ap=> [ap.modelo, ap.pele, ap.cabelo, ap.roupa, ap.calca].join('|');
+
+// Folha inteira pintada (para o jogo): {canvas, m}
+function folhaPintada(ap){
+  return folhasRecentes(chaveAparencia(ap), ()=>{
+    const m = SPRITES[ap.modelo];
+    return pintar(ap, 0, 0, m.largura * 8, m.altura * 4).then(canvas=> ({canvas, m}));
+  });
+}
+// Só o quadro "parado, olhando para a direita" pintado (para retratos e miniaturas): {canvas, m}
+function retratoPintado(ap){
+  return retratosRecentes(chaveAparencia(ap), ()=>{
+    const m = SPRITES[ap.modelo];
+    return pintar(ap, 0, 0, m.largura, m.altura).then(canvas=> ({canvas, m}));
+  });
 }
 
 // ----- qual quadro mostrar -----
@@ -122,8 +136,9 @@ function quadroDoPersonagem(e){
 // Desenha um quadro com os pés em (x, yPes), com o personagem parado medindo `altura` px.
 function desenharQuadroPersonagem(g, folha, linha, coluna, x, yPes, altura){
   const m = folha.m;
-  const e = altura / ALTURA_PARADO;
+  const e = altura / m.alturaParado;
   const w = m.largura * e, h = m.altura * e;
-  const x0 = x - w / 2, y0 = yPes - m.pesY * e;
-  g.drawImage(folha.canvas, coluna * m.largura, linha * m.altura, m.largura, m.altura, x0, y0, w, h);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(folha.canvas, coluna * m.largura, linha * m.altura, m.largura, m.altura, x - w / 2, yPes - m.pesY * e, w, h);
 }

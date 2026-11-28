@@ -93,7 +93,8 @@ No Castelo da Música, a criança joga com a Tia Vitória ou cria o próprio per
 cabelo, da roupa e da calça.
 
 A troca de cor usa um mapa de regiões de cada folha (`<nome>-regioes.png`) e muda só o tom,
-mantendo a luz e a sombra do desenho. Para regenerar depois de mudar uma folha:
+mantendo a luz e a sombra do desenho; o traço do contorno só é tingido, para continuar escuro e
+contínuo. O jogo usa as folhas em resolução cheia (WebP), para ficarem nítidas em tablets. Para regenerar depois de mudar uma folha:
 
 ```
 python3 tools/sprites/regioes.py <nome>        # para cada personagem

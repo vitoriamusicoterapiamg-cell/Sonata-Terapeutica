@@ -1,6 +1,5 @@
 # Separa, em cada sprite sheet, as regiões que podem mudar de cor (pele, cabelo,
-# roupa e calça) e gera a versão do jogo: a folha em meia resolução e um "mapa de
-# regiões" do mesmo tamanho (canal vermelho = número da região).
+# roupa e calça): gera um "mapa de regiões" do tamanho da folha (valor = número da região).
 #
 # Como funciona: as cores de cada personagem são agrupadas (k-means em LAB, 16 grupos);
 # cada grupo recebeu, à mão, uma região — às vezes só numa faixa de altura do corpo
@@ -34,11 +33,13 @@ GRUPOS = {
                   2: ('roupa', 0, .9), 9: ('roupa', 0, .9), 5: ('roupa', 0, .9)},
 }
 
-def regioes(nome, escala=0.5):
+def regioes(nome, escala=1.0):
+    k = escala / 0.5                      # as regras foram afinadas em meia resolução; k ajusta os tamanhos
+    impar = lambda v: max(3, int(round(v)) | 1)
     folha = Image.open(f'assets/sprites/{nome}/{nome}-sprites.png')
     m = json.load(open(f'assets/sprites/{nome}/{nome}-sprites.json'))
     CW, CH = m['celula']['largura'], m['celula']['altura']
-    # versão do jogo: meia resolução, células com tamanho inteiro
+    # versão do jogo (com escala 1.0, a própria folha)
     cw, ch = round(CW * escala), round(CH * escala)
     jogo = Image.new('RGBA', (cw * 8, ch * 4), (0, 0, 0, 0))
     for l in range(4):
@@ -68,12 +69,12 @@ def regioes(nome, escala=0.5):
     # pedacinhos de "cabelo" isolados e pequenos (íris, sobrancelha) não são cabelo
     n, rot, st, _ = cv2.connectedComponentsWithStats((mapa == cab).astype(np.uint8), 8)
     for i in range(1, n):
-        if st[i, cv2.CC_STAT_AREA] < 40: mapa[rot == i] = 0
+        if st[i, cv2.CC_STAT_AREA] < 40 * k * k: mapa[rot == i] = 0
     # fios escuros desenhados DENTRO do cabelo também são cabelo (ficam mais escuros, na nova cor);
     # o contorno de fora do desenho continua de fora
     fechado = cv2.morphologyEx((mapa == cab).astype(np.uint8), cv2.MORPH_CLOSE,
-                               cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
-    miolo = cv2.erode(op.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+                               cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (impar(5 * k), impar(5 * k)))) > 0
+    miolo = cv2.erode(op.astype(np.uint8), np.ones((impar(2 * k + 1), impar(2 * k + 1)), np.uint8)) > 0
     escuro = lab[..., 0] < 95
     mapa[(mapa == 0) & op & escuro & fechado & miolo] = cab
     # áreas escuras maiores: se a borda delas encosta quase toda no cabelo, também são cabelo
@@ -82,19 +83,28 @@ def regioes(nome, escala=0.5):
     for i in range(1, n):
         area = rot == i
         borda = (cv2.dilate(area.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & ~area
-        if borda.sum() and (cabelo_viz & borda & (mapa == cab)).sum() / borda.sum() > 0.6:
+        if borda.sum() and (cabelo_viz & borda & (mapa == cab)).sum() / borda.sum() > 0.4:
             mapa[area & miolo] = cab
+    # contorno: pixel escuro encostado na borda do desenho ou em outra região é traço do
+    # contorno. Ele não recebe a cor nova cheia (o contorno ficaria tracejado): fica marcado
+    # como "contorno da região" (região + 10) e o jogo só o tinge, mantendo-o escuro.
+    escuro_contorno = lab[..., 0] < 90
+    raio = max(1, int(round(k / 2)))
+    contorno = np.zeros_like(mapa)
+    for r in REGIOES.values():
+        outra = (~op) | (mapa != r)
+        perto = cv2.dilate(outra.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=raio) > 0
+        contorno[(mapa == r) & escuro_contorno & perto] = r + 10
     # limpeza: tira pontinhos isolados de cada região (menos de 4 px)
     for r in REGIOES.values():
         n, rot, st, _ = cv2.connectedComponentsWithStats((mapa == r).astype(np.uint8), 8)
         for i in range(1, n):
-            if st[i, cv2.CC_STAT_AREA] < 4: mapa[rot == i] = 0
+            if st[i, cv2.CC_STAT_AREA] < 4 * k * k: mapa[rot == i] = 0
+    mapa[contorno > 0] = contorno[contorno > 0]
     return jogo, mapa, (cw, ch, round(m['pes_y'] * escala))
 
 if __name__ == '__main__':
     nome = sys.argv[1]
     jogo, mapa, (cw, ch, pes) = regioes(nome)
-    jogo.save(f'assets/sprites/{nome}/{nome}-jogo.png', optimize=True)
     Image.fromarray(mapa, 'L').save(f'assets/sprites/{nome}/{nome}-regioes.png', optimize=True)
-    json.dump({'largura': cw, 'altura': ch, 'pesY': pes}, open(f'assets/sprites/{nome}/{nome}-jogo.json', 'w'))
-    print(nome, 'célula', cw, 'x', ch, '| pixels por região:', {k: int((mapa == v).sum()) for k, v in REGIOES.items()})
+    print(nome, '| pixels por região:', {k: int((mapa == v).sum()) for k, v in REGIOES.items()}, '| contorno:', int((mapa > 10).sum()))

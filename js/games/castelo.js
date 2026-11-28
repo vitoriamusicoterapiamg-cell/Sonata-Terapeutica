@@ -83,12 +83,18 @@ function startCastelo(){
   cmAjustarCanvas();
 }
 
-document.getElementById('cmComecar').addEventListener('click', ()=>{
-  cmPrepararFolha();
+document.getElementById('cmComecar').addEventListener('click', async ()=>{
+  const bt = document.getElementById('cmComecar');
+  if(bt.disabled) return;
+  try{ getCtx(); }catch(e){}
+  // espera a folha do personagem ficar pronta (normalmente já está: é preparada na abertura)
+  bt.disabled = true; const texto = bt.textContent; bt.textContent = 'Preparando…';
+  try{ await cmPrepararFolha(); }catch(e){}
+  bt.disabled = false; bt.textContent = texto;
+  if(document.getElementById('screen-castelo').hidden) return;   // saiu enquanto preparava
   document.getElementById('cmIntro').hidden = true;
   document.getElementById('cmCanvas').hidden = false;
   cmAjustarCanvas();
-  try{ getCtx(); }catch(e){}
   cm.inicio = performance.now();
   cmIniciarLoop();
 });
@@ -484,9 +490,11 @@ function cmDesenharPersonagem(g, j){
 function cmDesenharRetrato(){
   const c = document.getElementById('cmRetrato');
   if(!c) return;
-  cmPrepararFolha().then(f=>{
-    if(!f) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ap = cmAparencia(), chave = JSON.stringify(ap);
+  c.dataset.chave = chave;
+  retratoPintado(ap).then(f=>{
+    if(c.dataset.chave !== chave) return;      // a escolha mudou enquanto pintava
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     c.width = 120 * dpr; c.height = 150 * dpr;
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -506,11 +514,17 @@ function cmLinhaOpcoes(caixa, titulo){
   linha.appendChild(rot); linha.appendChild(opcoes); caixa.appendChild(linha);
   return opcoes;
 }
+let cmPreparoTimer = null;
+function cmPrepararDepois(){
+  clearTimeout(cmPreparoTimer);
+  cmPreparoTimer = setTimeout(()=>{ cmPrepararFolha(); }, 400);   // espera a criança parar de clicar
+}
 function cmEscolher(campo, valor){
   cmEscolha.meu[campo] = valor;
   cmSalvarEscolha();
   cmMontarCriador();
   cmDesenharRetrato();
+  cmPrepararDepois();
 }
 function cmMontarCriador(){
   const caixa = document.getElementById('cmCriador');
@@ -524,15 +538,15 @@ function cmMontarCriador(){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cm-modelo' + (meu.modelo === id ? ' escolhido' : '');
-    const mini = document.createElement('canvas'); mini.width = 96; mini.height = 112;
+    const mini = document.createElement('canvas'); mini.width = 144; mini.height = 168;   // nítido também em tablet
     const txt = document.createElement('span'); txt.textContent = m.cabelo + ' · ' + m.roupa;
     b.appendChild(mini); b.appendChild(txt);
     b.addEventListener('click', ()=> cmEscolher('modelo', id));
     modelos.appendChild(b);
     // miniatura já com as cores escolhidas
-    folhaPintada(Object.assign({}, meu, {modelo: id})).then(f=>{
-      const g = mini.getContext('2d'); g.clearRect(0, 0, 96, 112);
-      desenharQuadroPersonagem(g, f, 0, 0, 48, 108, 96);
+    retratoPintado(Object.assign({}, meu, {modelo: id})).then(f=>{
+      const g = mini.getContext('2d'); g.clearRect(0, 0, 144, 168);
+      desenharQuadroPersonagem(g, f, 0, 0, 72, 163, 144);
     });
   });
 
@@ -567,6 +581,7 @@ function cmAtualizarAbertura(){
   document.getElementById('cmIntroTitulo').textContent = meu ? ('Ajude ' + (nome || 'você') + ' a chegar ao castelo!') : 'Ajude a Tia Vitória!';
   if(meu) cmMontarCriador();
   cmDesenharRetrato();
+  cmPrepararDepois();
 }
 document.getElementById('cmUsarVitoria').addEventListener('click', ()=>{ cmEscolha.usar = 'vitoria'; cmSalvarEscolha(); cmAtualizarAbertura(); });
 document.getElementById('cmUsarMeu').addEventListener('click', ()=>{ cmEscolha.usar = 'meu'; cmSalvarEscolha(); cmAtualizarAbertura(); });
