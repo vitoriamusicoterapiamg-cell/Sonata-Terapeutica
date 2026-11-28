@@ -22,6 +22,8 @@ css/style.css           visual
 js/sons-dados.js        gravações dos instrumentos (gerado, não editar à mão)
 js/audio.js             motor de som: toca as gravações, com som sintetizado de reserva
 js/core.js              categorias e lista de jogos, nome, quadro de pontos, navegação
+js/sprites-dados.js     personagens desenhados da turminha (gerado, não editar à mão)
+js/personagens.js       carrega os sprites, troca as cores (pele, cabelo, roupa, calça) e escolhe o quadro
 js/games/
   musicais.js           🎵 Jogos Musicais
   memoria.js            🧠 Memória e Atenção
@@ -83,3 +85,20 @@ O quadro da coluna `c` e linha `l` começa em `x = c × 184`, `y = l × 226`. No
 
 A folha foi extraída de `folha-original.png` com `tools/sprites/extrair.py` e `tools/sprites/montar.py`
 (remove o fundo, os rótulos e as sombras, alinha os pés e iguala o tamanho da caminhada e do pulo).
+
+## Personalizar os personagens
+
+No Castelo da Música, a criança joga com a Tia Vitória ou cria o próprio personagem: escolhe o
+**modelo** (que define o tipo de cabelo e a roupa: os 5 da turminha) e as **cores** da pele, do
+cabelo, da roupa e da calça, além do que leva na mão.
+
+A troca de cor usa um mapa de regiões de cada folha (`<nome>-regioes.png`) e muda só o tom,
+mantendo a luz e a sombra do desenho. Para regenerar depois de mudar uma folha:
+
+```
+python3 tools/sprites/regioes.py <nome>        # para cada personagem
+python3 tools/sprites/exportar_jogo.py         # gera js/sprites-dados.js
+```
+
+Para ter um novo tipo de cabelo ou de roupa, gere uma folha nova (veja `docs/sprites-personagens.md`),
+prepare com os scripts e acrescente o personagem em `tools/sprites/regioes.py` e `exportar_jogo.py`.

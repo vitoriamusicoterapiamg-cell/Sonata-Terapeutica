@@ -82,6 +82,7 @@ function startCastelo(){
 }
 
 document.getElementById('cmComecar').addEventListener('click', ()=>{
+  cmPrepararFolha();
   document.getElementById('cmIntro').hidden = true;
   document.getElementById('cmCanvas').hidden = false;
   cmAjustarCanvas();
@@ -193,7 +194,10 @@ function cmAtualizar(dt){
   j.vy = Math.min(900, j.vy + CM_FISICA.gravidade * dt);
   const r = cmMover(j, j.vx * dt, j.vy * dt);
   if(r.chao || r.teto) j.vy = 0;
+  const estavaNoAr = !j.noChao;
   j.noChao = r.chao;
+  // logo depois de tocar o chão, mostra o quadro da aterrissagem (agachadinha)
+  j.aterrissou = (estavaNoAr && j.noChao) ? 0.12 : Math.max(0, (j.aterrissou || 0) - dt);
   j.passo = (j.noChao && dir) ? j.passo + dt * 10 : 0;
   if(j.piscando > 0) j.piscando -= dt;
 
@@ -402,279 +406,59 @@ function cmDesenhar(){
 }
 
 // ----- personagens -----
-// A Tia Vitória foi desenhada a partir das fotos dela: cabelo preto, longo e
-// liso, repartido ao meio; pele morena; olhos esverdeados com delineado; batom
-// rosado; brincos de bolinha e colar dourados; vestido verde-esmeralda de cetim.
-// Cada criança também pode criar o próprio personagem (cmCriador).
-const TIA_VITORIA = {pele:'#C98C62', cabelo:'#15161B', estilo:'liso', roupa:'vestido', corRoupa:'#0F6B57',
-                     olho:'#5B6B3A', maquiagem:true, joias:true, naMao:'batuta'};
-const CM_OPCOES = {
-  pele:     ['#F2D3BD','#E2B48F','#C98C62','#A0673F','#6E4429','#4A2C1D'],
-  cabelo:   ['#15161B','#4A2E1D','#8A5A35','#D9B26A','#B5532E','#7B4FA8'],
-  estilo:   [['liso','Longo'],['curto','Curto'],['cacheado','Cacheado'],['black','Cacheado grande'],['rabo','Rabo de cavalo']],
-  naMao:    [['nada','Nada'],['batuta','🪄 Batuta'],['raio','⚡ Raio'],['clave','🎼 Clave de sol']],
-  roupa:    [['vestido','Vestido'],['camiseta','Camiseta']],
-  corRoupa: ['#0F6B57','#E14E2A','#2F6FD0','#E3A23A','#8E4FB5','#E06A9A'],
-  olho:     ['#3B2A20','#5B6B3A','#3A6EA5'],
+// Os personagens são as folhas de sprites da turminha (js/personagens.js). A criança joga
+// com a Tia Vitória ou cria o próprio personagem: escolhe um modelo (que define o tipo de
+// cabelo e a roupa) e as cores da pele, do cabelo, da roupa e da calça.
+const CM_CORES = {
+  pele:   [['#F6D7C3', 'Bem clara'], ['#EDB792', 'Clara'], ['#D79A6B', 'Morena clara'], ['#B07345', 'Morena'], ['#8A5530', 'Marrom'], ['#5E3820', 'Marrom escura']],
+  cabelo: [['#1A1716', 'Preto'], ['#4A2A18', 'Castanho escuro'], ['#7A4A28', 'Castanho'], ['#B5532E', 'Ruivo'], ['#E8C26C', 'Loiro'], ['#8251C4', 'Roxo'], ['#3A7BD5', 'Azul'], ['#E8609A', 'Rosa']],
+  roupa:  [['#1F8A4C', 'Verde'], ['#2F6FD0', 'Azul'], ['#E8609A', 'Rosa'], ['#F4B81F', 'Amarelo'], ['#9152BE', 'Roxo'], ['#E14E2A', 'Vermelho'], ['#20A4A8', 'Turquesa'], ['#F2F0EA', 'Branco']],
+  calca:  [['#24345A', 'Jeans'], ['#2B2B2E', 'Preta'], ['#7A5230', 'Marrom'], ['#5A7D3A', 'Verde'], ['#C9B48A', 'Bege']],
 };
-const CM_PERSONAGEM_PADRAO = {pele:'#E2B48F', cabelo:'#4A2E1D', estilo:'black', roupa:'camiseta', corRoupa:'#2F6FD0',
-                              olho:'#3B2A20', maquiagem:false, joias:false, naMao:'clave'};
+const CM_NA_MAO = [['nada', 'Nada'], ['batuta', '🪄 Batuta'], ['raio', '⚡ Raio'], ['clave', '🎼 Clave de sol']];
+// Tia Vitória: o desenho original, com a batuta de regente
+const TIA_VITORIA = {modelo: 'tia-vitoria', pele: null, cabelo: null, roupa: null, calca: null, naMao: 'batuta'};
+const CM_PERSONAGEM_PADRAO = {modelo: 'jade', pele: null, cabelo: null, roupa: null, calca: null, naMao: 'clave'};
 
-// Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{...aparência}}
+// Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{modelo, pele, cabelo, roupa, calca, naMao}}
 function cmLerEscolha(){
   try{
     const e = JSON.parse(localStorage.getItem('sonata_personagem') || 'null');
-    if(e && e.meu){
-      const meu = Object.assign({}, CM_PERSONAGEM_PADRAO, e.meu);
-      if(!e.meu.naMao) meu.naMao = e.meu.batuta ? 'batuta' : 'nada';   // escolhas salvas antes desta opção
-      delete meu.batuta;
-      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu};
+    if(e && e.meu && SPRITES[e.meu.modelo]){
+      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO, e.meu)};
     }
+    if(e && e.meu)   // escolha do formato antigo (boneco desenhado): guarda só o que ainda existe
+      return {usar: e.usar === 'meu' ? 'meu' : 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO, {naMao: e.meu.naMao || 'clave'})};
   }catch(err){}
-  return {usar:'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO)};
+  return {usar: 'vitoria', meu: Object.assign({}, CM_PERSONAGEM_PADRAO)};
 }
 function cmSalvarEscolha(){ try{ localStorage.setItem('sonata_personagem', JSON.stringify(cmEscolha)); }catch(err){} }
 let cmEscolha = cmLerEscolha();
 function cmAparencia(){ return cmEscolha.usar === 'meu' ? cmEscolha.meu : TIA_VITORIA; }
 
-// clareia (f>0) ou escurece (f<0) uma cor #rrggbb
-function cmTom(hex, f){
-  const n = parseInt(hex.slice(1), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map(v=> Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
-  return '#' + c.map(v=> v.toString(16).padStart(2, '0')).join('');
+// A folha pintada é preparada em segundo plano; enquanto isso, usa a anterior (ou nenhuma).
+let cmFolha = null, cmFolhaChave = '';
+function cmPrepararFolha(){
+  const ap = cmAparencia();
+  const chave = JSON.stringify(ap);
+  if(chave === cmFolhaChave) return Promise.resolve(cmFolha);
+  cmFolhaChave = chave;
+  return folhaPintada(ap).then(f=>{ if(cmFolhaChave === chave) cmFolha = f; return f; });
 }
 
-// Personagens no estilo "chibi": cabeça grande, olhos grandes e brilhantes,
-// contorno marrom em todas as partes, mangas bufantes e sapatinhos.
-// Origem nos pés, olhando para a direita; cerca de 60 unidades de altura.
-
-// Pinta uma forma (caminho criado por `caminho`) com cor e contorno.
-function cmForma(g, caminho, cor, contorno, lw){
-  g.beginPath(); caminho(); g.fillStyle = cor; g.fill();
-  if(contorno){ g.strokeStyle = contorno; g.lineWidth = lw || 1.3; g.lineJoin = 'round'; g.stroke(); }
-}
-// Braço ou perna: traço arredondado com contorno.
-function cmMembro(g, pontos, largura, cor, contorno){
-  const tracar = ()=>{
-    g.beginPath(); g.moveTo(pontos[0], pontos[1]);
-    if(pontos.length === 6) g.quadraticCurveTo(pontos[2], pontos[3], pontos[4], pontos[5]);
-    else g.lineTo(pontos[2], pontos[3]);
-  };
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  tracar(); g.strokeStyle = contorno; g.lineWidth = largura + 2.4; g.stroke();
-  tracar(); g.strokeStyle = cor; g.lineWidth = largura; g.stroke();
-}
-// Cabelo fofo feito de círculos: primeiro o contorno (círculos maiores), depois o recheio.
-function cmNuvem(g, circulos, cor, contorno){
-  g.fillStyle = contorno;
-  circulos.forEach(([x, y, r])=>{ g.beginPath(); g.arc(x, y, r + 1.25, 0, Math.PI * 2); g.fill(); });
-  g.fillStyle = cor;
-  circulos.forEach(([x, y, r])=>{ g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
-}
-function cmCachinhos(g, pontos, cor){   // risquinhos claros que dão textura aos cachos
-  g.strokeStyle = cor; g.lineWidth = 0.9; g.lineCap = 'round';
-  pontos.forEach(([x, y])=>{ g.beginPath(); g.arc(x, y, 1.8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
-}
-
-function cmDesenharPersonagem(g, j, ap){
-  ap = ap || cmAparencia();
-  const cx = j.x + j.w / 2, base = j.y + j.h;
-  const andando = j.noChao && Math.abs(j.vx) > 0;
-  const bal = andando ? Math.sin(j.passo) : 0;          // -1..1
-  const noAr = !j.noChao;
-  const pele = ap.pele, peleC = cmTom(ap.pele, -0.5);   // C = contorno
-  const cab = ap.cabelo, cabC = cmTom(ap.cabelo, -0.55), cabB = cmTom(ap.cabelo, 0.3);
-  const roupa = ap.corRoupa, roupaC = cmTom(roupa, -0.5), roupaS = cmTom(roupa, -0.2), roupaB = cmTom(roupa, 0.25);
-  const ouro = '#E8B23A', ouroC = '#9A6A12';
-  const camiseta = ap.roupa === 'camiseta';
-  const jeans = '#24345A', jeansC = '#141C33';
-  const H = {x: 2, y: -44, r: 11.5};                    // cabeça
-  const vento = noAr ? -3 : (andando ? -1.5 - Math.abs(bal) : 0);
-
-  g.save();
-  g.translate(cx, base);
-  // sombrinha no chão
-  if(j.noChao){
-    g.fillStyle = 'rgba(110,74,15,0.18)';
-    g.beginPath(); g.ellipse(0, 0.6, 11, 2.2, 0, 0, Math.PI * 2); g.fill();
+const CM_ALTURA_PERSONAGEM = 60;   // altura na tela (px do jogo) do personagem parado
+function cmDesenharPersonagem(g, j){
+  if(!cmFolha) return;
+  const [linha, coluna] = quadroDoPersonagem(j);
+  const mao = desenharQuadroPersonagem(g, cmFolha, linha, coluna, j.x + j.w / 2, j.y + j.h + 1, CM_ALTURA_PERSONAGEM);
+  const tipo = cmAparencia().naMao;
+  if(tipo && tipo !== 'nada'){
+    g.save();
+    g.translate(mao.x, mao.y);
+    if(linha === 1 || linha === 3) g.scale(-1, 1);   // olhando para a esquerda
+    cmDesenharObjetoNaMao(g, tipo, {x: 0, y: 0});
+    g.restore();
   }
-  g.scale(j.olhando, 1);
-
-  // ---------- pernas e sapatos ----------
-  const p1 = noAr ? {x:-5, y:-5} : {x:-3.5 + bal * 3, y:-3};
-  const p2 = noAr ? {x: 5.5, y:-6} : {x: 3.5 - bal * 3, y:-3};
-  [p1, p2].forEach((p, i)=>{
-    const quadril = {x: i ? 3.2 : -3.2, y: -20};
-    if(camiseta){
-      cmMembro(g, [quadril.x, quadril.y, p.x, p.y], 5.2, jeans, jeansC);
-      g.fillStyle = '#3A5590'; g.fillRect(p.x - 3, p.y - 2.6, 6, 1.6);     // barra dobrada
-    } else {
-      cmMembro(g, [quadril.x, quadril.y, p.x, p.y], 3.8, pele, peleC);
-    }
-    // sapato: tênis com a calça, sapatinho boneca com o vestido
-    cmForma(g, ()=> g.ellipse(p.x + 1.2, p.y + 0.6, 4.4, 2.6, 0, 0, Math.PI * 2), camiseta ? '#1E2A4A' : '#2A2230', '#120E16', 1.1);
-    g.fillStyle = '#fff';
-    if(camiseta){ g.fillRect(p.x - 3, p.y + 1.6, 8.6, 1.3); g.fillRect(p.x + 0.3, p.y - 1.4, 2.4, 0.9); }
-    else { g.beginPath(); g.ellipse(p.x + 2.6, p.y - 0.4, 1.3, 0.6, -0.3, 0, Math.PI * 2); g.fill(); }
-  });
-
-  g.translate(0, -3);   // corpo e cabeça um pouco acima: pernas mais compridas
-
-  // ---------- cabelo de trás ----------
-  if(ap.estilo === 'liso'){
-    cmForma(g, ()=>{
-      g.moveTo(-8.5, -50);
-      g.quadraticCurveTo(-14 + vento, -36, -12 + vento * 1.6, -21);
-      g.quadraticCurveTo(-7 + vento, -17, -1, -21);
-      g.quadraticCurveTo(-3, -32, -1, -40);
-      g.closePath();
-    }, cab, cabC);
-  } else if(ap.estilo === 'rabo'){
-    cmForma(g, ()=>{
-      g.moveTo(-6, -53);
-      g.quadraticCurveTo(-19 + vento, -52, -16 + vento * 1.5, -33);
-      g.quadraticCurveTo(-13 + vento, -27, -10 + vento, -31);
-      g.quadraticCurveTo(-12 + vento, -42, -5, -47);
-      g.closePath();
-    }, cab, cabC);
-    g.strokeStyle = cabB; g.lineWidth = 0.9;
-    g.beginPath(); g.moveTo(-11, -50); g.quadraticCurveTo(-15 + vento, -44, -14 + vento, -36); g.stroke();
-  } else if(ap.estilo === 'black'){
-    const c = [[H.x - 2, H.y - 3, 15]];
-    for(let k=0;k<13;k++){
-      const a = Math.PI * 0.55 + (k / 12) * Math.PI * 1.55;   // do lado da nuca até o alto da testa
-      c.push([H.x - 2 + Math.cos(a) * 15, H.y - 3 + Math.sin(a) * 14.5, 5.6]);
-    }
-    cmNuvem(g, c, cab, cabC);
-    cmCachinhos(g, [[-14,-50],[-13,-40],[-6,-61],[3,-62],[-15,-58],[-10,-33]], cabB);
-  } else if(ap.estilo === 'cacheado'){
-    cmNuvem(g, [[-6,-40,4.6],[-8,-47,5],[-6,-54,5]], cab, cabC);
-  }
-
-  // ---------- braço de trás ----------
-  const maoTras = noAr ? {x:-10, y:-33} : {x:-7.5 - bal * 2.5, y:-19.5};
-  cmMembro(g, [-4.5, -29, -7, -24, maoTras.x, maoTras.y], 3.6, cmTom(pele, -0.08), peleC);
-
-  // ---------- roupa ----------
-  if(camiseta){
-    cmForma(g, ()=>{ g.moveTo(-7, -19); g.lineTo(7.5, -19); g.lineTo(7.2, -15.5); g.lineTo(-7, -15.5); g.closePath(); }, jeans, jeansC);
-    cmForma(g, ()=>{
-      g.moveTo(-6.5, -32); g.quadraticCurveTo(0, -34, 6.8, -32);
-      g.lineTo(7.8, -18.5); g.lineTo(-7.5, -18.5); g.closePath();
-    }, roupa, roupaC);
-    g.strokeStyle = roupaS; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(-2, -32.4); g.quadraticCurveTo(0.5, -30.6, 3, -32.6); g.stroke();   // gola
-    g.fillStyle = '#fff'; g.font = 'bold 8px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('♫', 1.5, -25);
-  } else {
-    // saia rodada com pregas
-    cmForma(g, ()=>{
-      g.moveTo(-6, -22); g.lineTo(6.5, -22);
-      g.quadraticCurveTo(11, -15, 12.5, -9.5);
-      g.quadraticCurveTo(9.5, -8, 6.5, -9); g.quadraticCurveTo(3, -7.5, 0, -8.8);
-      g.quadraticCurveTo(-3.5, -7.5, -6.5, -9); g.quadraticCurveTo(-9.5, -8, -12, -9.5);
-      g.quadraticCurveTo(-10.5, -15, -6, -22); g.closePath();
-    }, roupa, roupaC);
-    g.strokeStyle = roupaS; g.lineWidth = 0.9;
-    [[-2.5,-21,-6,-9.4],[2.5,-21,4,-9.2],[0,-21,-1,-9]].forEach(([a,b,c,d])=>{ g.beginPath(); g.moveTo(a,b); g.lineTo(c,d); g.stroke(); });
-    // corpete
-    cmForma(g, ()=>{ g.moveTo(-6, -32); g.quadraticCurveTo(0, -34, 6.5, -32); g.lineTo(6.6, -21.5); g.lineTo(-6, -21.5); g.closePath(); }, roupa, roupaC);
-    // faixa na cintura
-    cmForma(g, ()=> g.rect(-6.3, -23.4, 13.2, 2.4), roupaS, roupaC, 1);
-    g.strokeStyle = roupaB; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(-3.5, -30.5); g.quadraticCurveTo(-4.3, -27.5, -3.3, -24.5); g.stroke();
-    // golinha branca (com joias, um colar de bolinhas douradas no lugar)
-    if(!ap.joias){
-      cmForma(g, ()=>{ g.moveTo(-3.5, -32.6); g.quadraticCurveTo(-2.2, -29.4, 0.6, -31.6); g.quadraticCurveTo(3, -29.4, 4.6, -32.6); g.closePath(); }, '#FFFDF7', '#B9AE98', 0.8);
-    }
-  }
-  // pescoço
-  g.fillStyle = cmTom(pele, -0.1); g.fillRect(-1.8, -35, 4, 3.5);
-  if(ap.joias && !camiseta){
-    g.fillStyle = ouro;
-    for(let k=0;k<7;k++){ const a = Math.PI * (0.15 + k * 0.7 / 6); g.beginPath(); g.arc(0.6 + Math.cos(a) * 4.6, -34.6 + Math.sin(a) * 3.2, 0.75, 0, Math.PI * 2); g.fill(); }
-  }
-  // manga bufante (vestido) ou manga curta (camiseta) do braço de trás
-  if(!camiseta) cmForma(g, ()=> g.ellipse(-5.2, -29.8, 2.9, 2.4, -0.3, 0, Math.PI * 2), roupa, roupaC, 1.1);
-  else cmForma(g, ()=>{ g.moveTo(-7.6, -32); g.lineTo(-4, -32.3); g.lineTo(-4.4, -27); g.lineTo(-8.6, -27.6); g.closePath(); }, roupa, roupaC, 1.1);
-
-  // ---------- braço da frente (acenando) ----------
-  const mao = noAr ? {x: 13, y: -43} : {x: 17 + bal * 0.6, y: -32.5 + bal * 0.8};
-  cmMembro(g, [5.5, -29.5, 11, -30, mao.x - 1.2, mao.y + 0.4], 3.6, pele, peleC);
-  cmForma(g, ()=> g.ellipse(mao.x + 0.4, mao.y - 1, 2.3, 3, 0.35, 0, Math.PI * 2), pele, peleC, 1.1);   // mão aberta
-  if(!camiseta){
-    cmForma(g, ()=> g.ellipse(6.2, -29.8, 3, 2.5, 0.3, 0, Math.PI * 2), roupa, roupaC, 1.1);
-    g.strokeStyle = roupaB; g.lineWidth = 0.8; g.beginPath(); g.arc(6, -30.2, 1.5, Math.PI * 1.1, Math.PI * 1.7); g.stroke();
-  }
-  else cmForma(g, ()=>{ g.moveTo(4, -32.4); g.lineTo(8, -31.8); g.lineTo(9.4, -27.2); g.lineTo(5, -26.6); g.closePath(); }, roupa, roupaC, 1.1);
-
-  // ---------- cabeça ----------
-  cmForma(g, ()=> g.arc(H.x, H.y, H.r, 0, Math.PI * 2), pele, peleC, 1.4);
-
-  // ---------- cabelo da frente ----------
-  const capa = (fimNuca)=> ()=>{           // "capacete" de cabelo com franja de lado
-    g.moveTo(-9.8, fimNuca);
-    g.quadraticCurveTo(-13.5, -58.5, 2, -57.2);
-    g.quadraticCurveTo(14.6, -56.5, 13.4, -45.5);
-    g.quadraticCurveTo(10.5, -51.5, 4.5, -51.6);
-    g.quadraticCurveTo(0.5, -51, -1.5, -47.5);
-    g.quadraticCurveTo(-3.8, -44, -4.6, fimNuca + 1.5);
-    g.closePath();
-  };
-  if(ap.estilo === 'liso'){
-    cmForma(g, capa(-36), cab, cabC);
-    g.strokeStyle = cabB; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(-6, -53); g.quadraticCurveTo(-1, -56.5, 6, -55.6); g.stroke();
-    g.beginPath(); g.moveTo(-8, -48); g.quadraticCurveTo(-8.6, -42, -7.6, -38); g.stroke();
-  } else if(ap.estilo === 'rabo'){
-    cmForma(g, capa(-41), cab, cabC);
-    g.strokeStyle = cabB; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(-6, -53); g.quadraticCurveTo(-1, -56.5, 6, -55.6); g.stroke();
-    // laço
-    const laco = '#F26B9A', lacoC = '#A3305A';
-    cmForma(g, ()=>{ g.moveTo(-7, -54); g.lineTo(-12.5, -59); g.lineTo(-11.5, -51.5); g.closePath(); }, laco, lacoC, 1);
-    cmForma(g, ()=>{ g.moveTo(-7, -54); g.lineTo(-3.5, -60.5); g.lineTo(-1.8, -54); g.closePath(); }, laco, lacoC, 1);
-    cmForma(g, ()=> g.arc(-6.4, -54.6, 1.8, 0, Math.PI * 2), laco, lacoC, 1);
-  } else if(ap.estilo === 'curto'){
-    cmNuvem(g, [[-7,-46,4.2],[-6,-52,4.4],[-1,-55.5,4.6],[5,-56,4.4],[10,-52.5,3.6],[12,-48.3,2.6],[-7.5,-41,3.2]], cab, cabC);
-    cmCachinhos(g, [[-3,-55],[4,-56],[-7,-48]], cabB);
-  } else if(ap.estilo === 'cacheado'){
-    cmNuvem(g, [[-7,-46,4.6],[-6.5,-52.5,5],[-1,-56.5,5.2],[5.5,-57,5],[10.8,-53,4.2],[13,-48,3],[-8,-40.5,3.6]], cab, cabC);
-    cmCachinhos(g, [[-4,-56],[3,-58],[9,-54],[-8,-48]], cabB);
-  } else if(ap.estilo === 'black'){
-    cmNuvem(g, [[-7,-46,5.2],[-6.5,-53,5.6],[-0.5,-57.5,5.8],[6,-58,5.4],[11.3,-54,4.4],[13.5,-49,3]], cab, cabC);
-    cmCachinhos(g, [[-4,-57],[3,-59],[9.5,-55],[-8.5,-49]], cabB);
-  }
-
-  // ---------- orelha e brinco ----------
-  cmForma(g, ()=> g.ellipse(-3.2, -42.5, 2.6, 3.3, 0, 0, Math.PI * 2), pele, peleC, 1.2);
-  g.strokeStyle = peleC; g.lineWidth = 0.8;
-  g.beginPath(); g.arc(-3, -42.4, 1.3, -0.5 * Math.PI, 0.5 * Math.PI); g.stroke();
-  if(ap.joias) cmForma(g, ()=> g.arc(-3.4, -37.8, 1.6, 0, Math.PI * 2), ouro, ouroC, 0.8);
-
-  // ---------- rosto ----------
-  // sobrancelha
-  g.strokeStyle = cabC; g.lineWidth = 0.9; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(5.3, -49.3); g.quadraticCurveTo(7.3, -50.6, 9.4, -49.6); g.stroke();
-  // olho grande e brilhante
-  cmForma(g, ()=> g.ellipse(7.4, -44.6, 2.5, 3.3, 0, 0, Math.PI * 2), cmTom(ap.olho, -0.35), '#1A1210', 0.8);
-  g.fillStyle = '#120C0A'; g.beginPath(); g.ellipse(7.7, -44.2, 1.4, 2, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#fff';
-  g.beginPath(); g.arc(6.7, -45.9, 1, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(8.4, -43.1, 0.5, 0, Math.PI * 2); g.fill();
-  if(ap.maquiagem){   // cílios
-    g.strokeStyle = '#120C0A'; g.lineWidth = 0.9;
-    g.beginPath(); g.moveTo(9.4, -46.8); g.lineTo(10.9, -47.9); g.moveTo(9.8, -45.6); g.lineTo(11.3, -46.1); g.stroke();
-  }
-  // bochecha rosada
-  g.fillStyle = 'rgba(240,120,120,0.42)';
-  g.beginPath(); g.ellipse(6.2, -39.6, 2.4, 1.4, 0, 0, Math.PI * 2); g.fill();
-  // sorriso
-  g.strokeStyle = ap.maquiagem ? '#B83B5E' : peleC; g.lineWidth = ap.maquiagem ? 1.2 : 0.9;
-  g.beginPath(); g.arc(10.4, -40.6, 1.9, 0.15 * Math.PI, 0.75 * Math.PI); g.stroke();
-
-  cmDesenharObjetoNaMao(g, ap.naMao, {x: mao.x + 1, y: mao.y - 1});
-  g.restore();
 }
 
 // Objeto que o personagem segura: batuta, raio ou clave de sol.
@@ -715,66 +499,90 @@ function cmDesenharObjetoNaMao(g, tipo, mao){
 function cmDesenharRetrato(){
   const c = document.getElementById('cmRetrato');
   if(!c) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  c.width = 120 * dpr; c.height = 150 * dpr;
-  const g = c.getContext('2d');
-  g.setTransform(dpr * 1.75, 0, 0, dpr * 1.75, 0, 0);   // espaço para o cabelo grande e o que estiver na mão
-  g.clearRect(0, 0, 120, 150);
-  cmDesenharPersonagem(g, {x:20, y:31, w:26, h:52, vx:0, noChao:true, olhando:1, passo:0});
+  cmPrepararFolha().then(f=>{
+    if(!f) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = 120 * dpr; c.height = 150 * dpr;
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, 120, 150);
+    const mao = desenharQuadroPersonagem(g, f, 0, 0, 56, 146, 128);
+    const tipo = cmAparencia().naMao;
+    if(tipo && tipo !== 'nada'){ g.save(); g.translate(mao.x, mao.y); g.scale(1.7, 1.7); cmDesenharObjetoNaMao(g, tipo, {x: 0, y: 0}); g.restore(); }
+  });
 }
 
 // ----- criador de personagem -----
+function cmLinhaOpcoes(caixa, titulo){
+  const linha = document.createElement('div');
+  linha.className = 'cm-linha';
+  const rot = document.createElement('span');
+  rot.className = 'cm-rotulo'; rot.textContent = titulo;
+  const opcoes = document.createElement('div');
+  opcoes.className = 'cm-opcoes';
+  linha.appendChild(rot); linha.appendChild(opcoes); caixa.appendChild(linha);
+  return opcoes;
+}
+function cmEscolher(campo, valor){
+  cmEscolha.meu[campo] = valor;
+  cmSalvarEscolha();
+  cmMontarCriador();
+  cmDesenharRetrato();
+}
 function cmMontarCriador(){
   const caixa = document.getElementById('cmCriador');
   caixa.innerHTML = '';
-  const linhas = [
-    ['pele', 'Pele'], ['estilo', 'Cabelo'], ['cabelo', 'Cor do cabelo'],
-    ['roupa', 'Roupa'], ['corRoupa', 'Cor da roupa'], ['olho', 'Olhos'], ['naMao', 'Na mão'],
-  ];
+  const meu = cmEscolha.meu;
+
+  // modelos: cada um traz um tipo de cabelo e de roupa
+  const modelos = cmLinhaOpcoes(caixa, 'Cabelo e roupa');
+  modelos.classList.add('cm-modelos');
+  Object.entries(SPRITES).forEach(([id, m])=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cm-modelo' + (meu.modelo === id ? ' escolhido' : '');
+    const mini = document.createElement('canvas'); mini.width = 96; mini.height = 112;
+    const txt = document.createElement('span'); txt.textContent = m.cabelo + ' · ' + m.roupa;
+    b.appendChild(mini); b.appendChild(txt);
+    b.addEventListener('click', ()=> cmEscolher('modelo', id));
+    modelos.appendChild(b);
+    // miniatura já com as cores escolhidas
+    folhaPintada(Object.assign({}, meu, {modelo: id})).then(f=>{
+      const g = mini.getContext('2d'); g.clearRect(0, 0, 96, 112);
+      desenharQuadroPersonagem(g, f, 0, 0, 48, 108, 96);
+    });
+  });
+
+  const linhas = [['pele', 'Pele'], ['cabelo', 'Cor do cabelo'], ['roupa', 'Cor da roupa']];
+  if(SPRITES[meu.modelo] && SPRITES[meu.modelo].calca) linhas.push(['calca', 'Cor da calça']);
   linhas.forEach(([campo, titulo])=>{
-    const linha = document.createElement('div');
-    linha.className = 'cm-linha';
-    const rot = document.createElement('span');
-    rot.className = 'cm-rotulo'; rot.textContent = titulo;
-    linha.appendChild(rot);
-    const opcoes = document.createElement('div');
-    opcoes.className = 'cm-opcoes';
-    CM_OPCOES[campo].forEach(op=>{
-      const valor = Array.isArray(op) ? op[0] : op;
+    const opcoes = cmLinhaOpcoes(caixa, titulo);
+    const original = document.createElement('button');
+    original.type = 'button';
+    original.className = 'cm-chip' + (!meu[campo] ? ' escolhido' : '');
+    original.textContent = 'Original';
+    original.addEventListener('click', ()=> cmEscolher(campo, null));
+    opcoes.appendChild(original);
+    CM_CORES[campo].forEach(([cor, nome])=>{
       const b = document.createElement('button');
       b.type = 'button';
-      if(Array.isArray(op)){ b.className = 'cm-chip'; b.textContent = op[1]; }
-      else { b.className = 'cm-cor'; b.style.background = op; b.setAttribute('aria-label', titulo + ' ' + op); }
-      if(cmEscolha.meu[campo] === valor) b.classList.add('escolhido');
-      b.addEventListener('click', ()=>{
-        cmEscolha.meu[campo] = valor;
-        cmSalvarEscolha();
-        opcoes.querySelectorAll('button').forEach(x=> x.classList.remove('escolhido'));
-        b.classList.add('escolhido');
-        cmDesenharRetrato();
-      });
+      b.className = 'cm-cor' + (meu[campo] === cor ? ' escolhido' : '');
+      b.style.background = cor;
+      b.title = nome; b.setAttribute('aria-label', titulo + ': ' + nome);
+      b.addEventListener('click', ()=> cmEscolher(campo, cor));
       opcoes.appendChild(b);
     });
-    linha.appendChild(opcoes);
-    caixa.appendChild(linha);
   });
-  // extras
-  const extras = document.createElement('div');
-  extras.className = 'cm-linha';
-  extras.innerHTML = '<span class="cm-rotulo">Extras</span><div class="cm-opcoes"></div>';
-  [['joias','💛 Joias'], ['maquiagem','💄 Maquiagem']].forEach(([campo, rotulo])=>{
+
+  const mao = cmLinhaOpcoes(caixa, 'Na mão');
+  CM_NA_MAO.forEach(([valor, rotulo])=>{
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'cm-chip' + (cmEscolha.meu[campo] ? ' escolhido' : '');
+    b.type = 'button';
+    b.className = 'cm-chip' + (meu.naMao === valor ? ' escolhido' : '');
     b.textContent = rotulo;
-    b.addEventListener('click', ()=>{
-      cmEscolha.meu[campo] = !cmEscolha.meu[campo];
-      cmSalvarEscolha();
-      b.classList.toggle('escolhido', cmEscolha.meu[campo]);
-      cmDesenharRetrato();
-    });
-    extras.lastChild.appendChild(b);
+    b.addEventListener('click', ()=> cmEscolher('naMao', valor));
+    mao.appendChild(b);
   });
-  caixa.appendChild(extras);
 }
 
 function cmAtualizarAbertura(){
