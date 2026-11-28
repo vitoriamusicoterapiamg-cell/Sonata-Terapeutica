@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sprites da Tia Vitória</title>
+<title>Sprites da Turminha</title>
 <style>
   body{margin:0;background:#F8EBDD;color:#3B2A22;font-family:system-ui, sans-serif;}
   .pagina{max-width:760px;margin:0 auto;padding:20px 16px 40px;}
@@ -16,19 +16,22 @@
      background-position: -(c × 184)px -(l × 226)px.
      A classe .tamanho reduz o desenho pela metade (para o jogo) mantendo o recorte certo. */
   .sprite{
-    width:184px;height:226px;
-    background:url("tia-vitoria-sprites.png") no-repeat;
+    width:var(--w);height:var(--h);
+    background:var(--img) no-repeat;
     background-position:0 0;
     image-rendering:auto;
   }
   .fila{display:flex;gap:6px;flex-wrap:wrap;}
-  .fila .sprite{transform:scale(0.5);transform-origin:top left;margin:0 -92px -113px 0;}
+  .fila .sprite{transform:scale(0.5);transform-origin:top left;margin:0 calc(var(--w) / -2) calc(var(--h) / -2) 0;}
 
   /* animação só com CSS: steps(8) passa pelos 8 quadros da linha 0 (andar →) */
   .anda-css{
     animation:andar-css 0.8s steps(8) infinite;
   }
-  @keyframes andar-css{ from{background-position:0 0;} to{background-position:-1472px 0;} }
+  @keyframes andar-css{ from{background-position:0 0;} to{background-position:calc(var(--w) * -8) 0;} }
+  .escolha{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;}
+  .escolha button{padding:9px 16px;border-radius:999px;border:2px solid rgba(59,42,34,0.2);background:#FFF9F2;font-weight:700;font-size:15px;cursor:pointer;}
+  .escolha button.ativo{background:#3B2A22;color:#fff;border-color:#3B2A22;}
 
   /* ---------- 2) Recorte com JavaScript + canvas: drawImage ---------- */
   canvas{display:block;width:100%;max-width:720px;background:linear-gradient(#FCE9C8, #F8EBDD 70%);border-radius:14px;border:1.5px solid rgba(59,42,34,0.15);touch-action:none;}
@@ -39,10 +42,9 @@
 </head>
 <body>
 <div class="pagina">
-  <h1>Sprites da Tia Vitória</h1>
-  <p>Demonstração do arquivo <code>tia-vitoria-sprites.png</code>: 8 colunas × 4 linhas, cada célula com 184 × 226 px,
-     fundo transparente. Linha 0 = andar →, 1 = andar ←, 2 = pular →, 3 = pular ←.
-     Os pés ficam sempre na altura 218 da célula.</p>
+  <h1>Sprites da Turminha</h1>
+  <div class="escolha" id="escolha"></div>
+  <p id="descricao"></p>
 
   <h2>1. Com CSS (background-position)</h2>
   <div class="fila" id="fila"></div>
@@ -58,26 +60,53 @@
 </div>
 
 <script>
-// ---------- mapa da folha (o mesmo do arquivo tia-vitoria-sprites.json) ----------
-const FOLHA = {
-  largura: 184, altura: 226, pesY: 218,
+// ---------- mapa de cada folha (os mesmos números dos arquivos <nome>-sprites.json) ----------
+const PERSONAGENS = {
+  'Tia Vitória': {imagem: 'tia-vitoria/tia-vitoria-sprites.png', largura: 184, altura: 226, pesY: 218},
+  'Theo':        {imagem: 'theo/theo-sprites.png',               largura: 152, altura: 224, pesY: 215},
+};
+const FOLHA = Object.assign({}, PERSONAGENS['Tia Vitória'], {
   linhas: {andarDireita: 0, andarEsquerda: 1, puloDireita: 2, puloEsquerda: 3},
   pulo: {parada: 0, preparacao: 1, impulso: 2, subida: 3, auge: 4, descida: 5, aterrissagem: 6, paradaPosPulo: 7},
-};
+});
 
 // CSS: monta uma fila com todos os 32 quadros, só mudando background-position
 const fila = document.getElementById('fila');
-for(let l = 0; l < 4; l++) for(let c = 0; c < 8; c++){
-  const d = document.createElement('div');
-  d.className = 'sprite';
-  d.style.backgroundPosition = `${-c * FOLHA.largura}px ${-l * FOLHA.altura}px`;
-  d.title = `linha ${l}, coluna ${c}`;
-  fila.appendChild(d);
+function montarFila(){
+  fila.innerHTML = '';
+  for(let l = 0; l < 4; l++) for(let c = 0; c < 8; c++){
+    const d = document.createElement('div');
+    d.className = 'sprite';
+    d.style.backgroundPosition = `${-c * FOLHA.largura}px ${-l * FOLHA.altura}px`;
+    d.title = `linha ${l}, coluna ${c}`;
+    fila.appendChild(d);
+  }
 }
 
 // ---------- canvas: desenha um quadro com drawImage(imagem, recorte..., destino...) ----------
 const img = new Image();
-img.src = 'tia-vitoria-sprites.png';
+
+// troca de personagem: só muda a imagem e o tamanho da célula
+function escolher(nome){
+  Object.assign(FOLHA, PERSONAGENS[nome]);
+  img.src = FOLHA.imagem;
+  const raiz = document.documentElement.style;
+  raiz.setProperty('--w', FOLHA.largura + 'px');
+  raiz.setProperty('--h', FOLHA.altura + 'px');
+  raiz.setProperty('--img', `url("${FOLHA.imagem}")`);
+  document.getElementById('descricao').innerHTML =
+    `Arquivo <code>${FOLHA.imagem}</code>: 8 colunas × 4 linhas, células de ${FOLHA.largura} × ${FOLHA.altura} px, ` +
+    `fundo transparente. Linha 0 = andar →, 1 = andar ←, 2 = pular →, 3 = pular ←. Os pés ficam na altura ${FOLHA.pesY} da célula.`;
+  document.querySelectorAll('#escolha button').forEach(b=> b.classList.toggle('ativo', b.textContent === nome));
+  montarFila();
+}
+Object.keys(PERSONAGENS).forEach(nome=>{
+  const b = document.createElement('button');
+  b.textContent = nome;
+  b.addEventListener('click', ()=> escolher(nome));
+  document.getElementById('escolha').appendChild(b);
+});
+escolher('Tia Vitória');
 const tela = document.getElementById('tela'), g = tela.getContext('2d');
 const ESCALA = 0.55;      // tamanho na tela (no jogo, ajuste à altura da personagem)
 const CHAO = 270;

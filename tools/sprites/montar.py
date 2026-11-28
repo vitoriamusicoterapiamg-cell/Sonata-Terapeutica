@@ -1,14 +1,17 @@
 # Monta o sprite sheet final (fundo transparente, sem textos) a partir dos 16 quadros extraídos.
-# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída> [nome] [cor-da-roupa]
+# Uso: python3 tools/sprites/montar.py <pasta-de-trabalho> <pasta-de-saída> [nome] [cor-da-roupa] [altura]
 #   nome:          prefixo dos arquivos (padrão: tia-vitoria → tia-vitoria-sprites.png)
 #   cor-da-roupa:  cor da roupa do tronco em hexadecimal, usada para alinhar os quadros
 #                  (padrão: verde do vestido da Tia Vitória). Ex.: 2F6FD0 (camiseta azul)
+#   altura:        altura, em pixels, do personagem parado na folha final. Use a mesma para
+#                  todos os personagens (a Tia Vitória tem 203) para ficarem do mesmo tamanho.
 import json, os, sys, numpy as np, cv2
 from PIL import Image, ImageOps
 
 SAIDA = os.path.abspath(sys.argv[2]); os.makedirs(SAIDA, exist_ok=True)
 NOME = sys.argv[3] if len(sys.argv) > 3 else 'tia-vitoria'
-COR_ROUPA = sys.argv[4].lstrip('#') if len(sys.argv) > 4 else None
+COR_ROUPA = sys.argv[4].lstrip('#') if len(sys.argv) > 4 and sys.argv[4] != '-' else None
+ALTURA = float(sys.argv[5]) if len(sys.argv) > 5 else None
 os.chdir(sys.argv[1])
 info = json.load(open('quadros.json'))
 quadros = [Image.open(f'q{k:02d}.png') for k in range(16)]
@@ -52,6 +55,15 @@ for k in range(8):
     q = quadros[k]
     quadros[k] = q.resize((round(q.width * ESCALA_ANDAR), round(q.height * ESCALA_ANDAR)), Image.LANCZOS)
     ancoras[k] = (ancoras[k][0] * ESCALA_ANDAR, ancoras[k][1] * ESCALA_ANDAR)
+
+# Tamanho final igual para todos os personagens (pela altura da pose parada).
+if ALTURA:
+    f = ALTURA / ((altura(quadros[8]) + altura(quadros[15])) / 2)
+    print('escala para a altura', ALTURA, ':', round(f, 3))
+    for k in range(16):
+        q = quadros[k]
+        quadros[k] = q.resize((round(q.width * f), round(q.height * f)), Image.LANCZOS)
+        ancoras[k] = (ancoras[k][0] * f, ancoras[k][1] * f)
 # tamanho da célula: cabe todos os quadros, com a âncora sempre no mesmo lugar
 esq = max(ax - opaco(q)[0] for q, (ax, ay) in zip(quadros, ancoras))
 dir_ = max(opaco(q)[2] - ax for q, (ax, ay) in zip(quadros, ancoras))

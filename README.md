@@ -79,7 +79,7 @@ células de 184 × 226 px, com os pés sempre na altura 218 da célula.
 
 O quadro da coluna `c` e linha `l` começa em `x = c × 184`, `y = l × 226`. No CSS:
 `background-position: -(c×184)px -(l×226)px`; no canvas:
-`drawImage(img, c*184, l*226, 184, 226, x, y, largura, altura)`. Veja `assets/sprites/tia-vitoria/demo.html`.
+`drawImage(img, c*184, l*226, 184, 226, x, y, largura, altura)`. Veja `assets/sprites/demo.html` (todos os personagens).
 
 A folha foi extraída de `folha-original.png` com `tools/sprites/extrair.py` e `tools/sprites/montar.py`
 (remove o fundo, os rótulos e as sombras, alinha os pés e iguala o tamanho da caminhada e do pulo).

@@ -1,0 +1,44 @@
+{
+  "imagem": "theo-sprites.png",
+  "celula": {
+    "largura": 152,
+    "altura": 224
+  },
+  "pes_y": 215,
+  "animacoes": {
+    "andar_direita": {
+      "linha": 0,
+      "quadros": 8
+    },
+    "andar_esquerda": {
+      "linha": 1,
+      "quadros": 8
+    },
+    "pulo_direita": {
+      "linha": 2,
+      "quadros": [
+        "parada",
+        "preparacao",
+        "impulso",
+        "subida",
+        "auge",
+        "descida",
+        "aterrissagem",
+        "parada_pos_pulo"
+      ]
+    },
+    "pulo_esquerda": {
+      "linha": 3,
+      "quadros": [
+        "parada",
+        "preparacao",
+        "impulso",
+        "subida",
+        "auge",
+        "descida",
+        "aterrissagem",
+        "parada_pos_pulo"
+      ]
+    }
+  }
+}

@@ -21,7 +21,7 @@ Troque `[PERSONAGEM]` pela descrição da tabela abaixo:
 
 | Arquivo | Personagem | Cor da roupa (para alinhar) |
 |---|---|---|
-| `theo` | menino de cabelo castanho cacheado, camiseta azul com uma nota musical branca, calça jeans escura e tênis | `2F6FD0` |
+| `theo` ✅ pronto | menino de cabelo castanho cacheado, camiseta azul com uma nota musical branca, calça jeans escura e tênis | `2F6FD0` |
 | `bela` | menina loira de rabo de cavalo com laço rosa, vestido rosa com golinha branca e sapatinho preto | `EC6FA0` |
 | `davi` | menino negro de cabelo curto, camiseta amarela com uma nota musical branca, calça jeans escura e tênis | `F4B81F` |
 | `jade` | menina negra de cabelo roxo cacheado bem volumoso, vestido roxo, brincos e colar dourados | `9152BE` |
@@ -30,10 +30,11 @@ Troque `[PERSONAGEM]` pela descrição da tabela abaixo:
 
 ```
 python3 tools/sprites/extrair.py folha-do-theo.png /tmp/theo
-python3 tools/sprites/montar.py /tmp/theo assets/sprites/theo theo 2F6FD0
+python3 tools/sprites/montar.py /tmp/theo assets/sprites/theo theo 2F6FD0 203
 ```
 
-O resultado é `assets/sprites/theo/theo-sprites.png`, no mesmo formato da Tia Vitória
+O último número (203) é a altura do personagem parado: use 203 em todos, para ficarem do mesmo
+tamanho da Tia Vitória. O resultado é `assets/sprites/theo/theo-sprites.png`, no mesmo formato da Tia Vitória
 (8 colunas × 4 linhas; linha 0 andar →, 1 andar ←, 2 pular →, 3 pular ←).
 
 O script aceita folha com fundo branco ou transparente, com ou sem rótulos e números, desde que
