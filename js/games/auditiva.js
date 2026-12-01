@@ -221,7 +221,7 @@ function runSilTrial(){
         silRound++;
         runSilTrial();
       }, 700);
-    }, 1200);
+    }, 1200 * ajFatorTempo());
   }, delay);
 }
 

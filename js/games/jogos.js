@@ -170,7 +170,7 @@ let mzPos = {r:0,c:0};
 
 function playMazeTone(good){
   if(good) tocarNotaOuSint('marimba', 'C6', {volume: 0.8});
-  else if(!tocarNota('violoncelo', 'C2', {volume: 0.9, duracao: 0.25})) tocarNotaOuSint('piano', 140, {duracao: 0.25});
+  else ajSomErro();
 }
 
 function startMaze(){

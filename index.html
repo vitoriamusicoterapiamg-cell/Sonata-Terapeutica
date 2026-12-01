@@ -11,6 +11,18 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="aj-flutuante">
+  <button id="ajFalarDeNovo" class="aj-redondo" aria-label="Ouvir a instrução de novo" hidden>🗣️</button>
+  <button id="ajMudo" class="aj-redondo" aria-label="Desligar o som">🔊</button>
+</div>
+<div class="aj-aviso" id="ajAviso" hidden role="dialog" aria-label="Próxima atividade">
+  <div class="aj-aviso-cartao">
+    <div class="aj-aviso-rotulo">Agora vamos jogar</div>
+    <div class="aj-aviso-icone" id="ajAvisoIcone">🎵</div>
+    <div class="aj-aviso-nome" id="ajAvisoNome"></div>
+    <button class="btn primary" id="ajAvisoVamos">Vamos!</button>
+  </div>
+</div>
 <div class="wrap">
 
   <header>
@@ -38,6 +50,11 @@
       <input type="text" id="playerName" maxlength="24" placeholder="Digite seu nome">
       <p class="nome-dica" id="nomeDica" hidden>No ranking geral aparece só o primeiro nome e a inicial do sobrenome (ex.: Ana S.). Se preferir, use um apelido.</p>
     </div>
+    <button class="leaderboard-card ajustes-card" data-nav="ajustes">
+      <span class="lbicon">⚙️</span>
+      <span class="lbname">Ajustes de som e calma</span>
+      <span class="lbarrow">abrir →</span>
+    </button>
     <button class="leaderboard-card" data-nav="leaderboard">
       <span class="lbicon">🏆</span>
       <span class="lbname">Quadro geral de pontos</span>
@@ -857,6 +874,40 @@
     </div>
   </section>
 
+  <!-- AJUSTES (acessibilidade sensorial) -->
+  <section id="screen-ajustes" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="lb-head">
+      <h2>⚙️ Ajustes</h2>
+      <p id="ajParaQuem"></p>
+    </div>
+
+    <div class="aj-bloco">
+      <div class="aj-titulo">🔊 Volume</div>
+      <div class="aj-volume">
+        <input type="range" id="ajVolume" min="0" max="100" step="5" aria-label="Volume do jogo">
+        <span id="ajVolumeNum">80%</span>
+      </div>
+      <p class="aj-dica">O botão 🔊 no canto da tela liga e desliga o som a qualquer momento.</p>
+    </div>
+
+    <label class="aj-opcao"><input type="checkbox" data-aj="calmo">
+      <span class="aj-texto"><b>🌙 Modo calmo</b><span>Sons mais baixos e suaves; o som de erro vira uma notinha delicada, sem sons graves ou repentinos.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="semPressa">
+      <span class="aj-texto"><b>🐢 Sem pressa</b><span>Corrida de ritmo, Pare na hora certa, Som ou silêncio, Bate no tempo e Tambores em fila dão o dobro de tempo e não aceleram.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="casteloTranquilo">
+      <span class="aj-texto"><b>🏰 Castelo tranquilo</b><span>No Castelo da Música não há Desafinados e não se perde coração: quem cai no buraco só volta e tenta de novo.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="falar">
+      <span class="aj-texto"><b>🗣️ Ler instruções em voz alta</b><span>Cada tela fala o nome do jogo e o que fazer. O botão 🗣️ no canto repete.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="avisar">
+      <span class="aj-texto"><b>🗓️ Avisar antes de mudar</b><span>Antes de começar um jogo ou uma fase, mostra o que vem a seguir e espera a criança tocar em "Vamos!".</span></span></label>
+
+    <div class="aj-botoes">
+      <button class="btn primary" id="ajTestarSom">▶ Testar o som</button>
+      <button class="btn ghost" id="ajRestaurar">Voltar ao padrão</button>
+    </div>
+  </section>
+
   <section id="screen-result" hidden>
     <div class="result">
       <div class="big" id="resultEmoji">🎉</div>
@@ -960,6 +1011,7 @@
 <script src="js/audio.js"></script>
 <script src="js/config-ranking.js"></script>
 <script src="js/core.js"></script>
+<script src="js/ajustes.js"></script>
 <script src="js/games/musicais.js"></script>
 <script src="js/games/memoria.js"></script>
 <script src="js/games/auditiva.js"></script>

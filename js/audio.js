@@ -29,7 +29,14 @@ function getCtx(){
 let saida = null;
 function saidaAtual(){
   const ctx = getCtx();
-  if(!saida){ saida = ctx.createGain(); saida.connect(ctx.destination); }
+  if(!saida){
+    saida = ctx.createGain();
+    saida.gain.value = typeof ajVolumeSaida === 'function' ? ajVolumeSaida() : 1;
+    // um compressor segura picos de volume (sons repentinos ficam menos assustadores)
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 6;
+    saida.connect(comp); comp.connect(ctx.destination);
+  }
   return saida;
 }
 function pararSonsAgendados(){

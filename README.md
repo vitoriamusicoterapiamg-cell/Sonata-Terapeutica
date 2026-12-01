@@ -121,3 +121,11 @@ tema de cores e um mapa de texto de 9 linhas, em que cada caractere é um bloco:
   bem alto, para alcançar os instrumentos no céu.
 
 Para criar outra fase, acrescente uma entrada em `CM_FASES` e um quadro em `quadrosNovos` (`js/core.js`).
+
+## Ajustes (acessibilidade sensorial)
+
+A tela **⚙️ Ajustes**, aberta pela tela inicial, guarda as opções de cada criança (pelo nome digitado)
+neste aparelho: volume, botão de mudo sempre visível no canto, modo calmo (sons mais suaves e
+compressor que segura picos de volume), sem pressa (o dobro de tempo nos jogos com tempo), Castelo
+tranquilo (sem Desafinados e sem perder coração), leitura das instruções em voz alta (voz do próprio
+navegador, em português) e aviso antes de mudar de atividade. Código em `js/ajustes.js`.

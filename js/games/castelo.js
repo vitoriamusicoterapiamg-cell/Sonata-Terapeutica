@@ -175,6 +175,7 @@ function cmNovaPartida(){
     });
   });
   s.totalNotas = s.notas.length;
+  if(ajustes.casteloTranquilo) s.inimigos = [];   // ajuste "Castelo tranquilo": sem Desafinados
   return s;
 }
 
@@ -309,9 +310,16 @@ function cmToca(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + 
 // Perde uma chance (esbarrou num Desafinado ou caiu num buraco). Sem chances: fim de jogo.
 function cmPerderChance(aviso){
   const j = cm.jogadora;
+  if(ajustes.casteloTranquilo){
+    // ajuste "Castelo tranquilo": não perde coração, só volta e tenta de novo
+    ajSomErro();
+    j.piscando = 1.2;
+    cmMostrarAviso(aviso + ' Tente de novo!');
+    return true;
+  }
   cm.vidas--;
   cmAtualizarPlacar();
-  if(!tocarNota('violoncelo', 'C2', {volume: 0.7, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
+  ajSomErro();
   j.piscando = 1.2;   // pisca um pouco, sem perder outra chance nesse tempo
   if(cm.vidas <= 0){ cmPerdeu(); return false; }
   cmMostrarAviso(aviso + (cm.vidas === 1 ? ' Só resta 1 coração!' : ' Restam ' + cm.vidas + ' corações.'));
@@ -490,7 +498,10 @@ function cmAtualizar(dt){
 // Os Desafinados esbarraram 3 vezes: fim de jogo (sem entrar no quadro de pontos).
 function cmPerdeu(){
   cm.fim = true;
-  try{ tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.7}); }catch(e){}
+  try{
+    if(ajustes.calmo) tocarFrase('marimba', [['G4', 0], ['E4', 0.3], ['C4', 0.6]], {volume: 0.4});
+    else tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.7});
+  }catch(e){}
   cmDesenhar();
   cmMostrarAviso('Acabaram os corações!');
   setTimeout(()=>{
@@ -1056,6 +1067,9 @@ function cmDesenharCastelo(g, x, chao, t){
 }
 
 document.getElementById('resultProxima').addEventListener('click', ()=>{
-  cmEscolherFase(Math.min(CM_FASES.length - 1, cm.fase + 1));
-  startCastelo();
+  const prox = Math.min(CM_FASES.length - 1, cm.fase + 1);
+  ajAntes(CM_FASES[prox].icone, 'Fase ' + (prox + 1) + ': ' + CM_FASES[prox].nome, ()=>{
+    cmEscolherFase(prox);
+    startCastelo();
+  });
 });

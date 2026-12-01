@@ -52,7 +52,7 @@ function runFreRound(){
         freRound++;
         runFreRound();
       }, 700);
-    }, 1200);
+    }, 1200 * ajFatorTempo());
   }, pulses*500 + 150);
 }
 
@@ -103,7 +103,7 @@ function startDrumRow(){
     return;
   }
   lastGame = 'drumrow';
-  drwRound = 0; drwHits = 0; drwWindow = 800;
+  drwRound = 0; drwHits = 0; drwWindow = 800 * ajFatorTempo();
   document.getElementById('drwRoundTotal').textContent = DRW_ROUNDS;
   document.getElementById('drwTotal').textContent = DRW_ROUNDS * DRW_PADS;
   document.getElementById('drwHits').textContent = 0;
@@ -122,7 +122,7 @@ function runDrwRound(){
 function runDrwPad(padIdx){
   if(padIdx >= DRW_PADS){
     drwRound++;
-    drwWindow = Math.max(300, drwWindow - 100);
+    drwWindow = Math.max(300 * ajFatorTempo(), drwWindow - 100);
     setTimeout(runDrwRound, 400);
     return;
   }
@@ -183,7 +183,7 @@ function startTempoRace(){
     return;
   }
   lastGame = 'tempo';
-  temInterval = 700; temBeats = 0; temMisses = 0; temRunning = true;
+  temInterval = ajustes.semPressa ? 1100 : 700; temBeats = 0; temMisses = 0; temRunning = true;
   document.getElementById('temBeats').textContent = 0;
   document.getElementById('temStatus').textContent = 'Toque no ritmo do metrônomo';
   showScreen('tempo');
@@ -197,18 +197,18 @@ function runTemBeat(){
   playTemBeat();
   document.getElementById('temIcon').textContent = '🥁';
 
-  const winMs = Math.min(500, temInterval);
+  const winMs = Math.min(500 * ajFatorTempo(), temInterval);
   setTimeout(()=>{
     temActive = false;
     if(temResponded){
       temBeats++;
       temMisses = 0;
       document.getElementById('temBeats').textContent = temBeats;
-      if(temBeats % 4 === 0) temInterval = Math.max(250, temInterval - 30);
+      if(temBeats % 4 === 0 && !ajustes.semPressa) temInterval = Math.max(250, temInterval - 30);   // sem pressa: não acelera
     } else {
       temMisses++;
     }
-    if(temMisses >= 3){
+    if(temMisses >= (ajustes.semPressa ? 5 : 3)){
       finishTempoRace();
       return;
     }
@@ -309,14 +309,14 @@ document.getElementById('btTap').addEventListener('pointerdown', ev=>{
     if(d < dist){ dist = d; melhor = i; }
   }
   const fb = document.getElementById('btFeedback');
-  if(melhor < 0 || dist > BT_QUASE){
-    fb.textContent = agora < btTempos[BT_CONTAGEM] - BT_QUASE ? 'Espere a contagem…' : 'Escute o pulso…';
+  if(melhor < 0 || dist > BT_QUASE * ajFatorTempo()){
+    fb.textContent = agora < btTempos[BT_CONTAGEM] - BT_QUASE * ajFatorTempo() ? 'Espere a contagem…' : 'Escute o pulso…';
     fb.className = 'feedback';
     return;
   }
   if(btUsadas[melhor]) return;   // já bateu nessa batida
   btUsadas[melhor] = true;
-  if(dist <= BT_JANELA){
+  if(dist <= BT_JANELA * ajFatorTempo()){
     btHits++;
     document.getElementById('btHits').textContent = btHits;
     fb.textContent = 'No tempo! 👏'; fb.className = 'feedback good';

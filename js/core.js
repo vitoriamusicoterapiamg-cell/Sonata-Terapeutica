@@ -379,7 +379,7 @@ function openCategory(c){
     el.className = 'gamerow' + (g.playable ? ' playable' : ' soon');
     el.innerHTML = `<div class="gicon">${g.icon}</div><div class="gname">${g.name}</div><div class="gstate">${g.playable ? 'jogar' : 'em breve'}</div>`;
     if(g.playable){
-      el.addEventListener('click', ()=>{ ultimoJogo = g.start; g.start(); });
+      el.addEventListener('click', ()=> ajAntes(g.icon, g.name, ()=>{ ultimoJogo = g.start; g.start(); }));
     }
     categoryList.appendChild(el);
   });
