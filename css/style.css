@@ -451,3 +451,6 @@ body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{max-width:640
 .aj-aviso-rotulo{font-size:14px;font-weight:600;opacity:0.6;}
 .aj-aviso-icone{font-size:64px;margin:8px 0;}
 .aj-aviso-nome{font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin-bottom:18px;}
+.cm-vol{display:flex;align-items:center;gap:4px;font-size:15px;}
+.cm-vol input{width:84px;accent-color:var(--teal);height:24px;}
+@media (max-width:420px){ .cm-vol input{width:46px;} .cm-instr{font-size:15px;gap:1px;} .cm-placar{gap:4px;font-size:12.5px;} }

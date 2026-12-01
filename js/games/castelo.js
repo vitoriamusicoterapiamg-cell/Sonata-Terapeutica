@@ -361,7 +361,7 @@ function cmAtualizar(dt){
       if(lin >= 0 && CM_MAPA[lin][c] === 'v' && !cm.blocosUsados[c + ',' + lin]){
         cm.blocosUsados[c + ',' + lin] = true;
         cm.claves.push({x: c * CM_TILE + 8, y: lin * CM_TILE - 4, w: 24, h: 32, vx: 70, vy: -330, pega: false, parada: false});
-        tocarFrase('xilofone', [['G5',0],['C6',0.07],['E6',0.14]], {volume: 0.6});
+        tocarFrase('xilofone', [['G5',0],['C6',0.07],['E6',0.14]], {volume: 2.5});
         break;
       }
     }
@@ -374,7 +374,7 @@ function cmAtualizar(dt){
       if(CM_MAPA[linPe] && CM_MAPA[linPe][c] === 'b'){
         j.vy = -CM_FISICA.quique; j.quicando = true; r.chao = false; j.pulando = true;
         cm.tamborBatido = {c, l: linPe, t: 0.18};
-        tocarNota('tambor', 'C3', {volume: 1.0});
+        tocarNota('tambor', 'C3', {volume: 0.53});
         break;
       }
     }
@@ -411,7 +411,7 @@ function cmAtualizar(dt){
       n.pega = true; cm.notasPegas++;
       const fase = CM_FASES[cm.fase];
       const k = cm.notaMelodia % fase.melodia.length;
-      tocarNotaOuSint('marimba', freqDaNota(fase.melodia[k]), {volume: 0.9});
+      tocarNotaOuSint('marimba', freqDaNota(fase.melodia[k]), {volume: 0.82});
       // acompanhamento de violão quando o acorde muda (ou no começo da música)
       if(fase.acordes && (k === 0 || fase.acordes[k] !== fase.acordes[k - 1])) cmTocarAcorde(fase.acordes[k]);
       cm.notaMelodia++;
@@ -438,7 +438,7 @@ function cmAtualizar(dt){
         cm.notasPegas += 3;
         cmMostrarAviso('🎼 Clave de sol! Corações cheios: +3 notas de bônus');
       }
-      tocarFrase('harpa', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.7});
+      tocarFrase('harpa', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.85});
       cmAtualizarPlacar();
     }
   });
@@ -448,7 +448,7 @@ function cmAtualizar(dt){
     if(!ins.pego && cmToca(alcance, {x:ins.x - 24, y:ins.y - 24, w:48, h:48})){
       ins.pego = true; cm.achados.push(ins.nome);
       if(ins.item){
-        tocarFrase('xilofone', [['C5',0],['E5',0.09],['G5',0.18],['C6',0.27]], {volume: 0.7});
+        tocarFrase('xilofone', [['C5',0],['E5',0.09],['G5',0.18],['C6',0.27]], {volume: 2.5});
         cmMostrarAviso('Hmm! Você achou ' + ins.item.artigo + '!');
       } else {
         playInstrument(ins.nome);
@@ -462,7 +462,7 @@ function cmAtualizar(dt){
   cm.bandeiras.forEach(b=>{
     if(!b.ativa && j.x > b.x - 10){
       b.ativa = true; j.volta = {x: b.x - 13, y: b.y - j.h - 40};
-      tocarFrase('harpa', [['C5',0],['E5',0.1],['G5',0.2]], {volume: 0.6});
+      tocarFrase('harpa', [['C5',0],['E5',0.1],['G5',0.2]], {volume: 0.85});
       cmMostrarAviso('🎼 Bandeira! Se cair, você volta aqui.');
     }
   });
@@ -481,7 +481,7 @@ function cmAtualizar(dt){
         // pulou em cima: o Desafinado fica afinado e feliz!
         e.feliz = true;
         j.vy = -CM_FISICA.pulo * 0.6;
-        tocarFrase('xilofone', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 0.7});
+        tocarFrase('xilofone', [['C5',0],['E5',0.08],['G5',0.16],['C6',0.24]], {volume: 2.5});
       } else if(j.piscando <= 0 && !cm.fim){
         // esbarrou: perde uma chance e é empurrada para trás
         j.vx = 0; j.vy = -350;
@@ -500,7 +500,7 @@ function cmPerdeu(){
   cm.fim = true;
   try{
     if(ajustes.calmo) tocarFrase('marimba', [['G4', 0], ['E4', 0.3], ['C4', 0.6]], {volume: 0.4});
-    else tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.7});
+    else tocarFrase('violoncelo', [['G3', 0, 0.3], ['F3', 0.32, 0.3], ['D3', 0.64, 0.3], ['C3', 0.96, 0.7]], {volume: 0.9});
   }catch(e){}
   cmDesenhar();
   cmMostrarAviso('Acabaram os corações!');
@@ -533,7 +533,7 @@ function cmTocarAcorde(nome, quando){
   if(!notas) return;
   try{
     const ctx = getCtx(); const t = quando != null ? quando : ctx.currentTime;
-    notas.forEach((n, i)=> tocarNota('violao', n, {quando: t + i * 0.022, volume: 0.42}));
+    notas.forEach((n, i)=> tocarNota('violao', n, {quando: t + i * 0.022, volume: 0.2}));   // 4–5 notas juntas: cada uma mais baixa
   }catch(e){}
 }
 
@@ -582,6 +582,8 @@ function cmChegou(){
 
 // ----- placar e avisos (fora do canvas) -----
 function cmAtualizarPlacar(){
+  const vol = document.getElementById('cmVolume');
+  if(vol && document.activeElement !== vol) vol.value = ajustes.mudo ? 0 : Math.round(ajustes.volume * 100);
   document.getElementById('cmNotas').textContent = cm.notasPegas + '/' + cm.totalNotas;
   document.getElementById('cmVidas').textContent = '❤️'.repeat(Math.max(0, cm.vidas)) + '🤍'.repeat(CM_VIDAS - Math.max(0, cm.vidas));
   document.getElementById('cmVidas').setAttribute('aria-label', cm.vidas + (cm.vidas === 1 ? ' chance' : ' chances'));
@@ -1073,3 +1075,11 @@ document.getElementById('resultProxima').addEventListener('click', ()=>{
     startCastelo();
   });
 });
+
+// volume na própria tela do Castelo (o mesmo da tela de Ajustes, guardado para a criança)
+document.getElementById('cmVolume').addEventListener('input', ev=>{
+  ajustes.volume = Number(ev.target.value) / 100;
+  ajustes.mudo = ajustes.volume === 0;
+  ajSalvar();
+});
+document.getElementById('cmVolume').addEventListener('change', ()=> tocarNotaOuSint('marimba', 'C5', {volume: 0.8}));

@@ -46,6 +46,8 @@ function ajAplicar(){
     bt.setAttribute('aria-label', ajustes.mudo ? 'Ligar o som' : 'Desligar o som');
     bt.classList.toggle('desligado', ajustes.mudo);
   }
+  const volCastelo = document.getElementById('cmVolume');
+  if(volCastelo && document.activeElement !== volCastelo) volCastelo.value = ajustes.mudo ? 0 : Math.round(ajustes.volume * 100);
   const falar = document.getElementById('ajFalarDeNovo');
   if(falar) falar.hidden = !ajustes.falar;
   if(!document.getElementById('screen-ajustes').hidden) ajMontarTela();
@@ -54,7 +56,7 @@ function ajAplicar(){
 // Som de "errou" ou "perdeu um coração": no modo calmo, uma nota suave em vez do violoncelo grave.
 function ajSomErro(){
   if(ajustes.calmo){ tocarNotaOuSint('marimba', 'E4', {volume: 0.35}); return; }
-  if(!tocarNota('violoncelo', 'C2', {volume: 0.7, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
+  if(!tocarNota('violoncelo', 'C2', {volume: 0.9, duracao: 0.3})) tocarNotaOuSint('piano', 130, {duracao: 0.3});
 }
 
 // ----- tempo -----
