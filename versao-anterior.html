@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sonata Terapêutica</title>
+<meta name="description" content="Jogos musicais terapêuticos para crianças: memória, ritmo, linguagem, percepção e emoções.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="aj-flutuante">
+  <button id="ajFalarDeNovo" class="aj-redondo" aria-label="Ouvir a instrução de novo" hidden>🗣️</button>
+  <button id="ajMudo" class="aj-redondo" aria-label="Desligar o som">🔊</button>
+</div>
+<div class="aj-aviso" id="ajAviso" hidden role="dialog" aria-label="Próxima atividade">
+  <div class="aj-aviso-cartao">
+    <div class="aj-aviso-rotulo">Agora vamos jogar</div>
+    <div class="aj-aviso-icone" id="ajAvisoIcone">🎵</div>
+    <div class="aj-aviso-nome" id="ajAvisoNome"></div>
+    <button class="btn primary" id="ajAvisoVamos">Vamos!</button>
+  </div>
+</div>
+<div class="wrap">
+
+  <header>
+    <div class="wordmark">Sonata <span>Terapêutica</span></div>
+    <div class="score-pill" id="scorePill" hidden>⭐ <span id="scoreVal">0</span></div>
+  </header>
+
+  <div class="staff">
+    <svg viewBox="0 0 640 28" preserveAspectRatio="none">
+      <line x1="0" y1="3" x2="640" y2="3" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="10" x2="640" y2="10" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="17" x2="640" y2="17" stroke="var(--ink)" stroke-opacity="0.15"/>
+      <line x1="0" y1="24" x2="640" y2="24" stroke="var(--ink)" stroke-opacity="0.15"/>
+    </svg>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home">
+    <div class="hero">
+      <h1>Brincar com som, aprender junto</h1>
+      <p>Escolha uma categoria pra explorar.</p>
+    </div>
+    <div class="name-field">
+      <label for="playerName">Como você se chama?</label>
+      <input type="text" id="playerName" maxlength="24" placeholder="Digite seu nome">
+      <p class="nome-dica" id="nomeDica" hidden>No ranking geral aparece só o primeiro nome e a inicial do sobrenome (ex.: Ana S.). Se preferir, use um apelido.</p>
+    </div>
+    <button class="leaderboard-card ajustes-card" data-nav="ajustes">
+      <span class="lbicon">⚙️</span>
+      <span class="lbname">Ajustes de som e calma</span>
+      <span class="lbarrow">abrir →</span>
+    </button>
+    <button class="leaderboard-card" data-nav="leaderboard">
+      <span class="lbicon">🏆</span>
+      <span class="lbname">Quadro geral de pontos</span>
+      <span class="lbarrow">ver →</span>
+    </button>
+    <div class="section-label">categorias</div>
+    <div class="bento" id="homeGrid"></div>
+  </section>
+
+  <!-- CATEGORY -->
+  <section id="screen-category" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="cat-head">
+      <h2 id="catTitle">🎵 Jogos Musicais</h2>
+      <p id="catSubtitle">Escolha uma atividade</p>
+    </div>
+    <div class="gamelist" id="categoryList"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Qual instrumento está tocando?</h2></div>
+    <div class="round-indicator">Rodada <span id="roundNum">1</span> de <span id="roundTotal">5</span></div>
+
+    <div class="sound-stage">
+      <span class="icon" id="stageIcon">🔊</span>
+      <p>Toque para ouvir o som</p>
+      <button class="play-btn" id="playSoundBtn">▶ Tocar som</button>
+    </div>
+
+    <p class="prompt" id="prompt">Qual instrumento tocou?</p>
+    <div class="options" id="optionsRow"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- SIGA O RITMO -->
+  <section id="screen-rhythm" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Siga o ritmo</h2></div>
+    <div class="round-indicator">Sequência atual: <span id="rhyLevel">1</span> · Rodadas completas: <span id="rhyBest">0</span></div>
+    <div class="rhythm-status" id="rhyStatus">Observe a sequência…</div>
+    <div class="pad-grid" id="padGrid">
+      <button class="pad pad-coral" data-pad="0"></button>
+      <button class="pad pad-teal" data-pad="1"></button>
+      <button class="pad pad-gold" data-pad="2"></button>
+      <button class="pad pad-ink" data-pad="3"></button>
+    </div>
+    <div class="feedback" id="rhyFeedback"></div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="btn ghost" id="rhyStopBtn">Terminar e salvar</button>
+    </div>
+  </section>
+
+  <!-- COMPLETE A MÚSICA (quadro de palavras) -->
+  <section id="screen-complete" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Complete a música</h2></div>
+    <div class="round-indicator">Rodada <span id="compRoundNum">1</span> de <span id="compRoundTotal">5</span></div>
+
+    <div class="sound-stage">
+      <span class="icon">🎵</span>
+      <p id="compSongTitle" style="font-size:13px;opacity:0.8;margin:0 0 6px;">Cantiga de roda</p>
+      <p id="compPhrase" style="font-size:19px;font-weight:600;">Lá, lá, lá, ___</p>
+    </div>
+
+    <p class="prompt show">Toque na palavra do quadro que completa</p>
+    <div class="options" id="compOptionsRow"></div>
+    <div class="feedback" id="compFeedback"></div>
+    <button class="next-btn" id="compNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- ENCONTRE O PAR -->
+  <section id="screen-pair" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Encontre o par</h2></div>
+    <div class="round-indicator">Pares encontrados: <span id="pairMatches">0</span>/6 · Tentativas: <span id="pairAttempts">0</span></div>
+    <div class="rhythm-status">Toque no instrumento e depois no nome dele</div>
+    <div class="pair-grid">
+      <div class="pair-col" id="pairColLeft"></div>
+      <div class="pair-col" id="pairColRight"></div>
+    </div>
+  </section>
+
+  <!-- ROLETA MUSICAL -->
+  <section id="screen-roulette" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Roleta musical</h2></div>
+    <div class="round-indicator">Propostas feitas: <span id="rouCount">0</span> · Concluídas: <span id="rouDone">0</span>/10</div>
+
+    <div class="sound-stage" style="background:var(--gold);">
+      <span class="icon" id="rouIcon">🎡</span>
+      <p id="rouCard" style="color:#3E2A05;font-size:19px;font-weight:700;min-height:52px;display:flex;align-items:center;justify-content:center;">Toque para girar!</p>
+      <button class="play-btn" id="rouSpinBtn" style="color:var(--gold-ink,#6E4A0F);">🎡 Girar a roleta</button>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+      <button class="btn primary" id="rouDoneBtn" style="display:none;">✓ Concluído</button>
+      <button class="btn ghost" id="rouNextBtn" style="display:none;">Próxima proposta →</button>
+    </div>
+  </section>
+
+  <!-- MEMORY GAME -->
+  <section id="screen-memory" hidden>
+    <button class="back" data-nav="category">← Jogos Musicais</button>
+    <div class="game-head"><h2>Memória Musical</h2></div>
+    <div class="round-indicator">Pares encontrados: <span id="memMatches">0</span>/6 · Tentativas: <span id="memAttempts">0</span></div>
+    <div class="rhythm-status" id="memStatus">Memorize as cartas…</div>
+    <div class="mem-grid" id="memGrid"></div>
+  </section>
+
+  <!-- REPITA A SEQUÊNCIA -->
+  <section id="screen-sequence" hidden>
+    <button class="back" data-nav="category">← Memória e Atenção</button>
+    <div class="game-head"><h2>Repita a sequência</h2></div>
+    <div class="round-indicator">Sequência atual: <span id="seqLevel">1</span> · Rodadas completas: <span id="seqBest">0</span></div>
+    <div class="rhythm-status" id="seqStatus">Observe a sequência…</div>
+    <div class="obj-grid" id="objGrid"></div>
+    <div class="feedback" id="seqFeedback"></div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="btn ghost" id="seqStopBtn">Terminar e salvar</button>
+    </div>
+  </section>
+
+  <!-- CONTE AS BATIDAS -->
+  <section id="screen-beats" hidden>
+    <button class="back" data-nav="category">← Memória e Atenção</button>
+    <div class="game-head"><h2>Conte as batidas</h2></div>
+    <div class="round-indicator">Rodada <span id="beaRoundNum">1</span> de <span id="beaRoundTotal">5</span></div>
+    <div class="sound-stage">
+      <span class="icon" id="beaIcon">🔊</span>
+      <p>Toque para ouvir as batidas</p>
+      <button class="play-btn" id="beaPlayBtn">▶ Ouvir as batidas</button>
+    </div>
+    <p class="prompt" id="beaPrompt">Quantas batidas você ouviu?</p>
+    <div class="options" id="beaOptionsRow"></div>
+    <div class="feedback" id="beaFeedback"></div>
+    <button class="next-btn" id="beaNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- O QUE SUMIU? -->
+  <section id="screen-missing" hidden>
+    <button class="back" data-nav="category">← Memória e Atenção</button>
+    <div class="game-head"><h2>O que sumiu?</h2></div>
+    <div class="round-indicator">Rodada <span id="misRoundNum">1</span> de <span id="misRoundTotal">5</span></div>
+    <div class="rhythm-status" id="misStatus">Observe os instrumentos…</div>
+    <div class="mem-grid" id="misPreview" style="grid-template-columns:repeat(4,1fr);"></div>
+    <p class="prompt" id="misPrompt">Qual instrumento sumiu?</p>
+    <div class="options" id="misOptionsRow"></div>
+    <div class="feedback" id="misFeedback"></div>
+    <button class="next-btn" id="misNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- JOGO BINÁRIO GENÉRICO (percepção auditiva) -->
+  <section id="screen-binary" hidden>
+    <button class="back" data-nav="category">← Percepção Auditiva</button>
+    <div class="game-head"><h2 id="binTitle">Alto ou baixo?</h2></div>
+    <div class="round-indicator">Rodada <span id="binRoundNum">1</span> de <span id="binRoundTotal">5</span></div>
+    <div class="sound-stage">
+      <span class="icon" id="binIcon">🔊</span>
+      <p>Toque para ouvir o som</p>
+      <button class="play-btn" id="binPlayBtn">▶ Tocar som</button>
+    </div>
+    <p class="prompt" id="binPrompt">O que você ouviu?</p>
+    <div class="options" id="binOptionsRow"></div>
+    <div class="feedback" id="binFeedback"></div>
+    <button class="next-btn" id="binNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- SOM OU SILÊNCIO -->
+  <section id="screen-silence" hidden>
+    <button class="back" data-nav="category">← Percepção Auditiva</button>
+    <div class="game-head"><h2>Som ou silêncio?</h2></div>
+    <div class="round-indicator">Rodada <span id="silRoundNum">1</span> de <span id="silRoundTotal">8</span> · Acertos: <span id="silScoreShow">0</span></div>
+    <div class="rhythm-status" id="silStatus">Prepare-se…</div>
+    <div style="text-align:center;margin:22px 0;">
+      <button class="pad" id="silTapBtn" style="width:150px;height:150px;border-radius:50%;background:var(--teal);font-size:15px;font-weight:700;color:#EAF6F2;opacity:1;">Toquei!</button>
+    </div>
+    <div class="feedback" id="silFeedback" style="font-size:22px;"></div>
+  </section>
+
+  <!-- ENCONTRE A NOTA PERDIDA -->
+  <section id="screen-lostnote" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Encontre a Nota Perdida</h2></div>
+    <div class="round-indicator">Rodada <span id="lnRoundNum">1</span> de <span id="lnRoundTotal">5</span> · Erros: <span id="lnMistakes">0</span></div>
+    <div class="rhythm-status">Toque no símbolo diferente</div>
+    <div class="search-grid" id="lnGrid"></div>
+  </section>
+
+  <!-- COMPLETE O DESENHO -->
+  <section id="screen-drawing" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Complete o Desenho</h2></div>
+    <div class="round-indicator">Rodada <span id="drRoundNum">1</span> de <span id="drRoundTotal">5</span></div>
+    <div class="rhythm-status" id="drSceneName">Cena do dia</div>
+    <div class="mem-grid" id="drGrid" style="grid-template-columns:repeat(3,1fr);"></div>
+    <p class="prompt show">O que falta nessa cena?</p>
+    <div class="options" id="drOptionsRow"></div>
+    <div class="feedback" id="drFeedback"></div>
+    <button class="next-btn" id="drNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- SIGA A PAUTA -->
+  <section id="screen-path" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Siga a Pauta</h2></div>
+    <div class="round-indicator">Rodada <span id="pathRoundNum">1</span> de <span id="pathRoundTotal">5</span> · Erros: <span id="pathMistakes">0</span></div>
+    <div class="rhythm-status" id="pathStatus">Toque os números em ordem</div>
+    <div class="path-stage" id="pathStage"></div>
+  </section>
+
+  <!-- PARE NA HORA CERTA -->
+  <section id="screen-freeze" hidden>
+    <button class="back" data-nav="category">← Ritmo e Coordenação</button>
+    <div class="game-head"><h2>Pare na hora certa</h2></div>
+    <div class="round-indicator">Rodada <span id="freRoundNum">1</span> de <span id="freRoundTotal">6</span> · Acertos: <span id="freScoreShow">0</span></div>
+    <div class="rhythm-status" id="freStatus">Preparando…</div>
+    <div style="text-align:center;margin:22px 0;">
+      <span class="icon" id="freIcon" style="font-size:56px;display:block;margin-bottom:14px;">🔊</span>
+      <button class="pad" id="freTapBtn" style="width:150px;height:150px;border-radius:50%;background:var(--coral);font-size:15px;font-weight:700;color:#FFF6EE;opacity:1;">Parei!</button>
+    </div>
+    <div class="feedback" id="freFeedback" style="font-size:22px;"></div>
+  </section>
+
+
+
+  <!-- TAMBORES EM FILA -->
+  <section id="screen-drumrow" hidden>
+    <button class="back" data-nav="category">← Ritmo e Coordenação</button>
+    <div class="game-head"><h2>Tambores em fila</h2></div>
+    <div class="round-indicator">Rodada <span id="drwRoundNum">1</span> de <span id="drwRoundTotal">5</span> · Acertos: <span id="drwHits">0</span>/<span id="drwTotal">25</span></div>
+    <div class="rhythm-status" id="drwStatus">Toque o tambor assim que ele acender</div>
+    <div class="pad-grid" id="drwGrid" style="grid-template-columns:repeat(5,1fr);"></div>
+  </section>
+
+  <!-- CORRIDA DE RITMO -->
+  <section id="screen-tempo" hidden>
+    <button class="back" data-nav="category">← Ritmo e Coordenação</button>
+    <div class="game-head"><h2>Corrida de ritmo</h2></div>
+    <div class="round-indicator">Batidas seguidas: <span id="temBeats">0</span></div>
+    <div class="rhythm-status" id="temStatus">Toque no ritmo do metrônomo</div>
+    <div style="text-align:center;margin:22px 0;">
+      <span class="icon" id="temIcon" style="font-size:56px;display:block;margin-bottom:14px;">🥁</span>
+      <button class="pad" id="temTapBtn" style="width:150px;height:150px;border-radius:50%;background:var(--gold);font-size:15px;font-weight:700;color:#3E2A05;opacity:1;">Toque!</button>
+    </div>
+  </section>
+
+  <!-- COMO ESTOU ME SENTINDO? -->
+  <section id="screen-feelscenario" hidden>
+    <button class="back" data-nav="category">← Emoções</button>
+    <div class="game-head"><h2>Como estou me sentindo?</h2></div>
+    <div class="round-indicator">Rodada <span id="fsRoundNum">1</span> de <span id="fsRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">💭</span>
+      <p id="fsScenario" style="color:var(--ink);font-size:16px;font-weight:600;">Situação</p>
+    </div>
+    <p class="prompt show">Qual emoção combina com isso?</p>
+    <div class="options" id="fsOptionsRow"></div>
+    <div class="feedback" id="fsFeedback"></div>
+    <button class="next-btn" id="fsNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- QUAL É ESSA EMOÇÃO? -->
+  <section id="screen-feelface" hidden>
+    <button class="back" data-nav="category">← Emoções</button>
+    <div class="game-head"><h2>Qual é essa emoção?</h2></div>
+    <div class="round-indicator">Rodada <span id="ffRoundNum">1</span> de <span id="ffRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon" id="ffFace" style="font-size:64px;">😊</span>
+    </div>
+    <p class="prompt show">Que emoção é essa?</p>
+    <div class="options" id="ffOptionsRow"></div>
+    <div class="feedback" id="ffFeedback"></div>
+    <button class="next-btn" id="ffNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- SOM OU EMOÇÃO? -->
+  <section id="screen-feelsound" hidden>
+    <button class="back" data-nav="category">← Emoções</button>
+    <div class="game-head"><h2>Som ou emoção?</h2></div>
+    <div class="round-indicator">Rodada <span id="fdRoundNum">1</span> de <span id="fdRoundTotal">5</span></div>
+    <div class="sound-stage">
+      <span class="icon" id="fdIcon">🔊</span>
+      <p>Toque para ouvir o som</p>
+      <button class="play-btn" id="fdPlayBtn">▶ Tocar som</button>
+    </div>
+    <p class="prompt" id="fdPrompt">Qual emoção combina com esse som?</p>
+    <div class="options" id="fdOptionsRow"></div>
+    <div class="feedback" id="fdFeedback"></div>
+    <button class="next-btn" id="fdNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- TERMÔMETRO DE SENTIMENTOS -->
+  <section id="screen-thermometer" hidden>
+    <button class="back" data-nav="category">← Emoções</button>
+    <div class="game-head"><h2>Termômetro de sentimentos</h2></div>
+    <div class="round-indicator">Pergunta <span id="thRoundNum">1</span> de <span id="thRoundTotal">3</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon" id="thEmoji" style="font-size:48px;">😐</span>
+      <p id="thPrompt" style="color:var(--ink);font-size:16px;font-weight:600;">O quanto você está se sentindo feliz agora?</p>
+    </div>
+    <input type="range" id="thSlider" min="1" max="5" value="3" style="width:100%;margin:18px 0;">
+    <button class="play-btn" id="thNextBtn" style="display:block;margin:0 auto;background:var(--coral);color:#FFF6EE;">Registrar e continuar</button>
+  </section>
+
+  <!-- DIÁRIO SONORO -->
+  <section id="screen-diary" hidden>
+    <button class="back" data-nav="category">← Emoções</button>
+    <div class="game-head"><h2>Diário sonoro</h2></div>
+    <div class="rhythm-status" id="diStatus">Qual som representa como você está se sentindo hoje?</div>
+    <div class="bento" id="diGrid" style="grid-template-columns:repeat(3,1fr);"></div>
+    <div class="feedback" id="diFeedback" style="font-size:15px;"></div>
+  </section>
+
+  <!-- COMPLETE A CANÇÃO -->
+  <section id="screen-songcomplete" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>Complete a Canção</h2></div>
+    <div class="round-indicator">Rodada <span id="scRoundNum">1</span> de <span id="scRoundTotal">5</span></div>
+    <div class="sound-stage">
+      <span class="icon">🎵</span>
+      <p id="scSongTitle" style="font-size:13px;opacity:0.8;margin:0 0 6px;">Cantiga de roda</p>
+      <p id="scPhrase" style="font-size:19px;font-weight:600;">Frase da cantiga</p>
+    </div>
+    <p class="prompt show">Toque na palavra que completa</p>
+    <div class="options" id="scOptionsRow"></div>
+    <div class="feedback" id="scFeedback"></div>
+    <button class="next-btn" id="scNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- RIMA RÍTMICA -->
+  <section id="screen-rhyme" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>Rima Rítmica</h2></div>
+    <div class="round-indicator">Rodada <span id="rhRoundNum">1</span> de <span id="rhRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🎶</span>
+      <p id="rhWord" style="color:var(--ink);font-size:26px;font-weight:700;">Gato</p>
+    </div>
+    <p class="prompt show">Qual palavra rima com essa?</p>
+    <div class="options" id="rhOptionsRow"></div>
+    <div class="feedback" id="rhFeedback"></div>
+    <button class="next-btn" id="rhNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- QUAL PALAVRA SUMIU? -->
+  <section id="screen-missingword" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>Qual Palavra Sumiu?</h2></div>
+    <div class="round-indicator">Rodada <span id="mwRoundNum">1</span> de <span id="mwRoundTotal">5</span></div>
+    <div class="rhythm-status" id="mwStatus">Leia a frase com atenção…</div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">📝</span>
+      <p id="mwSentence" style="color:var(--ink);font-size:17px;font-weight:600;">Frase completa</p>
+    </div>
+    <p class="prompt" id="mwPrompt">Qual palavra sumiu?</p>
+    <div class="options" id="mwOptionsRow"></div>
+    <div class="feedback" id="mwFeedback"></div>
+    <button class="next-btn" id="mwNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- BATALHA DAS SÍLABAS -->
+  <section id="screen-syllables" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>Batalha das Sílabas</h2></div>
+    <div class="round-indicator">Rodada <span id="syRoundNum">1</span> de <span id="syRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🥊</span>
+      <p id="syWord" style="color:var(--ink);font-size:26px;font-weight:700;">Palavra</p>
+    </div>
+    <p class="prompt show">Quantas sílabas tem essa palavra?</p>
+    <div class="options" id="syOptionsRow"></div>
+    <div class="feedback" id="syFeedback"></div>
+    <button class="next-btn" id="syNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- HISTÓRIA MUSICAL -->
+  <section id="screen-story" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>História Musical</h2></div>
+    <div class="round-indicator">História <span id="stRoundNum">1</span> de <span id="stRoundTotal">3</span> · Erros: <span id="stMistakes">0</span></div>
+    <div class="rhythm-status" id="stStatus">Toque as imagens na ordem certa</div>
+    <div class="options" id="stRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+  </section>
+
+  <!-- QUEM SOU EU? -->
+  <section id="screen-whoami" hidden>
+    <button class="back" data-nav="category">← Linguagem</button>
+    <div class="game-head"><h2>Quem Sou Eu?</h2></div>
+    <div class="round-indicator">Rodada <span id="waRoundNum">1</span> de <span id="waRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🕵️</span>
+      <p id="waClue" style="color:var(--ink);font-size:15.5px;font-weight:600;">Dica</p>
+    </div>
+    <p class="prompt show">Quem sou eu?</p>
+    <div class="options" id="waOptionsRow"></div>
+    <div class="feedback" id="waFeedback"></div>
+    <button class="next-btn" id="waNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- CONTE OS RITMOS -->
+  <section id="screen-countrhythms" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Conte os Ritmos</h2></div>
+    <div class="round-indicator">Rodada <span id="crRoundNum">1</span> de <span id="crRoundTotal">5</span></div>
+    <div class="sound-stage">
+      <span class="icon" id="crIcon">🔊</span>
+      <p>Toque para ouvir as batidas</p>
+      <button class="play-btn" id="crPlayBtn">▶ Ouvir as batidas</button>
+    </div>
+    <p class="prompt" id="crPrompt">A qual número essas batidas correspondem?</p>
+    <div class="options" id="crOptionsRow"></div>
+    <div class="feedback" id="crFeedback"></div>
+    <button class="next-btn" id="crNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- COMPLETE A SEQUÊNCIA -->
+  <section id="screen-numsequence" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Complete a Sequência</h2></div>
+    <div class="round-indicator">Rodada <span id="nsRoundNum">1</span> de <span id="nsRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🥁</span>
+      <p id="nsSeq" style="color:var(--ink);font-size:26px;font-weight:700;">2, 4, 6, ?</p>
+    </div>
+    <p class="prompt show">Qual número continua a sequência?</p>
+    <div class="options" id="nsOptionsRow"></div>
+    <div class="feedback" id="nsFeedback"></div>
+    <button class="next-btn" id="nsNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- MAIS OU MENOS? -->
+  <section id="screen-moreless" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Mais ou menos?</h2></div>
+    <div class="round-indicator">Rodada <span id="mlRoundNum">1</span> de <span id="mlRoundTotal">5</span></div>
+    <p class="prompt show" id="mlQuestion">Qual lado tem MAIS instrumentos?</p>
+    <div class="pair-grid">
+      <div class="pair-col" id="mlColLeft"></div>
+      <div class="pair-col" id="mlColRight"></div>
+    </div>
+    <div class="feedback" id="mlFeedback"></div>
+    <button class="next-btn" id="mlNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- MERCADINHO MUSICAL -->
+  <section id="screen-market" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Mercadinho Musical</h2></div>
+    <div class="round-indicator">Rodada <span id="mkRoundNum">1</span> de <span id="mkRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🛒</span>
+      <p id="mkItems" style="color:var(--ink);font-size:17px;font-weight:600;">🥁 R$2 + 🎸 R$3</p>
+    </div>
+    <p class="prompt show">Quanto custa ao todo?</p>
+    <div class="options" id="mkOptionsRow"></div>
+    <div class="feedback" id="mkFeedback"></div>
+    <button class="next-btn" id="mkNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- FORMAS EM MOVIMENTO -->
+  <section id="screen-shapes" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Formas em Movimento</h2></div>
+    <div class="round-indicator">Rodada <span id="shRoundNum">1</span> de <span id="shRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon" id="shShape" style="font-size:56px;">🔵</span>
+    </div>
+    <p class="prompt show">Que forma é essa?</p>
+    <div class="options" id="shOptionsRow"></div>
+    <div class="feedback" id="shFeedback"></div>
+    <button class="next-btn" id="shNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- DESAFIO DO COMPASSO -->
+  <section id="screen-compass" hidden>
+    <button class="back" data-nav="category">← Matemática</button>
+    <div class="game-head"><h2>Desafio do Compasso</h2></div>
+    <div class="round-indicator">Rodada <span id="cpRoundNum">1</span> de <span id="cpRoundTotal">5</span></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <span class="icon">🎼</span>
+      <p id="cpGroups" style="color:var(--ink);font-size:20px;font-weight:700;">●●● | ●●●</p>
+    </div>
+    <p class="prompt show">Quantas batidas há ao todo?</p>
+    <div class="options" id="cpOptionsRow"></div>
+    <div class="feedback" id="cpFeedback"></div>
+    <button class="next-btn" id="cpNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- MINHA PRÓPRIA MÚSICA -->
+  <section id="screen-mymusic" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Minha própria música</h2></div>
+    <div class="rhythm-status" id="mmStatus">Toque nos instrumentos pra criar sua melodia</div>
+    <div class="bento" id="mmGrid" style="grid-template-columns:repeat(3,1fr);"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);min-height:50px;">
+      <p id="mmTrail" style="color:var(--ink);font-size:22px;">—</p>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+      <button class="btn primary" id="mmPlayBtn">▶ Tocar minha música</button>
+      <button class="btn ghost" id="mmClearBtn">🔄 Recomeçar</button>
+    </div>
+  </section>
+
+  <!-- PINTE O SOM -->
+  <section id="screen-paintsound" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Pinte o som</h2></div>
+    <div class="round-indicator">Som <span id="psRoundNum">1</span> de <span id="psRoundTotal">6</span></div>
+    <div class="sound-stage">
+      <span class="icon" id="psIcon">🔊</span>
+      <p>Toque para ouvir o som</p>
+      <button class="play-btn" id="psPlayBtn">▶ Tocar som</button>
+    </div>
+    <p class="prompt" id="psPrompt">Que cor combina com esse som?</p>
+    <div class="options" id="psColorRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);margin-top:16px;">
+      <p style="color:var(--ink);font-size:13px;margin:0 0 8px;">Sua pintura sonora:</p>
+      <div id="psStrip" style="display:flex;gap:6px;justify-content:center;"></div>
+    </div>
+  </section>
+
+  <!-- MONTE SUA BANDA -->
+  <section id="screen-band" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Monte sua banda</h2></div>
+    <div class="rhythm-status" id="bdStatus">Escolha até 4 integrantes pra sua banda</div>
+    <div class="bento" id="bdGrid" style="grid-template-columns:repeat(2,1fr);"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);margin-top:16px;">
+      <p style="color:var(--ink);font-size:13px;margin:0 0 8px;">Sua banda:</p>
+      <p id="bdLineup" style="font-size:26px;">—</p>
+    </div>
+  </section>
+
+  <!-- CRIE SEU INSTRUMENTO -->
+  <section id="screen-createinstrument" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Crie seu instrumento</h2></div>
+    <p class="prompt show">1. Escolha o formato</p>
+    <div class="options" id="ciShapeRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <p class="prompt show">2. Escolha o tipo de som</p>
+    <div class="options" id="ciSoundRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <p class="prompt show">3. Escolha a cor</p>
+    <div class="options" id="ciColorRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);margin-top:16px;">
+      <p id="ciResult" style="font-size:40px;">❓</p>
+      <button class="play-btn" id="ciPlayBtn" style="display:none;">▶ Tocar meu instrumento</button>
+    </div>
+  </section>
+
+  <!-- DESENHE A MÚSICA -->
+  <section id="screen-drawmusic" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Desenhe a música</h2></div>
+    <div class="sound-stage">
+      <span class="icon" id="dmIcon">🔊</span>
+      <p>Toque para ouvir a música</p>
+      <button class="play-btn" id="dmPlayBtn">▶ Tocar música</button>
+    </div>
+    <p class="prompt" id="dmPrompt">O que essa música te fez imaginar?</p>
+    <div class="options" id="dmImgRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <div class="feedback" id="dmFeedback" style="font-size:16px;"></div>
+  </section>
+
+  <!-- COMPONHA SEU RITMO -->
+  <section id="screen-composerhythm" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Componha seu ritmo</h2></div>
+    <div class="rhythm-status" id="crhStatus">Toque nos símbolos pra montar seu padrão</div>
+    <div class="bento" id="crhGrid" style="grid-template-columns:repeat(4,1fr);"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);min-height:50px;">
+      <p id="crhTrail" style="color:var(--ink);font-size:22px;">—</p>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;">
+      <button class="btn primary" id="crhPlayBtn">▶ Tocar meu ritmo</button>
+      <button class="btn ghost" id="crhClearBtn">🔄 Recomeçar</button>
+    </div>
+  </section>
+
+  <!-- HISTÓRIA SONORA -->
+  <section id="screen-soundstory" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>História sonora</h2></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);">
+      <p id="ssStorySoFar" style="color:var(--ink);font-size:15px;font-weight:600;margin:0;">Era uma vez…</p>
+    </div>
+    <p class="prompt show" id="ssQuestion">Quem é o personagem da história?</p>
+    <div class="sound-stage" style="background:var(--gold);">
+      <span class="icon" id="ssSpinIcon">🎡</span>
+      <p id="ssSpinCard" style="color:#3E2A05;font-size:18px;font-weight:700;min-height:30px;">Toque para girar!</p>
+      <button class="play-btn" id="ssSpinBtn" style="color:var(--gold-ink,#6E4A0F);">🎡 Girar</button>
+    </div>
+    <button class="next-btn" id="ssContinueBtn">Continuar →</button>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);margin-top:16px;display:none;" id="ssResultBox">
+      <p style="color:var(--ink);font-size:13px;margin:0 0 8px;">Sua história:</p>
+      <p id="ssResult" style="color:var(--ink);font-size:16px;font-weight:600;"></p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
+        <button class="play-btn" id="ssPlaySoundsBtn">▶ Ouvir os sons da história</button>
+        <button class="play-btn" id="ssRestartBtn">🔄 Nova história</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEU MUSICOGRAMA -->
+  <section id="screen-musicogram" hidden>
+    <button class="back" data-nav="category">← Atividades Criativas</button>
+    <div class="game-head"><h2>Meu musicograma</h2></div>
+    <div class="round-indicator">Trecho <span id="mgRoundNum">1</span> de <span id="mgRoundTotal">3</span></div>
+    <div class="sound-stage">
+      <span class="icon">🔊</span>
+      <p id="mgMoodLabel">Toque para ouvir o trecho</p>
+      <button class="play-btn" id="mgPlayBtn">▶ Tocar trecho</button>
+    </div>
+    <p class="prompt" id="mgPrompt">Escolha um símbolo pra representar esse trecho</p>
+    <div class="options" id="mgSymbolRow" style="flex-direction:row;flex-wrap:wrap;justify-content:center;"></div>
+    <div class="sound-stage" style="background:var(--card);border:1.5px solid var(--line);margin-top:16px;">
+      <p style="color:var(--ink);font-size:13px;margin:0 0 8px;">Seu musicograma:</p>
+      <div id="mgStrip" style="display:flex;gap:10px;justify-content:center;font-size:28px;">—</div>
+    </div>
+  </section>
+
+  <!-- JOGO DA VELHA MUSICAL -->
+  <section id="screen-tictactoe" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Jogo da Velha Musical</h2></div>
+    <div class="rhythm-status" id="tttStatus">Vez de 🎵</div>
+    <div class="mem-grid" id="tttGrid" style="grid-template-columns:repeat(3,1fr);max-width:280px;margin:16px auto;"></div>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="btn primary" id="tttResetBtn">🔄 Jogar de novo</button>
+    </div>
+  </section>
+
+  <!-- CAÇA-PALAVRAS MUSICAL -->
+  <section id="screen-wordsearch" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Caça-palavras Musical</h2></div>
+    <div class="rhythm-status" id="wsStatus">Toque na primeira e na última letra de uma palavra</div>
+    <div id="wsWordList" style="text-align:center;font-size:13px;margin-bottom:10px;"></div>
+    <div class="search-grid" id="wsGrid" style="grid-template-columns:repeat(9,1fr);"></div>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="btn ghost" id="wsResetBtn">🔄 Novo caça-palavras</button>
+    </div>
+  </section>
+
+  <!-- LABIRINTO SONORO -->
+  <section id="screen-maze" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Labirinto Sonoro</h2></div>
+    <div class="rhythm-status" id="mzStatus">Use as setas pra chegar até a porta 🚪</div>
+    <div class="search-grid" id="mzGrid" style="grid-template-columns:repeat(5,1fr);max-width:260px;margin:14px auto;"></div>
+    <div style="display:grid;grid-template-columns:60px 60px 60px;justify-content:center;gap:6px;margin-top:16px;">
+      <div></div><button class="pad pad-teal" id="mzUp" style="width:60px;height:60px;">⬆️</button><div></div>
+      <button class="pad pad-teal" id="mzLeft" style="width:60px;height:60px;">⬅️</button>
+      <button class="pad pad-teal" id="mzDown" style="width:60px;height:60px;">⬇️</button>
+      <button class="pad pad-teal" id="mzRight" style="width:60px;height:60px;">➡️</button>
+    </div>
+  </section>
+
+  <!-- BINGO MUSICAL -->
+  <section id="screen-bingo" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Bingo Musical</h2></div>
+    <div class="rhythm-status" id="bgStatus">Chamado: —</div>
+    <div class="mem-grid" id="bgGrid" style="grid-template-columns:repeat(3,1fr);max-width:280px;margin:14px auto;"></div>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="play-btn" id="bgCallBtn">🔊 Chamar próximo</button>
+    </div>
+  </section>
+
+  <!-- ADIVINHE A MÍMICA MUSICAL -->
+  <section id="screen-mimic" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Adivinhe a Mímica Musical</h2></div>
+    <div class="sound-stage" style="background:var(--gold);">
+      <span class="icon">🎭</span>
+      <p id="mcCard" style="color:#3E2A05;font-size:19px;font-weight:700;min-height:52px;display:flex;align-items:center;justify-content:center;">Toque para sortear!</p>
+      <button class="play-btn" id="mcDrawBtn" style="color:var(--gold-ink,#6E4A0F);">🎭 Sortear carta</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <!-- ONDE ESTÁ? (memória) -->
+  <section id="screen-ondeesta" hidden>
+    <button class="back" data-nav="category">← Memória e Atenção</button>
+    <div class="game-head"><h2>Onde está?</h2></div>
+    <div class="round-indicator">Rodada <span id="oeRoundNum">1</span> de <span id="oeRoundTotal">5</span></div>
+    <div class="rhythm-status" id="oeStatus">Observe onde está cada instrumento…</div>
+    <div class="mem-grid" id="oeGrid"></div>
+    <div class="feedback" id="oeFeedback"></div>
+    <button class="next-btn" id="oeNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- O QUE MUDOU? (memória) -->
+  <section id="screen-oquemudou" hidden>
+    <button class="back" data-nav="category">← Memória e Atenção</button>
+    <div class="game-head"><h2>O que mudou?</h2></div>
+    <div class="round-indicator">Rodada <span id="omRoundNum">1</span> de <span id="omRoundTotal">5</span></div>
+    <div class="rhythm-status" id="omStatus">Observe bem…</div>
+    <div class="mem-grid" id="omGrid"></div>
+    <div class="feedback" id="omFeedback"></div>
+    <button class="next-btn" id="omNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- IGUAL OU DIFERENTE? (percepção auditiva) -->
+  <section id="screen-igualdif" hidden>
+    <button class="back" data-nav="category">← Percepção Auditiva</button>
+    <div class="game-head"><h2>Igual ou diferente?</h2></div>
+    <div class="round-indicator">Rodada <span id="idRoundNum">1</span> de <span id="idRoundTotal">6</span></div>
+    <div class="sound-stage">
+      <div class="duo-sons"><span class="duo" id="idSom1">1</span><span class="duo" id="idSom2">2</span></div>
+      <p id="idDica">Escute os dois sons</p>
+      <button class="play-btn" id="idPlayBtn">▶ Tocar os sons</button>
+    </div>
+    <p class="prompt" id="idPrompt">Os dois sons são iguais ou diferentes?</p>
+    <div class="options" id="idOptionsRow"></div>
+    <div class="feedback" id="idFeedback"></div>
+    <button class="next-btn" id="idNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- QUAL É DIFERENTE? (percepção visual) -->
+  <section id="screen-qualdif" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Qual é diferente?</h2></div>
+    <div class="round-indicator">Rodada <span id="qdRoundNum">1</span> de <span id="qdRoundTotal">6</span> · Erros: <span id="qdMistakes">0</span></div>
+    <div class="rhythm-status">Toque na figura que não é igual às outras</div>
+    <div class="search-grid" id="qdGrid"></div>
+    <div class="feedback" id="qdFeedback"></div>
+  </section>
+
+  <!-- INSTRUMENTO ESCONDIDO (percepção visual) -->
+  <section id="screen-escondido" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Instrumento escondido</h2></div>
+    <div class="round-indicator">Cenário <span id="ieRoundNum">1</span> de <span id="ieRoundTotal">3</span> · Erros: <span id="ieMistakes">0</span></div>
+    <div class="rhythm-status" id="ieStatus">Encontre:</div>
+    <div class="alvos" id="ieTargets"></div>
+    <div class="cena" id="ieScene"></div>
+    <div class="feedback" id="ieFeedback"></div>
+  </section>
+
+  <!-- ESPELHO MUSICAL (percepção visual) -->
+  <section id="screen-espelho" hidden>
+    <button class="back" data-nav="category">← Percepção Visual</button>
+    <div class="game-head"><h2>Espelho musical</h2></div>
+    <div class="round-indicator">Rodada <span id="emRoundNum">1</span> de <span id="emRoundTotal">3</span> · Erros: <span id="emMistakes">0</span></div>
+    <div class="rhythm-status" id="emStatus">Encontre as diferenças no quadro da direita</div>
+    <div class="espelho">
+      <div><div class="espelho-rotulo">Modelo</div><div class="espelho-grid" id="emLeft"></div></div>
+      <div><div class="espelho-rotulo">Espelho — toque aqui</div><div class="espelho-grid" id="emRight"></div></div>
+    </div>
+    <div class="feedback" id="emFeedback"></div>
+    <button class="next-btn" id="emNextBtn">Próxima rodada →</button>
+  </section>
+
+  <!-- BATE NO TEMPO (ritmo e coordenação) -->
+  <section id="screen-batetempo" hidden>
+    <button class="back" data-nav="category">← Ritmo e Coordenação</button>
+    <div class="game-head"><h2>Bate no tempo</h2></div>
+    <div class="round-indicator">No tempo: <span id="btHits">0</span> de <span id="btTotal">16</span></div>
+    <div class="rhythm-status" id="btStatus">Escolha a velocidade e escute o metrônomo</div>
+    <div class="velocidades" id="btSpeeds">
+      <button class="option" data-bpm="70"><span class="oicon">🐢</span> Devagar</button>
+      <button class="option" data-bpm="90"><span class="oicon">🚶</span> Médio</button>
+      <button class="option" data-bpm="110"><span class="oicon">🐇</span> Rápido</button>
+    </div>
+    <div class="metronomo" id="btPulse" hidden>
+      <div class="luzes" id="btLights"><span></span><span></span><span></span><span></span></div>
+      <button class="bate-btn" id="btTap">🥁<span>bata aqui</span></button>
+    </div>
+    <div class="feedback" id="btFeedback"></div>
+  </section>
+
+  <!-- ESPELHO DE MOVIMENTOS (ritmo e coordenação) -->
+  <section id="screen-espelhomov" hidden>
+    <button class="back" data-nav="category">← Ritmo e Coordenação</button>
+    <div class="game-head"><h2>Espelho de movimentos</h2></div>
+    <div class="round-indicator">Movimentos na sequência: <span id="mvLevel">2</span> · Rodadas completas: <span id="mvBest">0</span></div>
+    <div class="rhythm-status" id="mvStatus">Observe e faça junto com o corpo…</div>
+    <div class="mov-destaque" id="mvShow">🙂</div>
+    <div class="obj-grid" id="mvGrid"></div>
+  </section>
+
+  <!-- CASTELO DA MÚSICA (jogo de plataforma) -->
+  <section id="screen-castelo" hidden>
+    <button class="back" data-nav="category">← Jogos</button>
+    <div class="game-head"><h2>Castelo da Música</h2></div>
+    <div class="cm-placar">
+      <span>🎵 <b id="cmNotas">0/0</b></span>
+      <span class="cm-instr" id="cmInstr"></span>
+      <label class="cm-vol" title="Volume">🔉<input type="range" id="cmVolume" min="0" max="100" step="5" aria-label="Volume do jogo"></label>
+      <span class="cm-vidas" id="cmVidas" title="Chances">❤️❤️❤️</span>
+    </div>
+    <div class="cm-palco">
+      <canvas id="cmCanvas" width="640" height="360"></canvas>
+      <div class="cm-aviso" id="cmAviso" hidden></div>
+      <div class="cm-intro" id="cmIntro">
+        <canvas id="cmRetrato" width="120" height="150" aria-label="Personagem escolhido"></canvas>
+        <h3 id="cmIntroTitulo">Ajude a Tia Vitória!</h3>
+        <p>Pegue as notas 🎵, encontre os 6 instrumentos e chegue ao <b>Castelo da Música</b>.
+        Pule em cima dos Desafinados para afiná-los! Você tem <b>3 corações</b>: esbarrar num Desafinado ou cair num buraco tira um.</p>
+        <div class="cm-quem cm-fases" id="cmFases" aria-label="Escolha a fase"></div>
+        <div class="cm-quem">
+          <button type="button" class="cm-chip" id="cmUsarVitoria">👩🏽 Tia Vitória</button>
+          <button type="button" class="cm-chip" id="cmUsarMeu">🎨 Criar meu personagem</button>
+        </div>
+        <div class="cm-criador" id="cmCriador" hidden></div>
+        <p class="cm-dica">Toque rápido no pular = pulinho; segure = pulo alto. No computador: setas ← → e espaço.</p>
+        <button class="btn primary" id="cmComecar">Começar</button>
+      </div>
+    </div>
+    <div class="cm-controles">
+      <div>
+        <button class="cm-botao" data-tecla="esq" aria-label="Andar para a esquerda">◀</button>
+        <button class="cm-botao" data-tecla="dir" aria-label="Andar para a direita">▶</button>
+      </div>
+      <button class="cm-botao cm-pulo" data-tecla="pulo" aria-label="Pular">⤒<span>pular</span></button>
+    </div>
+  </section>
+
+  <!-- AJUSTES (acessibilidade sensorial) -->
+  <section id="screen-ajustes" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="lb-head">
+      <h2>⚙️ Ajustes</h2>
+      <p id="ajParaQuem"></p>
+    </div>
+
+    <div class="aj-bloco">
+      <div class="aj-titulo">🔊 Volume</div>
+      <div class="aj-volume">
+        <input type="range" id="ajVolume" min="0" max="100" step="5" aria-label="Volume do jogo">
+        <span id="ajVolumeNum">80%</span>
+      </div>
+      <p class="aj-dica">O botão 🔊 no canto da tela liga e desliga o som a qualquer momento.</p>
+    </div>
+
+    <label class="aj-opcao"><input type="checkbox" data-aj="calmo">
+      <span class="aj-texto"><b>🌙 Modo calmo</b><span>Sons mais baixos e suaves; o som de erro vira uma notinha delicada, sem sons graves ou repentinos.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="semPressa">
+      <span class="aj-texto"><b>🐢 Sem pressa</b><span>Corrida de ritmo, Pare na hora certa, Som ou silêncio, Bate no tempo e Tambores em fila dão o dobro de tempo e não aceleram.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="casteloTranquilo">
+      <span class="aj-texto"><b>🏰 Castelo tranquilo</b><span>No Castelo da Música não há Desafinados e não se perde coração: quem cai no buraco só volta e tenta de novo.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="falar">
+      <span class="aj-texto"><b>🗣️ Ler instruções em voz alta</b><span>Cada tela fala o nome do jogo e o que fazer. O botão 🗣️ no canto repete.</span></span></label>
+    <label class="aj-opcao"><input type="checkbox" data-aj="avisar">
+      <span class="aj-texto"><b>🗓️ Avisar antes de mudar</b><span>Antes de começar um jogo ou uma fase, mostra o que vem a seguir e espera a criança tocar em "Vamos!".</span></span></label>
+
+    <div class="aj-botoes">
+      <button class="btn primary" id="ajTestarSom">▶ Testar o som</button>
+      <button class="btn ghost" id="ajRestaurar">Voltar ao padrão</button>
+    </div>
+  </section>
+
+  <section id="screen-result" hidden>
+    <div class="result">
+      <div class="big" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">Muito bem!</h2>
+      <p id="resultText">Você acertou <span id="finalScore">0</span> de 5 rodadas.</p>
+      <p class="rank" id="resultRank"></p>
+      <div class="result-btns">
+        <button class="btn primary" id="resultProxima" hidden>Próxima fase →</button>
+        <button class="btn primary" data-action="replay">Jogar de novo</button>
+        <button class="btn ghost" data-nav="leaderboard">Ver quadro geral</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section id="screen-leaderboard" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="lb-head">
+      <h2>🏆 Quadro geral</h2>
+      <p>Melhores resultados de cada jogador</p>
+      <p class="lb-origem" id="lbOrigem"></p>
+    </div>
+    <div class="section-label">🥁 Qual instrumento está tocando?</div>
+    <div class="lb-list" id="lbListQuiz"></div>
+    <div class="section-label" style="margin-top:22px;">🎶 Complete a música</div>
+    <div class="lb-list" id="lbListComplete"></div>
+    <div class="section-label" style="margin-top:22px;">🧠 Memória musical</div>
+    <div class="lb-list" id="lbListMemory"></div>
+    <div class="section-label" style="margin-top:22px;">👏 Siga o ritmo</div>
+    <div class="lb-list" id="lbListRhythm"></div>
+    <div class="section-label" style="margin-top:22px;">🔎 Encontre o par</div>
+    <div class="lb-list" id="lbListPair"></div>
+    <div class="section-label" style="margin-top:22px;">🧠 Repita a sequência</div>
+    <div class="lb-list" id="lbListSequence"></div>
+    <div class="section-label" style="margin-top:22px;">🥁 Conte as batidas</div>
+    <div class="lb-list" id="lbListBeats"></div>
+    <div class="section-label" style="margin-top:22px;">🔍 O que sumiu?</div>
+    <div class="lb-list" id="lbListMissing"></div>
+    <div class="section-label" style="margin-top:22px;">🔊 Alto ou baixo?</div>
+    <div class="lb-list" id="lbListVolume"></div>
+    <div class="section-label" style="margin-top:22px;">🎵 Grave ou agudo?</div>
+    <div class="lb-list" id="lbListPitch"></div>
+    <div class="section-label" style="margin-top:22px;">👂 De onde veio o som?</div>
+    <div class="lb-list" id="lbListDirection"></div>
+    <div class="section-label" style="margin-top:22px;">⏱️ Rápido ou devagar?</div>
+    <div class="lb-list" id="lbListSpeed"></div>
+    <div class="section-label" style="margin-top:22px;">🤫 Som ou silêncio?</div>
+    <div class="lb-list" id="lbListSilence"></div>
+    <div class="section-label" style="margin-top:22px;">🔍 Encontre a Nota Perdida</div>
+    <div class="lb-list" id="lbListLostNote"></div>
+    <div class="section-label" style="margin-top:22px;">🖼️ Complete o Desenho</div>
+    <div class="lb-list" id="lbListDrawing"></div>
+    <div class="section-label" style="margin-top:22px;">〰️ Siga a Pauta</div>
+    <div class="lb-list" id="lbListPath"></div>
+    <div class="section-label" style="margin-top:22px;">🕺 Pare na hora certa</div>
+    <div class="lb-list" id="lbListFreeze"></div>
+    <div class="section-label" style="margin-top:22px;">🥁 Tambores em fila</div>
+    <div class="lb-list" id="lbListDrumRow"></div>
+    <div class="section-label" style="margin-top:22px;">🏃 Corrida de ritmo</div>
+    <div class="lb-list" id="lbListTempo"></div>
+    <div class="section-label" style="margin-top:22px;">❤️ Como estou me sentindo?</div>
+    <div class="lb-list" id="lbListFeelScenario"></div>
+    <div class="section-label" style="margin-top:22px;">😊 Qual é essa emoção?</div>
+    <div class="lb-list" id="lbListFeelFace"></div>
+    <div class="section-label" style="margin-top:22px;">🎵 Som ou emoção?</div>
+    <div class="lb-list" id="lbListFeelSound"></div>
+    <div class="section-label" style="margin-top:22px;">🎤 Complete a Canção</div>
+    <div class="lb-list" id="lbListSongComplete"></div>
+    <div class="section-label" style="margin-top:22px;">🎶 Rima Rítmica</div>
+    <div class="lb-list" id="lbListRhyme"></div>
+    <div class="section-label" style="margin-top:22px;">❓ Qual Palavra Sumiu?</div>
+    <div class="lb-list" id="lbListMissingWord"></div>
+    <div class="section-label" style="margin-top:22px;">🥊 Batalha das Sílabas</div>
+    <div class="lb-list" id="lbListSyllables"></div>
+    <div class="section-label" style="margin-top:22px;">📖 História Musical</div>
+    <div class="lb-list" id="lbListStory"></div>
+    <div class="section-label" style="margin-top:22px;">🕵️ Quem Sou Eu?</div>
+    <div class="lb-list" id="lbListWhoAmI"></div>
+    <div class="section-label" style="margin-top:22px;">🔢 Conte os Ritmos</div>
+    <div class="lb-list" id="lbListCountRhythms"></div>
+    <div class="section-label" style="margin-top:22px;">➕ Complete a Sequência</div>
+    <div class="lb-list" id="lbListNumSequence"></div>
+    <div class="section-label" style="margin-top:22px;">⚖️ Mais ou Menos?</div>
+    <div class="lb-list" id="lbListMoreLess"></div>
+    <div class="section-label" style="margin-top:22px;">🛒 Mercadinho Musical</div>
+    <div class="lb-list" id="lbListMarket"></div>
+    <div class="section-label" style="margin-top:22px;">🔺 Formas em Movimento</div>
+    <div class="lb-list" id="lbListShapes"></div>
+    <div class="section-label" style="margin-top:22px;">🎼 Desafio do Compasso</div>
+    <div class="lb-list" id="lbListCompass"></div>
+  </section>
+
+  <footer class="creditos">
+    Sons de instrumentos: FluidR3_GM, de Frank Wen
+    (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>).
+  </footer>
+
+</div>
+
+<script src="js/sons-dados.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/config-ranking.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/games/musicais.js"></script>
+<script src="js/games/memoria.js"></script>
+<script src="js/games/auditiva.js"></script>
+<script src="js/games/visual.js"></script>
+<script src="js/games/ritmo.js"></script>
+<script src="js/games/emocoes.js"></script>
+<script src="js/games/linguagem.js"></script>
+<script src="js/games/matematica.js"></script>
+<script src="js/games/criativas.js"></script>
+<script src="js/games/jogos.js"></script>
+<script src="js/sprites-dados.js"></script>
+<script src="js/personagens.js"></script>
+<script src="js/fase3-dados.js"></script>
+<script src="js/games/castelo.js"></script>
+</body>
+</html>
