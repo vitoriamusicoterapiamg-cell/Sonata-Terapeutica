@@ -359,7 +359,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 #cmCanvas[hidden]{display:none;}
 .cm-aviso{
   position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:90%;
-  background:rgba(34,26,51,0.85);color:var(--paper);font-size:13.5px;font-weight:600;
+  background:rgba(36,91,69,0.92);color:var(--paper);font-size:13.5px;font-weight:600;
   padding:7px 14px;border-radius:20px;text-align:center;pointer-events:none;
 }
 .cm-intro{
@@ -447,6 +447,54 @@ body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{max-width:640
   .cm-controles .cm-botao{pointer-events:auto;opacity:0.78;}
   /* durante a abertura (escolha de personagem) os botões não aparecem */
   #screen-castelo:has(#cmIntro:not([hidden])) .cm-controles{display:none;}
+}
+
+/* ===== Castelo no celular (dez/2026): durante o jogo a tela toda é do jogo ===== */
+#screen-castelo.cm-jogando{
+  position:fixed;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;
+  padding:max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  box-sizing:border-box;overflow:hidden;
+}
+html:has(#screen-castelo.cm-jogando:not([hidden])), body:has(#screen-castelo.cm-jogando:not([hidden])){overflow:hidden;}
+body:has(#screen-castelo.cm-jogando:not([hidden])) .aj-flutuante{display:none;}
+#screen-castelo.cm-jogando > .back, #screen-castelo.cm-jogando .game-head,
+#screen-castelo.cm-jogando .cm-placar, #screen-castelo.cm-jogando .cm-controles, #screen-castelo.cm-jogando .cm-palco{width:100%;max-width:none;}
+#screen-castelo.cm-jogando .cm-topo{display:flex;align-items:center;gap:10px;}
+#screen-castelo.cm-jogando > .back{padding:4px 0;margin:0;text-align:left;width:auto;}
+#screen-castelo.cm-jogando .game-head{margin:0 0 4px;}
+#screen-castelo.cm-jogando .game-head h2{font-size:20px;margin:0;}
+#screen-castelo.cm-jogando .cm-placar{flex-wrap:nowrap;gap:6px;margin-bottom:6px;font-size:13px;}
+#screen-castelo.cm-jogando .cm-instr{font-size:15px;gap:1px;min-width:0;}
+#screen-castelo.cm-jogando .cm-vol input{width:64px;}
+#screen-castelo.cm-jogando .cm-vidas{font-size:14px;letter-spacing:0;white-space:nowrap;}
+#screen-castelo.cm-jogando .cm-palco{
+  flex:1 1 auto;min-height:0;min-width:0;margin:0;border:none;border-radius:0;background:transparent;
+  display:flex;justify-content:center;align-items:flex-start;
+}
+#screen-castelo.cm-jogando #cmCanvas{border-radius:16px;border:1.5px solid var(--line);box-sizing:border-box;}
+#screen-castelo.cm-jogando .cm-controles{margin-top:10px;}
+/* botões na paleta da Sonata: setas em verde esmeralda, pular em amarelo sol */
+.cm-botao{background:var(--esmeralda, #39765A);color:#F7F6F0;box-shadow:0 4px 0 var(--floresta, #245B45);}
+.cm-botao svg{display:block;}
+.cm-botao.apertado{background:var(--floresta, #245B45);transform:translateY(3px);box-shadow:0 1px 0 var(--floresta, #245B45);}
+#screen-castelo .cm-pulo{background:var(--sol, #F5CF72);color:var(--floresta, #245B45);box-shadow:0 4px 0 #D9AE48;font-size:28px;font-weight:700;}
+#screen-castelo .cm-pulo.apertado{background:#EDBF55;box-shadow:0 1px 0 #D9AE48;}
+@media (orientation: portrait){
+  #screen-castelo.cm-jogando .cm-botao{width:80px;height:80px;}
+  #screen-castelo.cm-jogando .cm-pulo{width:96px;height:96px;}
+}
+@media (orientation: landscape){
+  /* deitado: só uma linha em cima (voltar + placar) e os botões nos cantos, ao lado do jogo */
+  #screen-castelo.cm-jogando .game-head{display:none;}
+  #screen-castelo.cm-jogando > .back{position:absolute;top:max(6px, env(safe-area-inset-top));left:max(10px, env(safe-area-inset-left));z-index:6;}
+  #screen-castelo.cm-jogando .cm-placar{padding-left:84px;}
+  #screen-castelo.cm-jogando .cm-controles{
+    left:max(10px, env(safe-area-inset-left));right:max(10px, env(safe-area-inset-right));bottom:max(10px, env(safe-area-inset-bottom));margin:0 !important;
+  }
+  #screen-castelo.cm-jogando .cm-controles .cm-botao{opacity:0.95;width:64px;height:64px;}
+  #screen-castelo.cm-jogando .cm-controles .cm-pulo{width:78px;height:78px;}
+  #screen-castelo.cm-jogando .cm-controles > div{gap:10px;}
+  #screen-castelo.cm-jogando .cm-palco{padding:0 148px;box-sizing:border-box;}
 }
 
 /* ---------- ajustes ---------- */
@@ -1362,8 +1410,8 @@ h1,h2,h3{color:var(--floresta);}
     </div>
     <div class="cm-controles">
       <div>
-        <button class="cm-botao" data-tecla="esq" aria-label="Andar para a esquerda">◀</button>
-        <button class="cm-botao" data-tecla="dir" aria-label="Andar para a direita">▶</button>
+        <button class="cm-botao" data-tecla="esq" aria-label="Andar para a esquerda"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M16.5 4.5v15L5 12z" fill="currentColor"/></svg></button>
+        <button class="cm-botao" data-tecla="dir" aria-label="Andar para a direita"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7.5 4.5v15L19 12z" fill="currentColor"/></svg></button>
       </div>
       <button class="cm-botao cm-pulo" data-tecla="pulo" aria-label="Pular">⤒<span>pular</span></button>
     </div>
@@ -7666,6 +7714,7 @@ function startCastelo(){
   cmEscolherFase(cmFase);
   cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   document.getElementById('cmIntro').hidden = false;
+  document.getElementById('screen-castelo').classList.remove('cm-jogando');
   document.getElementById('cmCanvas').hidden = true;
   document.getElementById('cmAviso').hidden = true;
   cmAtualizarPlacar();
@@ -7685,6 +7734,8 @@ document.getElementById('cmComecar').addEventListener('click', async ()=>{
   if(document.getElementById('screen-castelo').hidden) return;   // saiu enquanto preparava
   document.getElementById('cmIntro').hidden = true;
   document.getElementById('cmCanvas').hidden = false;
+  document.getElementById('screen-castelo').classList.add('cm-jogando');
+  window.scrollTo(0, 0);
   cmAjustarCanvas();
   cm.inicio = performance.now();
   cmIniciarLoop();
@@ -7695,17 +7746,34 @@ function cmAjustarCanvas(){
   const canvas = document.getElementById('cmCanvas');
   const palco = document.querySelector('#screen-castelo .cm-palco');
   // celular em pé: mostra um trecho menor da fase (tudo aparece maior); senão, o trecho normal
+  const jogando = document.getElementById('screen-castelo').classList.contains('cm-jogando');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if(jogando){
+    // durante o jogo: o jogo ocupa todo o espaço que sobra (em pé, mostra um trecho mais curto e tudo fica maior)
+    const r = palco.getBoundingClientRect(), est = getComputedStyle(palco);
+    const aw = Math.max(200, r.width - parseFloat(est.paddingLeft) - parseFloat(est.paddingRight));
+    const ah = Math.max(150, r.height - parseFloat(est.paddingTop) - parseFloat(est.paddingBottom));
+    cmVW = Math.round(Math.max(330, Math.min(640, CM_H * aw / ah)));
+    const largura = Math.floor(Math.min(aw, ah * cmVW / CM_H));
+    canvas.style.aspectRatio = 'auto';
+    canvas.style.width = largura + 'px';
+    canvas.style.height = Math.floor(largura * CM_H / cmVW) + 'px';
+    canvas.width = Math.round(largura * dpr);
+    canvas.height = Math.round(largura * dpr * CM_H / cmVW);
+    return;
+  }
+  canvas.style.width = canvas.style.height = '';
   cmVW = Math.min(window.innerWidth, window.innerHeight * 1.9) < 600 ? 480 : 640;
   document.getElementById('screen-castelo').style.setProperty('--cm-aspecto', String(cmVW / CM_H));
   canvas.style.aspectRatio = cmVW + ' / ' + CM_H;
   // desenha na resolução real da tela (o jogo fica nítido mesmo bem grande)
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const largura = Math.max(320, palco.clientWidth || 640);
   canvas.width = Math.round(largura * dpr);
   canvas.height = Math.round(largura * dpr * CM_H / cmVW);
 }
 document.querySelector('#screen-castelo .cm-palco').addEventListener('contextmenu', ev=> ev.preventDefault());
 window.addEventListener('resize', ()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } });
+window.addEventListener('orientationchange', ()=> setTimeout(()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } }, 350));
 
 const CM_MAPA_TECLAS = {ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir', ArrowUp:'pulo', KeyW:'pulo', Space:'pulo'};
 window.addEventListener('keydown', ev=>{
