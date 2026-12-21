@@ -497,6 +497,38 @@ body:has(#screen-castelo.cm-jogando:not([hidden])) .aj-flutuante{display:none;}
   #screen-castelo.cm-jogando .cm-palco{padding:0 148px;box-sizing:border-box;}
 }
 
+/* ===== botões por cima do jogo e botão Jogar (dez/2026) ===== */
+.cm-tela{position:relative;display:block;}
+.cm-tela:has(#cmCanvas[hidden]){display:none;}
+#screen-castelo.cm-jogando .cm-palco{align-items:center;padding:0 !important;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles{
+  position:absolute !important;left:10px !important;right:10px !important;bottom:10px !important;top:auto !important;
+  width:auto !important;margin:0 !important;pointer-events:none;z-index:5;
+}
+#screen-castelo.cm-jogando .cm-tela .cm-controles .cm-botao{pointer-events:auto;opacity:0.82;width:62px;height:62px;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles .cm-pulo{width:74px;height:74px;font-size:24px;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles > div{gap:10px;}
+#screen-castelo.cm-jogando .cm-tela .cm-botao svg{width:26px;height:26px;}
+.cm-tela:has(#cmPlay:not([hidden])) .cm-controles{display:none !important;}
+.cm-play{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;
+  width:120px;height:120px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--esmeralda, #39765A);color:#F7F6F0;box-shadow:0 6px 0 var(--floresta, #245B45), 0 0 0 10px rgba(247,246,240,0.55);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 15px 'Work Sans',sans-serif;
+  animation:cmPlayPulso 1.6s ease-in-out infinite;
+}
+.cm-play svg{margin-left:6px;}
+.cm-play:active{transform:translate(-50%,-46%);box-shadow:0 2px 0 var(--floresta, #245B45), 0 0 0 10px rgba(247,246,240,0.55);}
+@keyframes cmPlayPulso{50%{box-shadow:0 6px 0 var(--floresta, #245B45), 0 0 0 18px rgba(247,246,240,0.35);}}
+@media (prefers-reduced-motion: reduce){.cm-play{animation:none;}}
+@media (orientation: landscape){
+  #screen-castelo.cm-jogando .cm-tela .cm-controles{bottom:6px !important;left:8px !important;right:8px !important;}
+  #screen-castelo.cm-jogando .cm-tela .cm-controles .cm-botao{width:52px;height:52px;opacity:0.78;}
+  #screen-castelo.cm-jogando .cm-tela .cm-controles .cm-pulo{width:62px;height:62px;font-size:20px;}
+  #screen-castelo.cm-jogando .cm-tela .cm-botao svg{width:22px;height:22px;}
+  .cm-play{width:96px;height:96px;}
+}
+
 /* ---------- ajustes ---------- */
 .ajustes-card{background:var(--teal);margin-bottom:12px;}
 .aj-bloco, .aj-opcao{display:block;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
@@ -1391,8 +1423,11 @@ h1,h2,h3{color:var(--floresta);}
       <span class="cm-vidas" id="cmVidas" title="Chances">❤️❤️❤️</span>
     </div>
     <div class="cm-palco">
-      <canvas id="cmCanvas" width="640" height="360"></canvas>
-      <div class="cm-aviso" id="cmAviso" hidden></div>
+      <div class="cm-tela" id="cmTela">
+        <canvas id="cmCanvas" width="640" height="360"></canvas>
+        <div class="cm-aviso" id="cmAviso" hidden></div>
+        <button type="button" class="cm-play" id="cmPlay" hidden aria-label="Jogar"><svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><path d="M8 4.5v15L20 12z" fill="currentColor"/></svg><span>Jogar</span></button>
+      </div>
       <div class="cm-intro" id="cmIntro">
         <canvas id="cmRetrato" width="120" height="150" aria-label="Personagem escolhido"></canvas>
         <h3 id="cmIntroTitulo">Ajude a Tia Vitória!</h3>
@@ -7714,6 +7749,7 @@ function startCastelo(){
   cmEscolherFase(cmFase);
   cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   document.getElementById('cmIntro').hidden = false;
+  document.getElementById('cmPlay').hidden = true;
   document.getElementById('screen-castelo').classList.remove('cm-jogando');
   document.getElementById('cmCanvas').hidden = true;
   document.getElementById('cmAviso').hidden = true;
@@ -7737,6 +7773,14 @@ document.getElementById('cmComecar').addEventListener('click', async ()=>{
   document.getElementById('screen-castelo').classList.add('cm-jogando');
   window.scrollTo(0, 0);
   cmAjustarCanvas();
+  cmDesenhar();
+  document.getElementById('cmPlay').hidden = false;
+});
+document.getElementById('cmPlay').addEventListener('click', ()=>{
+  if(!cm || document.getElementById('screen-castelo').hidden) return;
+  try{ getCtx(); }catch(e){}
+  document.getElementById('cmPlay').hidden = true;
+  cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   cm.inicio = performance.now();
   cmIniciarLoop();
 });
@@ -7753,7 +7797,7 @@ function cmAjustarCanvas(){
     const r = palco.getBoundingClientRect(), est = getComputedStyle(palco);
     const aw = Math.max(200, r.width - parseFloat(est.paddingLeft) - parseFloat(est.paddingRight));
     const ah = Math.max(150, r.height - parseFloat(est.paddingTop) - parseFloat(est.paddingBottom));
-    cmVW = Math.round(Math.max(330, Math.min(640, CM_H * aw / ah)));
+    cmVW = Math.round(Math.max(300, Math.min(640, CM_H * aw / ah)));
     const largura = Math.floor(Math.min(aw, ah * cmVW / CM_H));
     canvas.style.aspectRatio = 'auto';
     canvas.style.width = largura + 'px';
@@ -7772,6 +7816,7 @@ function cmAjustarCanvas(){
   canvas.height = Math.round(largura * dpr * CM_H / cmVW);
 }
 document.querySelector('#screen-castelo .cm-palco').addEventListener('contextmenu', ev=> ev.preventDefault());
+document.getElementById('cmTela').appendChild(document.querySelector('#screen-castelo .cm-controles'));   // botões por cima do jogo
 window.addEventListener('resize', ()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } });
 window.addEventListener('orientationchange', ()=> setTimeout(()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } }, 350));
 
