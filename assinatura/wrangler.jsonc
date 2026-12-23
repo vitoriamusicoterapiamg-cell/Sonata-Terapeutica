@@ -9,6 +9,8 @@
   "build": { "command": "node montar.mjs" },
   // Este número só diz qual é o banco; não é senha e não dá acesso a ele.
   "d1_databases": [{ "binding": "BANCO", "database_name": "sonata-terapeutica-banco", "database_id": "af27fbe8-ef77-4a4d-b9d1-2de1d6b9e5b9" }],
+  // Reconhecimento de voz (Workers AI). Limites de uso em src/servidor.js.
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "publicar",
     "binding": "ARQUIVOS",

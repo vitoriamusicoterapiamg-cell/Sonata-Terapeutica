@@ -18,6 +18,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 | `src/servidor.js` | confere códigos, aparelhos e validade; painel |
 | `app/assinatura.*`, `app/tela.html`, `app/cartao.html` | cadeados e tela do código |
 | `app/perfis.*` | perfis das crianças, guardados só no aparelho |
+| `app/fala.*`, `app/fala-comparar.js` | atividade "Fale com a Tia Vitória" |
 | `app/painel.*` | painel em `/painel` |
 
 ## Regras
@@ -37,6 +38,15 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - `PAINEL_LOGIN` e `PAINEL_SENHA` (12 letras ou mais) são segredos da Cloudflare. Nunca escrever no repositório.
 - Não tirar `/pago/*` de `run_worker_first` em `wrangler.jsonc`: isso abriria os jogos pagos.
 
+## Fale com a Tia Vitória (em teste)
+
+- O cartão só aparece abrindo o site com `?fala` no fim do endereço. Para liberar a todos, tire `FALA_TESTE` de `app/fala.js`.
+- O aparelho grava até 6 s e manda para `/api/fala`. O servidor pede o texto ao Workers AI (Whisper) e devolve. O áudio não é gravado em lugar nenhum.
+- O texto entendido fica só no aparelho, em "Para a pessoa adulta", para medir quanto o reconhecimento acerta.
+- Limites por dia: 200 falas por conta e 2.000 no total, para caber na cota gratuita da Cloudflare.
+- A comparação não avalia articulação. A tela nunca diz "errado", e um adulto pode confirmar a fala.
+- A voz vem das gravações em `app/voz/` (`gato.mp3`, `gato-devagar.mp3`, `muito-bem.mp3`). O que não tiver arquivo sai na voz do aparelho.
+
 ## Testar no computador
 
 ```
@@ -44,6 +54,7 @@ npm install
 printf 'PAINEL_LOGIN=teste\nPAINEL_SENHA=uma-senha-so-de-teste\n' > .dev.vars
 npm run testar              # regras do servidor, com banco temporário
 npm run local               # abre em http://localhost:8787
+node testes/fala.cjs        # "Fale com a Tia Vitória", com microfone de mentira (com o "local" ligado)
 node testes/telas.cjs       # abre todos os jogos em tela de celular (com o "local" ligado; precisa do Playwright)
 ```
 
@@ -51,4 +62,5 @@ node testes/telas.cjs       # abre todos os jogos em tela de celular (com o "loc
 
 Na Cloudflare, importe este repositório em Workers, com a pasta raiz `assinatura` e o comando `npx wrangler deploy`.
 O banco `BANCO` deve ser criado na primeira publicação. Depois, cadastre os dois segredos em Settings → Variables and Secrets.
+Nos testes no computador o reconhecimento de voz é falso (`testes/servidor-com-voz-falsa.js`). O de verdade só roda publicado.
 Ainda não testado na conta real: confira se `/pago/jogos.js` responde 401 sem código antes de divulgar o endereço.

@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "montar": "node montar.mjs",
-    "local": "npm run montar && wrangler dev",
+    "local": "npm run montar && wrangler dev testes/servidor-com-voz-falsa.js --local",
     "publicar": "wrangler deploy",
-    "testar": "npm run montar && node testes/testar.mjs"
+    "testar": "npm run montar && node testes/comparar.mjs && node testes/testar.mjs"
   },
   "devDependencies": {
     "acorn": "8.19.2",

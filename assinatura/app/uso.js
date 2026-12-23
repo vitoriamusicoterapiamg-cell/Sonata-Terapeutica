@@ -2,7 +2,7 @@
 // Vai para o servidor: jogo, tempo, se terminou e acertos, na conta da pessoa responsável.
 // O apelido e o perfil da criança NUNCA entram aqui.
 const USO_FILA_CHAVE = 'sonata_uso_fila', USO_PARADO = 2 * 60e3;      // depois de 2 min sem toque, o tempo para de contar
-const USO_FORA = ['home', 'category', 'result', 'leaderboard', 'ajustes', 'assinar', 'perfis', 'boasvindas'];
+const USO_FORA = ['home', 'category', 'result', 'leaderboard', 'ajustes', 'assinar', 'perfis', 'boasvindas', 'fala'];
 const USO_LIVRES = ['mymusic', 'paintsound', 'band', 'createinstrument', 'drawmusic', 'composerhythm', 'mimic', 'diary'];   // não têm fim
 const USO_FINAIS = {tttStatus: /venceu|Empate/, wsStatus: /todas as palavras/, mzStatus: /Você chegou/, bgStatus: /BINGO/, ssResult: /\S/, mgPrompt: /Pronto/};   // terminam sem tela de resultado
 let uso = null, usoNome = '', usoToque = Date.now(), usoMarca = Date.now();
@@ -51,7 +51,8 @@ async function usoEnviar(){
 }
 function usoComecar(tela){
   const jogo = categories.flatMap(c=> c.games).find(g=> g.start === ultimoJogo);
-  if(jogo) usoNome = jogo.name;              // o Castelo troca ultimoJogo por outra função: vale o último nome
+  if(ultimoJogo && ultimoJogo.nomeUso) usoNome = ultimoJogo.nomeUso;
+  else if(jogo) usoNome = jogo.name;              // o Castelo troca ultimoJogo por outra função: vale o último nome
   if(!usoNome) return;
   uso = {chave: crypto.randomUUID(), jogo: usoNome, inicio: Date.now(), ms: 0, fim: USO_LIVRES.includes(tela) ? 'livre' : 'metade', acertos: 0, erros: 0, mede: false};
   usoMarca = usoToque = Date.now();
