@@ -30,13 +30,19 @@ const TABELAS = [
   // o que o sistema entendeu em cada fala, só para o painel; dono como em usos
   `CREATE TABLE IF NOT EXISTS respostas_fala (
     chave TEXT NOT NULL, dono INTEGER NOT NULL, quando INTEGER NOT NULL, palavra TEXT NOT NULL, modo TEXT NOT NULL,
-    resultado TEXT NOT NULL, entendido TEXT NOT NULL, PRIMARY KEY (dono, chave)) WITHOUT ROWID`,
+    resultado TEXT NOT NULL, entendido TEXT NOT NULL, crianca INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dono, chave)) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS respostas_fala_quando ON respostas_fala (quando)`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
 let tabelasProntas;
-const preparar = db => tabelasProntas ||= db.batch(TABELAS.map(t => db.prepare(t))).catch(e => { tabelasProntas = null; throw e; });
+// a tabela publicada em 23/12/2026 ainda não tinha o número da criança
+async function criarTabelas(db) {
+  await db.batch(TABELAS.map(t => db.prepare(t)));
+  if (await db.prepare("SELECT 1 FROM pragma_table_info('respostas_fala') WHERE name = 'crianca'").first()) return;
+  await db.prepare('ALTER TABLE respostas_fala ADD COLUMN crianca INTEGER NOT NULL DEFAULT 0').run().catch(e => { if (!/duplicate column/i.test(String(e))) throw e; });
+}
+const preparar = db => tabelasProntas ||= criarTabelas(db).catch(e => { tabelasProntas = null; throw e; });
 
 const json = (dados, status = 200, cabecalhos = {}) => new Response(JSON.stringify(dados), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cabecalhos },
@@ -253,10 +259,11 @@ async function ouvirFala(req, env, agora, dono, maximo, cheio) {
   }
 }
 
-// Resultado de cada fala, por conta, para a profissional acompanhar. Sem áudio, apelido ou perfil.
+// Resultado de cada fala, por conta, para a profissional acompanhar. Sem áudio nem apelido: a criança é só um número.
 // Do texto entendido ficam só as 3 primeiras palavras: uma frase solta poderia trazer algo pessoal.
 const GUARDAR_FALA = 365 * DIA, MAX_RESPOSTAS_DIA = 400;
 const curto = t => String(t || '').replace(/[^\p{L}\p{M}\p{N} ,.?!-]/gu, ' ').trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 40);
+const numeroCrianca = n => Number.isInteger(n) && n >= 1 && n <= 12 ? n : 0;   // 0: sem número
 async function registrarFala(req, env, agora) {
   const db = env.BANCO, c = lerCookie(req, 'sonata');
   const { falas } = await req.json();
@@ -266,10 +273,10 @@ async function registrarFala(req, env, agora) {
     && typeof f.palavra === 'string' && /^[\p{L}-]{1,30}$/u.test(f.palavra) && ['olhe', 'escute'].includes(f.modo)
     && ['reconheceu', 'nao', 'adulto'].includes(f.resultado) && f.quando > agora - GUARDAR_FALA && f.quando < agora + DIA);
   if (!boas.length) return erro(400, 'Nada para registrar.');
-  await db.batch([...boas.map(f => db.prepare(`INSERT INTO respostas_fala (chave, dono, quando, palavra, modo, resultado, entendido)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE (SELECT COUNT(*) FROM respostas_fala WHERE dono = ?2 AND quando > ?8) < ${MAX_RESPOSTAS_DIA}
+  await db.batch([...boas.map(f => db.prepare(`INSERT INTO respostas_fala (chave, dono, quando, palavra, modo, resultado, entendido, crianca)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?9 WHERE (SELECT COUNT(*) FROM respostas_fala WHERE dono = ?2 AND quando > ?8) < ${MAX_RESPOSTAS_DIA}
     ON CONFLICT (dono, chave) DO NOTHING`)
-    .bind(f.chave, a.responsavel, Math.min(agora, Math.round(f.quando)), f.palavra, f.modo, f.resultado, curto(f.entendido), agora - DIA)),
+    .bind(f.chave, a.responsavel, Math.min(agora, Math.round(f.quando)), f.palavra, f.modo, f.resultado, curto(f.entendido), agora - DIA, numeroCrianca(f.crianca))),
     db.prepare('DELETE FROM respostas_fala WHERE quando < ?').bind(agora - GUARDAR_FALA)]);
   return json({ ok: true });
 }
@@ -417,15 +424,15 @@ async function painel(req, env, rota, agora) {
   }
   if (rota === 'fala') {
     const desde = agora - (inteiro(corpo.dias, 365) || 30) * DIA;
-    const { results } = await db.prepare(`SELECT f.dono, COALESCE(r.nome, c.nome) AS nome, f.palavra, COUNT(*) AS vezes,
+    const { results } = await db.prepare(`SELECT f.dono, f.crianca, COALESCE(r.nome, c.nome) AS nome, COALESCE(r.whatsapp, c.whatsapp) AS whatsapp, f.palavra, COUNT(*) AS vezes,
         SUM(f.resultado = 'reconheceu') AS reconhecidas, SUM(f.resultado = 'nao') AS outras, SUM(f.resultado = 'adulto') AS adulto,
         json_group_array(DISTINCT CASE WHEN f.resultado = 'nao' THEN f.entendido END) AS entendidos, MAX(f.quando) AS ultimo
       FROM respostas_fala f LEFT JOIN responsaveis r ON r.id = f.dono LEFT JOIN contas c ON c.id = -f.dono
-      WHERE f.quando >= ? AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY f.dono, f.palavra`).bind(desde).all();
+      WHERE f.quando >= ? AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY f.dono, f.crianca, f.palavra`).bind(desde).all();
     return json({ linhas: results.map(l => ({ ...l, entendidos: JSON.parse(l.entendidos).filter(t => t !== null).slice(0, 8) })) });
   }
   if (rota === 'fala/apagar') {
-    await db.prepare('DELETE FROM respostas_fala WHERE dono = ?').bind(Number(corpo.dono) || 0).run();
+    await db.prepare('DELETE FROM respostas_fala WHERE dono = ? AND crianca = ?').bind(Number(corpo.dono) || 0, numeroCrianca(corpo.crianca)).run();
     return json({ ok: true });
   }
   if (rota === 'recusar') {

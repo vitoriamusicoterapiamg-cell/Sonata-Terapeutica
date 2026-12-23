@@ -213,14 +213,15 @@ try {
     const ver = async () => (await P('fala', { dias: 30 })).j.linhas.filter(l => l.nome === 'Resposta Teste');
     assert.equal((await manda([fala(1)], null)).status, 401);
     for (const rota of ['fala', 'fala/apagar']) assert.equal((await pedir('/api/painel/' + rota, { corpo: { dias: 30 }, cookie })).status, 401, 'a família não lê as respostas');
-    assert.equal((await manda([fala(1, { apelido: 'Fulaninho' }), fala(2, { entendido: 'meu nome é Joãozinho Silva' }), fala(3, { palavra: 'arco-íris', resultado: 'reconheceu', entendido: 'Arco-íris.' }), fala(4, { resultado: 'adulto', entendido: '' })])).status, 200);
+    assert.equal((await manda([fala(1, { apelido: 'Fulaninho' }), fala(2, { entendido: 'meu nome é Joãozinho Silva' }), fala(3, { crianca: 2, palavra: 'arco-íris', resultado: 'reconheceu', entendido: 'Arco-íris.' }), fala(4, { resultado: 'adulto', entendido: '' })])).status, 200);
     await manda([fala(1)]);   // repetida: não conta duas vezes
     for (const ruim of [{ palavra: '=1+1' }, { modo: 'x' }, { resultado: 'x' }, { quando: 0 }, { chave: 'x' }]) assert.equal((await manda([fala(9, ruim)])).status, 400);
     let l = await ver(); assert.equal(l.length, 2); assert(!/Fulaninho|Joãozinho/.test(JSON.stringify(l)));
     const q = l.find(x => x.palavra === 'chave'); assert.deepEqual([q.vezes, q.reconhecidas, q.outras, q.adulto, q.entendidos.sort()], [3, 0, 2, 1, ['Chaves.', 'meu nome é']]);
+    assert.deepEqual([q.crianca, l.find(x => x !== q).crianca], [0, 2]);
     const pedido = (await P('lista')).j.pedidos.find(p => p.nome === 'Resposta Teste'), r = (await P('aprovar', { id: pedido.id, plano: 'mensal' })).j.responsavel;
     l = await ver(); assert.equal(l.length, 2, 'as respostas acompanham a conta aprovada');
-    await P('fala/apagar', { dono: l[0].dono }); assert.equal((await ver()).length, 0);
+    await P('fala/apagar', { dono: l[0].dono, crianca: 2 }); assert.deepEqual((await ver()).map(x => x.crianca), [0], 'apaga só uma criança'); await P('fala/apagar', { dono: l[0].dono, crianca: 0 }); assert.equal((await ver()).length, 0);
     await manda([fala(5)]); assert.equal((await ver()).length, 1); await P('excluir', { id: r.id });
     assert(!/sobrou/.test(String(sql("SELECT 'so' || 'brou' AS r FROM respostas_fala"))), 'excluir a conta apaga as respostas');
   });

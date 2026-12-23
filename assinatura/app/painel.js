@@ -195,8 +195,14 @@ async function carregarUso() {
   }));
 }
 // Planilha .csv com ponto e vírgula, que o Excel em português abre em colunas.
-function baixarPlanilha() {
+function baixarCsv(nome, linhas) {
   const celula = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const a = novo('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map(celula).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${nome}-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.csv`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function baixarPlanilha() {
   const numeros = l => [(l.segundos / 3600).toFixed(2).replace('.', ','), l.vezes, l.concluidos, l.metade, l.acertos || 0, l.erros || 0,
     porcento(l.acertos || 0, l.erros || 0) ?? '', data(l.ultimo)];
   const linhas = [['Responsável', 'Tipo', 'Jogo', 'Horas de uso', 'Partidas', 'Até o fim', 'Pela metade', 'Acertos', 'Erros', '% de acertos', 'Último uso']];
@@ -204,10 +210,7 @@ function baixarPlanilha() {
     linhas.push([c.nome, c.tipo, 'TODOS OS JOGOS', ...numeros(c.t)]);
     for (const l of c.linhas) linhas.push([c.nome, c.tipo, l.jogo, ...numeros(l)]);
   }
-  const a = novo('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map(celula).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = `uso-sonata-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.csv`;
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  baixarCsv('uso-sonata', linhas);
 }
 const tentar = fazer => async (...a) => { try { await fazer(...a); } catch (e) { avisar(e.message, true); window.scrollTo(0, 0); } };
 
@@ -250,16 +253,31 @@ function fraseFala(linhas) {
   return `${linhas.length} ${linhas.length === 1 ? 'palavra' : 'palavras'}. O sistema reconheceu ${sim} de ${sim + nao} falas` + (adulto ? ` e um adulto confirmou ${adulto}.` : '.');
 }
 const ouviu = l => l.entendidos.map(t => t ? `“${t}”` : 'nada').join(', ');
+const nomeCrianca = l => l.crianca ? 'Criança ' + l.crianca : 'Sem número';   // sem número: falas de antes da separação
+// um grupo por criança de cada responsável
+const donosDaFala = () => [...new Set(falas.map(l => l.dono + '/' + l.crianca))].map(g => falas.filter(l => l.dono + '/' + l.crianca === g).sort((a, b) => a.palavra.localeCompare(b.palavra, 'pt-BR')))
+  .sort((a, b) => a[0].nome.localeCompare(b[0].nome, 'pt-BR') || a[0].dono - b[0].dono || (a[0].crianca || 99) - (b[0].crianca || 99));
+// Uma linha por palavra, junto do total de cada criança. O WhatsApp separa duas pessoas com o mesmo nome.
+function baixarFala() {
+  const numeros = ([, sim, nao, adulto]) => [sim + nao, sim, nao, porcento(sim, nao) ?? '', adulto];
+  const linhas = [['Responsável', 'WhatsApp', 'Criança', 'Palavra', 'Falas', 'Reconhecidas', 'Não reconhecidas', '% reconhecidas', 'Adulto confirmou', 'Quando não reconheceu, entendeu', 'Última vez']];
+  for (const d of donosDaFala()) {
+    const quem = [d[0].nome, fone(d[0].whatsapp), nomeCrianca(d[0])];
+    linhas.push([...quem, 'TODAS AS PALAVRAS', ...numeros(totalFala(d)), '', data(Math.max(...d.map(l => l.ultimo)))]);
+    for (const l of d) linhas.push([...quem, l.palavra, ...numeros(totalFala([l])), ouviu(l), data(l.ultimo)]);
+  }
+  baixarCsv('fala-sonata', linhas);
+}
 async function carregarFala() {
   falas = (await pedir('fala', { dias: Number($('falaDias').value) })).linhas;
-  $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false;
-  const donos = [...new Set(falas.map(l => l.dono))].map(d => falas.filter(l => l.dono === d)).sort((a, b) => a[0].nome.localeCompare(b[0].nome, 'pt-BR'));
+  $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false; $('falaBaixar').hidden = !falas.length;
+  const donos = donosDaFala();
   $('falaLista').replaceChildren(...(donos.length ? donos.map(linhas => {
-    const e = novo('div', 'conta-uso'), b = novo('div', 'botoes'), dono = linhas[0].dono;
+    const e = novo('div', 'conta-uso'), b = novo('div', 'botoes'), { dono, crianca } = linhas[0];
     b.style.marginTop = '10px';
     b.append(botao('Ver o resumo', async () => abrirFala(linhas), 'cheio'),
-      comConfirmacao('Apagar respostas', 'Apagar de vez?', async () => { await pedir('fala/apagar', { dono }); await carregarFala(); avisar('Respostas apagadas.'); }, 'perigo'));
-    e.append(novo('div', 'nome', linhas[0].nome), novo('p', 'dados', fraseFala(linhas) + ` Última em ${data(Math.max(...linhas.map(l => l.ultimo)))}.`), b);
+      comConfirmacao('Apagar respostas', 'Apagar de vez?', async () => { await pedir('fala/apagar', { dono, crianca }); await carregarFala(); avisar('Respostas apagadas.'); }, 'perigo'));
+    e.append(novo('div', 'nome', `${linhas[0].nome} · ${nomeCrianca(linhas[0])}`), novo('p', 'dados', fraseFala(linhas) + ` Última em ${data(Math.max(...linhas.map(l => l.ultimo)))}.`), b);
     return e;
   }) : [novo('p', 'dados', 'Nenhuma fala neste período ainda.')]));
 }
@@ -272,13 +290,13 @@ function abrirFala(linhas) {
   corpo.append(...linhas.map(l => { const tr = novo('tr'); tr.append(...[l.palavra, `${l.reconhecidas} de ${l.reconhecidas + l.outras}`, [ouviu(l), l.adulto ? `(adulto confirmou ${l.adulto})` : ''].filter(Boolean).join(' ') || '-'].map(x => novo('td', '', String(x)))); return tr; }));
   t.append(cabeca, corpo);
   $('falaFolha').replaceChildren(novo('h2', '', 'Resumo da atividade de fala'), novo('p', '', `Sonata Terapêutica · ${data(Date.now())} · ${periodo}`),
-    novo('p', '', 'Criança: ______________________________'), novo('p', '', fraseFala(linhas)), t, novo('p', '', nota), novo('p', '', 'Observações: ______________________________'));
-  const texto = [`Resumo da atividade de fala (${periodo})`, fraseFala(linhas), '',
+    novo('p', '', (linhas[0].crianca ? nomeCrianca(linhas[0]) : 'Criança') + ': ______________________________'), novo('p', '', fraseFala(linhas)), t, novo('p', '', nota), novo('p', '', 'Observações: ______________________________'));
+  const texto = [`Resumo da atividade de fala (${periodo})`, ...(linhas[0].crianca ? [nomeCrianca(linhas[0])] : []), fraseFala(linhas), '',
     ...linhas.map(l => `${l.palavra}: ${l.reconhecidas} de ${l.reconhecidas + l.outras} reconhecidas` + (l.adulto ? `, adulto confirmou ${l.adulto}` : '') + (ouviu(l) ? `, entendeu ${ouviu(l)}` : '')), '', nota].join('\n');
   $('falaBotoes').replaceChildren(botao('Imprimir ou salvar em PDF', async () => window.print(), 'cheio'),
     botao('Copiar o texto', async () => { await navigator.clipboard.writeText(texto).catch(() => { throw new Error('Não consegui copiar. Use o botão de imprimir.'); }); avisar('Resumo copiado. É só colar na conversa com a fono.'); }),
-    botao('Voltar', async () => { $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false; }));
-  $('falaLista').hidden = true; $('falaFolha').hidden = $('falaBotoes').hidden = false;
+    botao('Voltar', async () => { $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = $('falaBaixar').hidden = false; }));
+  $('falaLista').hidden = $('falaBaixar').hidden = true; $('falaFolha').hidden = $('falaBotoes').hidden = false;
 }
 // ---------- tela inicial ----------
 let usoSemana = null;   // null: carregando; 'erro': não deu
@@ -325,6 +343,7 @@ $('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Es
 $('filtro').onchange = desenhar;
 $('usoDias').onchange = tentar(carregarUso);
 $('falaDias').onchange = tentar(carregarFala);
+$('falaBaixar').onclick = tentar(baixarFala);
 $('usoBaixar').onclick = tentar(baixarPlanilha);
 
 $('abrirCadastro').onclick = () => { $('cadastro').hidden = !$('cadastro').hidden; if (!$('cadastro').hidden) $('nome').focus(); };

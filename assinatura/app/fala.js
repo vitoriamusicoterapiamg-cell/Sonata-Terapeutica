@@ -302,7 +302,7 @@ function falaRodada(){
   falaDizer(falaModo === 'olhe' ? 'O que é isso?' : [p.palavra, 'Agora é a sua vez!']);
 }
 function falaGuardar(entendido, resultado){
-  const nova = {chave: crypto.randomUUID(), quando: Date.now(), palavra: falaAgora().palavra, modo: falaModo, entendido: entendido.slice(0, 60), resultado};
+  const nova = {chave: crypto.randomUUID(), quando: Date.now(), palavra: falaAgora().palavra, modo: falaModo, crianca: perfilAtual ? perfilAtual.numero : 0, entendido: entendido.slice(0, 60), resultado};
   guardar(FALA_FILA, JSON.stringify([...lerGuardado(FALA_FILA, []), nova].slice(-200)));
   falaEnviar();
 }
@@ -436,6 +436,7 @@ document.addEventListener('visibilitychange', ()=>{
   if(document.hidden && document.body.dataset.tela === 'falajogo'){ falaCalar(); if(falaGravacao) falaGravacao.cancelar(); }
 });
 acEl('falaCartao').hidden = !FALA_TESTE;
+document.body.classList.toggle('com-fala', FALA_TESTE);   // o número da criança só interessa a quem vê a atividade
 acEl('falaCartao').addEventListener('click', ()=>{
   if(!perfilAtual){ showScreen('perfis'); avisoPerfil('Crie ou escolha um perfil para começar.'); return; }
   document.documentElement.style.setProperty('--cat', '#A9B4E0');

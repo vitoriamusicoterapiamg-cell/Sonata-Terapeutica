@@ -130,9 +130,11 @@ button:disabled{opacity:.5;}
     <section id="fala" class="caixa" hidden>
       <h2>Fale com a Tia Vitória</h2>
       <p class="dados" style="margin-top:8px">Só você vê estas respostas. Elas mostram o que o sistema entendeu, e não se a criança articulou bem.</p>
+      <p class="dados">Cada criança aparece como um número. A família vê o número em "Quem vai jogar?", no botão Editar, e conta para você quem é quem. O nome não fica guardado aqui.</p>
       <a class="cheio largo" href="/?fala=100" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px;margin:0 0 12px">Testar as 100 palavras</a>
       <label for="falaDias">Período</label>
       <select id="falaDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="365">Último ano</option></select>
+      <button id="falaBaixar" class="cheio largo" hidden>Baixar planilha</button>
       <div id="falaLista" style="margin-top:12px"></div>
       <div id="falaFolha" class="folha" hidden></div>
       <div id="falaBotoes" class="botoes" hidden></div>
