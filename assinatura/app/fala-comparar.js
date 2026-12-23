@@ -8,6 +8,8 @@ const falaLimpar = t=> falaSemAcento(String(t || '').toLowerCase().normalize('NF
 const falaSom = t=> t.replace(/(\w[eo])(ch|h|r)\b/g, '$1').replace(/t?ch/g, 'x').replace(/ss|c(?=[ei])/g, 's').replace(/qu(?=[ei])/g, 'k').replace(/c/g, 'k')
   .replace(/z/g, 's').replace(/\bh/g, '').replace(/rr/g, 'r').replace(/ll/g, 'l').replace(/w/g, 'v').replace(/y/g, 'i')
   .replace(/(\w[^aeiou\W])e(s?)\b/g, '$1i$2').replace(/([^a\W])o(s?)\b/g, '$1u$2').replace(/l\b/g, 'u').replace(/(.)\1+/g, '$1');
+// Como o reconhecimento escreveu a palavra dita certa, na gravação da Vitória. Só entra aqui o que foi visto acontecer.
+const FALA_ESCRITAS = {barriga: ['bachig', 'bachiga'], bota: ['botar'], pé: ['p'], pião: ['pinhão'], robô: ['chobo']};
 function falaUmaLetra(a, b){               // no máximo uma letra trocada, a mais ou a menos
   if(Math.abs(a.length - b.length) > 1) return false;
   let i = 0;
@@ -19,7 +21,7 @@ function falaConfere(entendido, palavra, aceitas = [], outras = []){
   const partes = falaLimpar(entendido).split(' ').filter(Boolean);
   // duas partes juntas também contam: "arco íris" e "arco-íris"
   const pares = partes.slice(1).map((x, i)=> falaSom(partes[i] + x)), ditas = [...partes.map(falaSom), ...pares];
-  const alvos = [palavra, ...aceitas].map(p=> falaSom(falaLimpar(p).replace(/ /g, '')));
+  const alvos = [palavra, ...aceitas, ...(FALA_ESCRITAS[palavra] || [])].map(p=> falaSom(falaLimpar(p).replace(/ /g, '')));
   const proibidas = outras.flatMap(p=>{ const l = falaLimpar(p); return [l.replace(/ /g, ''), ...l.split(' ')]; }).map(falaSom);
   return ditas.some(d=> alvos.some(a=>
     d === a || d === a + 's' || (a.length > 3 && (d === 'o' + a || d === 'a' + a))
