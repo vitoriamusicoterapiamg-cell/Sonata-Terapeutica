@@ -167,11 +167,13 @@ if (site.includes('Quero mais jogos')) {
 const resultado = site.match(/[ \t]*<section id="screen-result"/)[0];
 trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + app('fala.telas.html') + '\n' + resultado);
 // gravações da Tia Vitória; sem a pasta, a atividade usa a voz do aparelho
-const voz = join(aqui, 'app', 'voz');
-const gravadas = existsSync(voz) ? readdirSync(voz).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)) : [];
+const listar = (pasta, tipos) => existsSync(pasta) ? readdirSync(pasta).filter(f => tipos.test(f)) : [];
+const voz = join(aqui, 'app', 'voz'), gravadas = listar(voz, /\.mp3$/).map(f => f.slice(0, -4));
+// figuras das palavras (gato.png); a palavra sem arquivo aparece como emoji
+const figuras = join(aqui, 'app', 'figuras'), desenhadas = listar(figuras, /^[a-z]+\.(png|jpe?g|webp)$/);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
-site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\n' + app('fala.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
+site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
 trocar('Digite o nome da criança na tela inicial para guardar', 'Escolha quem vai jogar na tela inicial para guardar');
 
 rmSync(saida, { recursive: true, force: true });
@@ -181,6 +183,7 @@ copyFileSync(join(aqui, 'app', 'painel.html'), join(saida, 'painel.html'));
 copyFileSync(join(aqui, 'app', 'painel.js'), join(saida, 'painel.js'));
 copyFileSync(join(aqui, 'app', 'senha.js'), join(saida, 'senha.js'));
 cpSync(join(aqui, '..', 'img'), join(saida, 'img'), { recursive: true });
+if (desenhadas.length) cpSync(figuras, join(saida, 'figuras'), { recursive: true });
 if (gravadas.length) cpSync(voz, join(saida, 'voz'), { recursive: true });
 copyFileSync(join(aqui, '..', 'manifest.webmanifest'), join(saida, 'manifest.webmanifest'));
 writeFileSync(join(saida, '_headers'), app('_headers'));

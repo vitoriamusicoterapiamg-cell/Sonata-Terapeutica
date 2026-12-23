@@ -45,6 +45,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - O texto entendido fica só no aparelho, em "Para a pessoa adulta", para medir quanto o reconhecimento acerta.
 - Limites por dia: 200 falas por conta e 2.000 no total, para caber na cota gratuita da Cloudflare.
 - A comparação não avalia articulação. A tela nunca diz "errado", e um adulto pode confirmar a fala.
+- As figuras vêm de `app/figuras/` (`gato.png`, `maca.png`, sem acento). A palavra sem arquivo aparece como emoji.
 - A voz vem das gravações em `app/voz/` (`gato.mp3`, `gato-devagar.mp3`, `muito-bem.mp3`). O que não tiver arquivo sai na voz do aparelho.
 
 ## Testar no computador

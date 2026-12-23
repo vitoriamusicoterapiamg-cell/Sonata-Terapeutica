@@ -206,7 +206,13 @@ function falaRodada(){
   acEl('falaPassos').replaceChildren(...falaLista.map((x, i)=> peloTexto('span', i < falaVez ? 'feito' : i === falaVez ? 'atual' : '', '')));
   acEl('falaPassos').setAttribute('aria-label', `Palavra ${falaVez + 1} de ${falaLista.length}`);
   acEl('falaFigura').classList.remove('bom');
+  const figura = FALA_FIGURAS.find(f=> f.split('.')[0] === falaArquivo(p.palavra));
   acEl('falaDesenho').textContent = p.desenho;
+  if(figura){
+    const img = new Image();
+    img.alt = ''; img.onload = ()=>{ if(p === falaAgora()) acEl('falaDesenho').replaceChildren(img); };   // se falhar, fica o emoji
+    img.src = 'figuras/' + figura;
+  }
   acEl('falaDesenho').setAttribute('aria-label', falaModo === 'olhe' ? 'Figura para dizer o nome' : p.palavra);
   falaMostrarPalavra(falaModo === 'escute' && ajustes.mudo);   // sem som, a palavra aparece escrita
   acEl('falaMic').hidden = false; acEl('falaProxima').hidden = true;

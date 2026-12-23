@@ -32,6 +32,7 @@
 .fala-figura{background:var(--clarinho);border:3px solid transparent;border-radius:24px;min-height:206px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
 .fala-figura.bom{border-color:var(--esmeralda);}
 .fala-figura .desenho{font-size:112px;line-height:1.15;}
+.fala-figura .desenho img{display:block;width:190px;height:190px;object-fit:contain;border-radius:16px;}
 .fala-figura .palavra{font:600 30px 'Fraunces',serif;color:var(--floresta);} .fala-figura .silabas{font-size:17px;font-weight:600;letter-spacing:.04em;}
 .fala-ouvir{display:flex;gap:10px;margin:12px 0 18px;}
 .fala-ouvir button{flex:1;border:1.5px solid var(--esmeralda);background:none;color:var(--floresta);border-radius:12px;padding:12px 6px;font-weight:600;font-size:14.5px;}
