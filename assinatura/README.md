@@ -30,6 +30,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
   O aplicativo não avisa antes do vencimento, de propósito: quem está com ele na mão é a criança.
 - Relatório de uso (painel): tempo, partidas, até o fim ou pela metade e acertos, por conta, guardados por 1 ano. O apelido da criança não é enviado.
 - Senha esquecida: "Gerar nova senha" no painel.
+- Tela inicial do painel: acessos ativos, próximos vencimentos, pendências, atalhos e uso dos últimos 7 dias.
 - 2 aparelhos por código. 5 erros: espera de 15 minutos, contada por rede de internet.
 - O servidor guarda só nome e WhatsApp da responsável, código, tipo, validade, situação e aparelhos.
   Nunca enviar dados da criança: apelido, desenho e pontos ficam no `localStorage`.

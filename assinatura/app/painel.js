@@ -19,12 +19,14 @@ async function pedir(rota, corpo) {
   return dados;
 }
 function mostrar(dentro) {
-  $('login').hidden = dentro; $('dentro').hidden = !dentro; $('sair').hidden = !dentro;
-  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); usos = []; $('usoLista').replaceChildren(); $('usoTotal').textContent = ''; $('vencimentosLista').replaceChildren(); abrirAba('cadastros'); }
+  $('login').hidden = dentro; $('dentro').hidden = $('menu').hidden = $('sair').hidden = !dentro;
+  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); usos = []; $('usoLista').replaceChildren(); $('usoTotal').textContent = ''; usoSemana = null; $('busca').value = $('filtro').value = ''; desenhar(); abrirAba('inicio'); }
 }
 async function carregar() {
   ({ responsaveis: pessoas, pedidos } = await pedir('lista'));
   mostrar(true); desenhar();
+  usoSemana = await pedir('uso', { dias: 7 }).then(r => r.linhas, () => 'erro');
+  if (!$('dentro').hidden) desenharInicio();
 }
 function trocar(p) {
   const i = pessoas.findIndex(x => x.id === p.id);
@@ -130,8 +132,14 @@ function cartaoPedido(p) {
   c.append(plano, botoes);
   return c;
 }
+// Usado pelo filtro dos cadastros e pelas pendências da tela inicial.
+const FILTROS = {
+  ativo: p => p.situacao === 'ativo', vencido: p => p.situacao === 'vencido', bloqueado: p => p.situacao === 'bloqueado',
+  semAparelho: p => p.situacao === 'ativo' && !p.aparelhos, semEmail: p => p.situacao !== 'bloqueado' && !p.email,
+};
+function contador(id, n) { $(id).hidden = !n; $(id).textContent = n; }
 function desenhar() {
-  desenharVencimentos();
+  desenharVencimentos(); desenharInicio();
   const b = semAcento($('busca').value.trim());
   const novos = pedidos.filter(p => p.plano !== 'gratuito'), gratuitas = pedidos.filter(p => p.plano === 'gratuito' && semAcento(p.nome).includes(b));
   $('pedidos').hidden = !novos.length;
@@ -140,7 +148,9 @@ function desenhar() {
   $('gratuitas').hidden = !gratuitas.length;
   $('gratuitasTitulo').textContent = gratuitas.length === 1 ? '1 conta gratuita' : gratuitas.length + ' contas gratuitas';
   $('gratuitasLista').replaceChildren(...gratuitas.map(cartaoPedido));
-  const vistas = pessoas.filter(p => semAcento(p.nome).includes(b));
+  contador('contaPedidos', novos.length);
+  const filtro = FILTROS[$('filtro').value] || (() => true);
+  const vistas = pessoas.filter(p => semAcento(p.nome).includes(b) && filtro(p));
   $('total').textContent = pessoas.length ? `${vistas.length} de ${pessoas.length} cadastros` : 'Nenhuma responsável cadastrada ainda.';
   $('lista').replaceChildren(...vistas.map(cartao));
 }
@@ -156,7 +166,7 @@ enviar($('login'), async () => {
 });
 enviar($('cadastro'), async () => {
   const { responsavel: p } = await pedir('cadastrar', { nome: $('nome').value, whatsapp: $('whatsapp').value, email: $('email').value.trim(), plano: $('plano').value });
-  $('cadastro').reset(); $('cadastro').hidden = true; $('busca').value = '';
+  $('cadastro').reset(); $('cadastro').hidden = true; $('busca').value = $('filtro').value = '';
   trocar(p); avisar(`Pronto! Código de ${p.nome}: ${p.codigo}`); window.scrollTo(0, 0);
 });
 // ---------- relatório de uso ----------
@@ -199,7 +209,7 @@ function baixarPlanilha() {
   a.download = `uso-sonata-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.csv`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-const tentar = fazer => async () => { try { await fazer(); } catch (e) { avisar(e.message, true); window.scrollTo(0, 0); } };
+const tentar = fazer => async (...a) => { try { await fazer(...a); } catch (e) { avisar(e.message, true); window.scrollTo(0, 0); } };
 
 // ---------- vencimentos ----------
 const DIA = 864e5;
@@ -208,10 +218,13 @@ function mensagemVencimento(p) {
   const quando = p.situacao === 'vencido' ? `venceu em ${data(p.venceEm)}` : data(p.venceEm) === data(Date.now()) ? 'vence hoje' : `vence em ${data(p.venceEm)}`;
   return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Terapêutica. Sua assinatura ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser renovar, a conta continua com os jogos gratuitos.`;
 }
-function desenharVencimentos() {
+function acabando() {
   const agora = Date.now();
-  const lista = pessoas.filter(p => p.venceEm && p.situacao !== 'bloqueado' && p.venceEm < agora + 7 * DIA && p.venceEm > agora - 30 * DIA).sort((a, b) => a.venceEm - b.venceEm);
-  document.querySelector('[data-aba=vencimentos]').textContent = 'Vencimentos' + (lista.length ? ` (${lista.length})` : '');
+  return pessoas.filter(p => p.venceEm && p.situacao !== 'bloqueado' && p.venceEm < agora + 7 * DIA && p.venceEm > agora - 30 * DIA).sort((a, b) => a.venceEm - b.venceEm);
+}
+function desenharVencimentos() {
+  const lista = acabando();
+  contador('contaVencimentos', lista.length);
   $('vencimentosLista').replaceChildren(...(lista.length ? lista.map(p => {
     const e = novo('div', 'conta-uso'), topo = novo('div', 'topo'), botoes = novo('div', 'botoes');
     topo.append(novo('div', 'nome', p.nome), novo('span', 'selo ' + p.situacao, p.situacao === 'vencido' ? 'Vencido' : 'Acabando'));
@@ -229,10 +242,49 @@ function desenharVencimentos() {
     return e;
   }) : [novo('p', 'dados', 'Nenhuma assinatura acabando agora.')]));
 }
+// ---------- tela inicial ----------
+let usoSemana = null;   // null: carregando; 'erro': não deu
+const fila = (...partes) => { const e = novo('div', 'fila'); e.append(...partes); return e; };
+function textoDuplo(titulo, detalhe) { const e = novo('div'); e.append(novo('div', 'nome', titulo), novo('small', '', detalhe)); return e; }
+function desenharInicio() {
+  const conta = f => String(pessoas.filter(FILTROS[f]).length), ativos = Number(conta('ativo'));
+  const parte = pessoas.length ? Math.round(100 * ativos / pessoas.length) : 0;
+  $('inicioBarra').style.width = parte + '%'; $('inicioPorcento').textContent = parte + '%';
+  $('inicioNumeros').replaceChildren(...[[conta('ativo'), 'ativos'], [conta('vencido'), 'vencidos'], [conta('bloqueado'), 'bloqueados'],
+    [String(pedidos.filter(p => p.plano === 'gratuito').length), 'gratuitos']].map(([n, t]) => { const e = novo('div'); e.append(novo('b', '', n), t); return e; }));
+
+  const proximos = pessoas.filter(p => p.venceEm && p.situacao === 'ativo').sort((a, b) => a.venceEm - b.venceEm).slice(0, 4);
+  $('inicioVencimentos').replaceChildren(...(proximos.length ? proximos.map(p => {
+    const dias = Math.ceil((p.venceEm - Date.now()) / DIA);
+    return fila(novo('span', 'dia', data(p.venceEm).slice(0, 5)), textoDuplo(p.nome, dias <= 1 ? 'falta menos de 1 dia' : `faltam ${dias} dias`));
+  }) : [novo('p', 'dados', 'Nenhuma assinatura com prazo por enquanto.')]));
+
+  const pendencia = (nome, n, abrir) => {
+    const b = novo('button', 'link', 'Resolver'); b.type = 'button'; b.onclick = abrir; b.setAttribute('aria-label', 'Resolver: ' + nome); b.style.visibility = n ? '' : 'hidden';
+    return fila(novo('div', '', nome), novo('span', n ? 'qtd tem' : 'qtd', String(n)), b);
+  };
+  const filtrar = f => () => { $('busca').value = ''; $('filtro').value = f; desenhar(); irPara('cadastros'); };
+  $('inicioPendencias').replaceChildren(
+    pendencia('Pedidos para aprovar', pedidos.filter(p => p.plano !== 'gratuito').length, filtrar('')),
+    pendencia('Vencimentos sem aviso', acabando().filter(p => !p.avisadoEm).length, () => irPara('vencimentos')),
+    pendencia('Ativos sem aparelho conectado', Number(conta('semAparelho')), filtrar('semAparelho')),
+    pendencia('Cadastros sem e-mail', Number(conta('semEmail')), filtrar('semEmail')));
+
+  if (!Array.isArray(usoSemana)) return $('inicioUso').replaceChildren(novo('p', 'dados', usoSemana ? 'Não consegui carregar o uso agora. Atualize a página.' : 'Carregando…'));
+  if (!usoSemana.length) return $('inicioUso').replaceChildren(novo('p', 'dados', 'Ninguém jogou nos últimos 7 dias.'));
+  const jogos = [...new Set(usoSemana.map(l => l.jogo))].map(j => ({ jogo: j, ...somar(usoSemana.filter(l => l.jogo === j)) })).sort((a, b) => b.segundos - a.segundos);
+  const contas = new Set(usoSemana.map(l => l.dono)).size;
+  $('inicioUso').replaceChildren(novo('p', 'dados', `${contas} ${contas === 1 ? 'conta usou' : 'contas usaram'}, ${tempo(somar(usoSemana).segundos)} no total. Mais jogados:`),
+    ...jogos.slice(0, 3).map((j, i) => fila(novo('span', 'dia', i + 1 + 'º'), textoDuplo(j.jogo, `${tempo(j.segundos)} · ${j.vezes} ${j.vezes === 1 ? 'partida' : 'partidas'}`))));
+}
 function abrirAba(nome) {
   for (const b of document.querySelectorAll('[data-aba]')) { const sim = b.dataset.aba === nome; b.setAttribute('aria-pressed', sim); $(b.dataset.aba).hidden = !sim; }
 }
-for (const b of document.querySelectorAll('[data-aba]')) b.onclick = tentar(async () => { abrirAba(b.dataset.aba); if (b.dataset.aba === 'uso') await carregarUso(); });
+const irPara = tentar(async nome => { avisar(''); abrirAba(nome); window.scrollTo(0, 0); if (nome === 'uso') await carregarUso(); });
+for (const b of document.querySelectorAll('[data-aba],[data-ir]')) b.onclick = () => irPara(b.dataset.aba || b.dataset.ir);
+$('atalhoCadastrar').onclick = () => { irPara('cadastros'); $('cadastro').hidden = false; $('nome').focus(); };
+$('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Este é o aplicativo Sonata Terapêutica, com jogos musicais para crianças. Abra ${location.origin} e toque em "Criar conta". Dá para começar pelos jogos gratuitos.`);
+$('filtro').onchange = desenhar;
 $('usoDias').onchange = tentar(carregarUso);
 $('usoBaixar').onclick = tentar(baixarPlanilha);
 
