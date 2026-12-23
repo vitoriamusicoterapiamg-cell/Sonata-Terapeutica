@@ -245,12 +245,29 @@ function desenharVencimentos() {
     return e;
   }) : [novo('p', 'dados', 'Nenhuma assinatura acabando agora.')]));
 }
-// ---------- fala ----------
+// ---------- fala e escrita ----------
 let falas = [];
+// As duas atividades usam as mesmas telas; só as palavras mudam.
+const ATIVIDADES = {
+  fala: { titulo: 'Resumo da atividade de fala', arquivo: 'fala-sonata', vazio: 'Nenhuma fala neste período ainda.',
+    frase: (sim, nao, outro) => `O sistema reconheceu ${sim} de ${sim + nao} falas` + (outro ? ` e um adulto confirmou ${outro}.` : '.'),
+    colunas: ['Falas', 'Reconhecidas', 'Não reconhecidas', '% reconhecidas', 'Adulto confirmou', 'Quando não reconheceu, entendeu'],
+    tabela: ['Reconhecidas', 'Quando não reconheceu, entendeu'], linha: 'reconhecidas', outro: n => `adulto confirmou ${n}`, texto: 'entendeu',
+    nota: 'O reconhecimento automático mostra o que o sistema entendeu. Ele não avalia a articulação e também erra: ruído e fala baixa atrapalham.' },
+  escrita: { titulo: 'Resumo da atividade de escrita', arquivo: 'escrita-sonata', vazio: 'Nenhuma escrita neste período ainda.',
+    frase: (sim, nao, outro) => `Sem ajuda, a criança completou ${sim} ${sim === 1 ? 'vez' : 'vezes'}. Com ajuda, ${outro}. Tentativas com letras trocadas: ${nao}.`,
+    colunas: ['Tentativas', 'Sem ajuda', 'Com letras trocadas', '% sem ajuda', 'Com ajuda', 'Quando trocou letras, escreveu'],
+    tabela: ['Sem ajuda', 'Quando trocou letras, escreveu'], linha: 'sem ajuda', outro: n => `com ajuda ${n}`, texto: 'escreveu',
+    nota: '"Com ajuda" é quando a criança pediu uma letra ou copiou a palavra, que aparece depois de duas tentativas. No teclado da tela, as letras são aceitas sem acento.' },
+};
+let atividade = 'fala';
+const palavrasDe = () => ATIVIDADES[atividade];
+// na escrita, as tentativas incluem as que tiveram ajuda; na fala, a confirmação do adulto fica à parte
+const tentativas = ([, sim, nao, outro]) => sim + nao + (atividade === 'escrita' ? outro : 0);
 const totalFala = linhas => ['vezes', 'reconhecidas', 'outras', 'adulto'].map(k => linhas.reduce((t, l) => t + l[k], 0));
 function fraseFala(linhas) {
   const [, sim, nao, adulto] = totalFala(linhas);
-  return `${linhas.length} ${linhas.length === 1 ? 'palavra' : 'palavras'}. O sistema reconheceu ${sim} de ${sim + nao} falas` + (adulto ? ` e um adulto confirmou ${adulto}.` : '.');
+  return `${linhas.length} ${linhas.length === 1 ? 'palavra' : 'palavras'}. ` + palavrasDe().frase(sim, nao, adulto);
 }
 const ouviu = l => l.entendidos.map(t => t ? `“${t}”` : 'nada').join(', ');
 const nomeCrianca = l => l.crianca ? 'Criança ' + l.crianca : 'Sem número';   // sem número: falas de antes da separação
@@ -259,40 +276,44 @@ const donosDaFala = () => [...new Set(falas.map(l => l.dono + '/' + l.crianca))]
   .sort((a, b) => a[0].nome.localeCompare(b[0].nome, 'pt-BR') || a[0].dono - b[0].dono || (a[0].crianca || 99) - (b[0].crianca || 99));
 // Uma linha por palavra, junto do total de cada criança. O WhatsApp separa duas pessoas com o mesmo nome.
 function baixarFala() {
-  const numeros = ([, sim, nao, adulto]) => [sim + nao, sim, nao, porcento(sim, nao) ?? '', adulto];
-  const linhas = [['Responsável', 'WhatsApp', 'Criança', 'Palavra', 'Falas', 'Reconhecidas', 'Não reconhecidas', '% reconhecidas', 'Adulto confirmou', 'Quando não reconheceu, entendeu', 'Última vez']];
+  const numeros = t => [tentativas(t), t[1], t[2], porcento(t[1], tentativas(t) - t[1]) ?? '', t[3]];
+  const linhas = [['Responsável', 'WhatsApp', 'Criança', 'Palavra', ...palavrasDe().colunas, 'Última vez']];
   for (const d of donosDaFala()) {
     const quem = [d[0].nome, fone(d[0].whatsapp), nomeCrianca(d[0])];
     linhas.push([...quem, 'TODAS AS PALAVRAS', ...numeros(totalFala(d)), '', data(Math.max(...d.map(l => l.ultimo)))]);
     for (const l of d) linhas.push([...quem, l.palavra, ...numeros(totalFala([l])), ouviu(l), data(l.ultimo)]);
   }
-  baixarCsv('fala-sonata', linhas);
+  baixarCsv(palavrasDe().arquivo, linhas);
 }
 async function carregarFala() {
-  falas = (await pedir('fala', { dias: Number($('falaDias').value) })).linhas;
+  const qual = $('falaAtividade').value, { linhas: novas } = await pedir('fala', { dias: Number($('falaDias').value), atividade: qual });
+  if (qual !== $('falaAtividade').value) return;   // trocou de atividade enquanto carregava
+  falas = novas; atividade = qual;
+  $('falaSobre').hidden = atividade !== 'fala'; $('falaTeste100').style.display = atividade === 'fala' ? 'block' : 'none'; $('escritaSobre').hidden = atividade !== 'escrita';
   $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false; $('falaBaixar').hidden = !falas.length;
   const donos = donosDaFala();
   $('falaLista').replaceChildren(...(donos.length ? donos.map(linhas => {
     const e = novo('div', 'conta-uso'), b = novo('div', 'botoes'), { dono, crianca } = linhas[0];
     b.style.marginTop = '10px';
     b.append(botao('Ver o resumo', async () => abrirFala(linhas), 'cheio'),
-      comConfirmacao('Apagar respostas', 'Apagar de vez?', async () => { await pedir('fala/apagar', { dono, crianca }); await carregarFala(); avisar('Respostas apagadas.'); }, 'perigo'));
+      comConfirmacao('Apagar respostas', 'Apagar de vez?', async () => { await pedir('fala/apagar', { dono, crianca, atividade }); await carregarFala(); avisar('Respostas apagadas.'); }, 'perigo'));
     e.append(novo('div', 'nome', `${linhas[0].nome} · ${nomeCrianca(linhas[0])}`), novo('p', 'dados', fraseFala(linhas) + ` Última em ${data(Math.max(...linhas.map(l => l.ultimo)))}.`), b);
     return e;
-  }) : [novo('p', 'dados', 'Nenhuma fala neste período ainda.')]));
+  }) : [novo('p', 'dados', palavrasDe().vazio)]));
 }
 // O resumo vai para outra profissional: não leva o nome da família. A criança é identificada à mão.
 function abrirFala(linhas) {
   linhas = [...linhas].sort((a, b) => b.outras - a.outras || a.palavra.localeCompare(b.palavra, 'pt-BR'));
-  const periodo = $('falaDias').selectedOptions[0].text.toLowerCase(), nota = 'O reconhecimento automático mostra o que o sistema entendeu. Ele não avalia a articulação e também erra: ruído e fala baixa atrapalham.';
+  const periodo = $('falaDias').selectedOptions[0].text.toLowerCase(), { titulo, nota, tabela, linha, outro, texto: verbo } = palavrasDe();
+  const quantas = l => `${l.reconhecidas} de ${tentativas(totalFala([l]))}`;
   const t = novo('table', 'tabela'), th = novo('tr'), corpo = novo('tbody'), cabeca = novo('thead');
-  th.append(...['Palavra', 'Reconhecidas', 'Quando não reconheceu, entendeu'].map(x => novo('th', '', x))); cabeca.append(th);
-  corpo.append(...linhas.map(l => { const tr = novo('tr'); tr.append(...[l.palavra, `${l.reconhecidas} de ${l.reconhecidas + l.outras}`, [ouviu(l), l.adulto ? `(adulto confirmou ${l.adulto})` : ''].filter(Boolean).join(' ') || '-'].map(x => novo('td', '', String(x)))); return tr; }));
+  th.append(...['Palavra', ...tabela].map(x => novo('th', '', x))); cabeca.append(th);
+  corpo.append(...linhas.map(l => { const tr = novo('tr'); tr.append(...[l.palavra, quantas(l), [ouviu(l), l.adulto ? `(${outro(l.adulto)})` : ''].filter(Boolean).join(' ') || '-'].map(x => novo('td', '', String(x)))); return tr; }));
   t.append(cabeca, corpo);
-  $('falaFolha').replaceChildren(novo('h2', '', 'Resumo da atividade de fala'), novo('p', '', `Sonata Terapêutica · ${data(Date.now())} · ${periodo}`),
+  $('falaFolha').replaceChildren(novo('h2', '', titulo), novo('p', '', `Sonata Terapêutica · ${data(Date.now())} · ${periodo}`),
     novo('p', '', (linhas[0].crianca ? nomeCrianca(linhas[0]) : 'Criança') + ': ______________________________'), novo('p', '', fraseFala(linhas)), t, novo('p', '', nota), novo('p', '', 'Observações: ______________________________'));
-  const texto = [`Resumo da atividade de fala (${periodo})`, ...(linhas[0].crianca ? [nomeCrianca(linhas[0])] : []), fraseFala(linhas), '',
-    ...linhas.map(l => `${l.palavra}: ${l.reconhecidas} de ${l.reconhecidas + l.outras} reconhecidas` + (l.adulto ? `, adulto confirmou ${l.adulto}` : '') + (ouviu(l) ? `, entendeu ${ouviu(l)}` : '')), '', nota].join('\n');
+  const texto = [`${titulo} (${periodo})`, ...(linhas[0].crianca ? [nomeCrianca(linhas[0])] : []), fraseFala(linhas), '',
+    ...linhas.map(l => `${l.palavra}: ${quantas(l)} ${linha}` + (l.adulto ? `, ${outro(l.adulto)}` : '') + (ouviu(l) ? `, ${verbo} ${ouviu(l)}` : '')), '', nota].join('\n');
   $('falaBotoes').replaceChildren(botao('Imprimir ou salvar em PDF', async () => window.print(), 'cheio'),
     botao('Copiar o texto', async () => { await navigator.clipboard.writeText(texto).catch(() => { throw new Error('Não consegui copiar. Use o botão de imprimir.'); }); avisar('Resumo copiado. É só colar na conversa com a fono.'); }),
     botao('Voltar', async () => { $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = $('falaBaixar').hidden = false; }));
@@ -342,7 +363,7 @@ $('atalhoCadastrar').onclick = () => { irPara('cadastros'); $('cadastro').hidden
 $('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Este é o aplicativo Sonata Play, com jogos musicais para crianças. Abra ${location.origin} e toque em "Criar conta". Dá para começar pelos jogos gratuitos.`);
 $('filtro').onchange = desenhar;
 $('usoDias').onchange = tentar(carregarUso);
-$('falaDias').onchange = tentar(carregarFala);
+$('falaDias').onchange = $('falaAtividade').onchange = tentar(carregarFala);
 $('falaBaixar').onclick = tentar(baixarFala);
 $('usoBaixar').onclick = tentar(baixarPlanilha);
 

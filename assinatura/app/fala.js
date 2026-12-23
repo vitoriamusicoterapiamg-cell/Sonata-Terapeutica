@@ -280,19 +280,24 @@ function falaComecar(modo){
   window.scrollTo(0, 0);
   falaRodada();
 }
+function falaDesenharPassos(caixa, lista, vez){
+  caixa.replaceChildren(...lista.map((x, i)=> peloTexto('span', i < vez ? 'feito' : i === vez ? 'atual' : '', '')));
+  caixa.setAttribute('aria-label', `Palavra ${vez + 1} de ${lista.length}`);
+}
+function falaPorFigura(caixa, p, aindaVale){
+  const figura = FALA_FIGURAS.find(f=> f.split('.')[0] === falaArquivo(p.palavra));
+  caixa.textContent = p.desenho;
+  if(!figura) return;
+  const img = new Image();
+  img.alt = ''; img.onload = ()=>{ if(aindaVale()) caixa.replaceChildren(img); };   // se falhar, fica o emoji
+  img.src = 'figuras/' + figura;
+}
 function falaRodada(){
   const p = falaAgora();
   falaErros = 0;
-  acEl('falaPassos').replaceChildren(...falaLista.map((x, i)=> peloTexto('span', i < falaVez ? 'feito' : i === falaVez ? 'atual' : '', '')));
-  acEl('falaPassos').setAttribute('aria-label', `Palavra ${falaVez + 1} de ${falaLista.length}`);
+  falaDesenharPassos(acEl('falaPassos'), falaLista, falaVez);
   acEl('falaFigura').classList.remove('bom');
-  const figura = FALA_FIGURAS.find(f=> f.split('.')[0] === falaArquivo(p.palavra));
-  acEl('falaDesenho').textContent = p.desenho;
-  if(figura){
-    const img = new Image();
-    img.alt = ''; img.onload = ()=>{ if(p === falaAgora()) acEl('falaDesenho').replaceChildren(img); };   // se falhar, fica o emoji
-    img.src = 'figuras/' + figura;
-  }
+  falaPorFigura(acEl('falaDesenho'), p, ()=> p === falaAgora());
   acEl('falaDesenho').setAttribute('aria-label', falaModo === 'olhe' ? 'Figura para dizer o nome' : p.palavra);
   falaMostrarPalavra(falaModo === 'escute' && ajustes.mudo);   // sem som, a palavra aparece escrita
   acEl('falaMic').hidden = false; acEl('falaProxima').hidden = true;
@@ -302,23 +307,28 @@ function falaRodada(){
   falaDizer(falaModo === 'olhe' ? 'O que é isso?' : [p.palavra, 'Agora é a sua vez!']);
 }
 function falaGuardar(entendido, resultado){
-  const nova = {chave: crypto.randomUUID(), quando: Date.now(), palavra: falaAgora().palavra, modo: falaModo, crianca: perfilAtual ? perfilAtual.numero : 0, entendido: entendido.slice(0, 60), resultado};
-  guardar(FALA_FILA, JSON.stringify([...lerGuardado(FALA_FILA, []), nova].slice(-200)));
+  respostasGuardar(FALA_FILA, {palavra: falaAgora().palavra, modo: falaModo, entendido: entendido.slice(0, 60), resultado});
   falaEnviar();
 }
-let falaEnviando = false;
-async function falaEnviar(){               // fica na fila até o servidor confirmar: sem internet, vai depois
-  if(falaEnviando || !jaEntrou || lerGuardado(FALA_AUTORIZADO, false) !== true) return;
-  falaEnviando = true;
+const falaEnviar = ()=> respostasEnviar(FALA_FILA, FALA_AUTORIZADO);
+// ----- respostas para o painel (fala e escrita) -----
+function respostasGuardar(fila, resposta){
+  const nova = {chave: crypto.randomUUID(), quando: Date.now(), crianca: perfilAtual ? perfilAtual.numero : 0, ...resposta};
+  guardar(fila, JSON.stringify([...lerGuardado(fila, []), nova].slice(-200)));
+}
+const respostasIndo = {};
+async function respostasEnviar(fila, autorizado){   // fica na fila até o servidor confirmar: sem internet, vai depois
+  if(respostasIndo[fila] || !jaEntrou || lerGuardado(autorizado, false) !== true) return;
+  respostasIndo[fila] = true;
   try{
-    for(let vao; (vao = lerGuardado(FALA_FILA, []).slice(0, 30)).length;){
+    for(let vao; (vao = lerGuardado(fila, []).slice(0, 30)).length;){
       const r = await fetch('/api/fala/resposta', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({falas: vao})});
       if(!r.ok && r.status !== 400) break;
       const idas = new Set(vao.map(x=> x.chave));
-      guardar(FALA_FILA, JSON.stringify(lerGuardado(FALA_FILA, []).filter(x=> !idas.has(x.chave))));
+      guardar(fila, JSON.stringify(lerGuardado(fila, []).filter(x=> !idas.has(x.chave))));
     }
-  }catch(e){ /* tenta de novo na próxima fala */ }
-  falaEnviando = false;
+  }catch(e){ /* tenta de novo na próxima resposta */ }
+  respostasIndo[fila] = false;
 }
 // O primeiro teste guardava as respostas só no aparelho: vão para o painel depois da nova autorização.
 function falaLevarAntigas(){
@@ -326,14 +336,17 @@ function falaLevarAntigas(){
   if(antigas.length) guardar(FALA_FILA, JSON.stringify([...antigas.map(x=> ({...x, chave: crypto.randomUUID(), quando: Date.now()})), ...lerGuardado(FALA_FILA, [])].slice(-200)));
   try{ localStorage.removeItem('sonata_fala_registro'); localStorage.removeItem('sonata_fala_autorizado'); }catch(e){}
 }
-function falaGanhar(){                     // uma nota musical para a coleção da criança
+function falaDarNota(){                    // uma nota musical para a coleção da criança; devolve o nome dela
   const chave = falaChaveNotas(), total = lerGuardado(chave, 0) + 1, nota = FALA_NOTAS[(total - 1) % FALA_NOTAS.length];
   guardar(chave, JSON.stringify(total));
+  if(!tocarNota('marimba', nota[1], {volume: 0.8})) tocarNotaOuSint('marimba', nota[2], {volume: 0.8});
+  return nota[0];
+}
+function falaGanhar(){
   falaGanhas++;
   acEl('falaFigura').classList.add('bom');
   falaMostrarPalavra(true);
-  if(!tocarNota('marimba', nota[1], {volume: 0.8})) tocarNotaOuSint('marimba', nota[2], {volume: 0.8});
-  falaBalao(`Muito bem! Você ganhou a nota ${nota[0]}! 🎵`);
+  falaBalao(`Muito bem! Você ganhou a nota ${falaDarNota()}! 🎵`);
   setTimeout(()=> falaDizer(['Muito bem!', 'Você ganhou uma nota musical!']), 500);
   falaFechar();
 }
@@ -398,10 +411,13 @@ async function falaTocarMic(){
 function falaProxima(){
   falaCalar();
   if(++falaVez < falaLista.length){ falaVisita++; falaRodada(); return; }
+  falaMostrarFim(falaGanhas);
+}
+function falaMostrarFim(ganhas){
   document.getElementById('resultTitle').textContent = 'Muito bem!';
-  document.getElementById('resultEmoji').textContent = falaGanhas ? '🎵' : '💚';
-  document.getElementById('resultText').textContent = falaGanhas
-    ? `Você ganhou ${falaGanhas} ${falaGanhas > 1 ? 'notas musicais' : 'nota musical'} para a sua coleção!` : 'Foi muito bom brincar com você!';
+  document.getElementById('resultEmoji').textContent = ganhas ? '🎵' : '💚';
+  document.getElementById('resultText').textContent = ganhas
+    ? `Você ganhou ${ganhas} ${ganhas > 1 ? 'notas musicais' : 'nota musical'} para a sua coleção!` : 'Foi muito bom brincar com você!';
   showScreen('result');
 }
 
@@ -411,20 +427,23 @@ function falaAbertura(){
   const autorizado = lerGuardado(FALA_AUTORIZADO, false) === true;
   acEl('falaPermissao').hidden = autorizado; acEl('falaModos').hidden = !autorizado;
   acEl('falaSouAdulto').checked = false; acEl('falaAutorizar').disabled = true;
+  falaDesenharColecao(acEl('falaColecao'), acEl('falaColecaoTexto'), 'Fale uma palavra para ganhar a primeira nota.');
+}
+function falaDesenharColecao(caixa, texto, vazia){   // a coleção é uma só, da fala e da escrita
   const total = lerGuardado(falaChaveNotas(), 0), voltas = Math.floor(total / FALA_NOTAS.length);
-  acEl('falaColecao').replaceChildren(...FALA_NOTAS.map(([nome, , , cor], i)=>{
+  caixa.replaceChildren(...FALA_NOTAS.map(([nome, , , cor], i)=>{
     const n = peloTexto('div', 'fala-nota' + (total > i ? ' tem' : ''), '');
     n.style.setProperty('--nota', cor);
     n.append(peloTexto('i', '', '♪'), nome);
     return n;
   }));
-  acEl('falaColecaoTexto').textContent = !total ? 'Fale uma palavra para ganhar a primeira nota.'
+  texto.textContent = !total ? vazia
     : `${total} ${total > 1 ? 'notas' : 'nota'} na coleção.` + (voltas ? ` Escala completa ${voltas} ${voltas > 1 ? 'vezes' : 'vez'}! 🏅` : '');
 }
 const _showScreenSemFala = showScreen;
 showScreen = function(id){
   // "Escolher outro jogo" depois desta atividade volta para ela, que não fica em nenhuma categoria
-  if(id === 'category' && document.body.dataset.tela === 'result' && ultimoJogo && ultimoJogo.nomeUso) id = 'fala';
+  if(id === 'category' && document.body.dataset.tela === 'result' && ultimoJogo && ultimoJogo.nomeUso) id = ultimoJogo.volta || 'fala';
   // sair da tela desliga o microfone e a voz
   falaVisita++;
   if(falaGravacao) falaGravacao.cancelar();

@@ -155,9 +155,9 @@ const app = n => readFileSync(join(aqui, 'app', n), 'utf8');
 const trocar = (de, para) => { if (!site.includes(de)) parar('trecho não encontrado: ' + de.slice(0, 60)); site = site.replace(de, () => para); };
 const fimEstilo = site.lastIndexOf('</style>', site.indexOf('<body>', site.indexOf('<title>')));   // depois do estilo do site
 if (fimEstilo < 0) parar('não achei o estilo do site');
-site = site.slice(0, fimEstilo) + app('assinatura.css') + '\n' + app('perfis.css') + '\n' + app('fala.css') + '\n' + site.slice(fimEstilo);
+site = site.slice(0, fimEstilo) + app('assinatura.css') + '\n' + app('perfis.css') + '\n' + app('fala.css') + '\n' + app('escrita.css') + '\n' + site.slice(fimEstilo);
 trocar('<div class="name-field">', app('perfis.inicio.html') + '    <div class="name-field" hidden>');
-trocar('<div class="section-label">categorias</div>', app('cartao.html') + '    ' + app('fala.cartao.html') + '    <div class="section-label">categorias</div>');
+trocar('<div class="section-label">categorias</div>', app('cartao.html') + '    ' + app('fala.cartao.html') + '    ' + app('escrita.cartao.html') + '    <div class="section-label">categorias</div>');
 // "Quero mais jogos", do cartão dos responsáveis, abre a página da assinatura (pedido da Vitória).
 if (site.includes('Quero mais jogos')) {
   const antes = site;
@@ -165,7 +165,7 @@ if (site.includes('Quero mais jogos')) {
   if (site === antes) parar('não consegui ligar o botão "Quero mais jogos" à assinatura');
 }
 const resultado = site.match(/[ \t]*<section id="screen-result"/)[0];
-trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + app('fala.telas.html') + '\n' + resultado);
+trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + app('fala.telas.html') + '\n' + app('escrita.telas.html') + '\n' + resultado);
 // gravações da Tia Vitória; sem a pasta, a atividade usa a voz do aparelho
 const listar = (pasta, tipos) => existsSync(pasta) ? readdirSync(pasta).filter(f => tipos.test(f)) : [];
 const voz = join(aqui, 'app', 'voz'), gravadas = listar(voz, /\.mp3$/).map(f => f.slice(0, -4));
@@ -173,7 +173,7 @@ const voz = join(aqui, 'app', 'voz'), gravadas = listar(voz, /\.mp3$/).map(f => 
 const figuras = join(aqui, 'app', 'figuras'), desenhadas = listar(figuras, /^[a-z-]+\.(png|jpe?g|webp)$/);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
-site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('fala-teste.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
+site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('fala-teste.js') + '\n' + app('escrita.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
 trocar('Digite o nome da criança na tela inicial para guardar', 'Escolha quem vai jogar na tela inicial para guardar');
 
 rmSync(saida, { recursive: true, force: true });

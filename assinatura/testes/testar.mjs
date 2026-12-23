@@ -225,6 +225,16 @@ try {
     await manda([fala(5)]); assert.equal((await ver()).length, 1); await P('excluir', { id: r.id });
     assert(!/sobrou/.test(String(sql("SELECT 'so' || 'brou' AS r FROM respostas_fala"))), 'excluir a conta apaga as respostas');
   });
+  await teste('respostas da escrita: separadas das de fala no painel', async () => {
+    ip++; const { cookie } = await pedir('/api/conta/criar', { corpo: { nome: 'Escrita Teste', whatsapp: '31900000071', plano: 'gratuito', senha: '79'.repeat(32) } });
+    let n = 0; const manda = r => pedir('/api/fala/resposta', { corpo: { falas: [{ chave: '00000000-0000-4000-a000-' + String(++n).padStart(12, '0'), quando: Date.now(), palavra: 'gato', crianca: 1, entendido: 'GAOT', ...r }] }, cookie });
+    const ver = async atividade => (await P('fala', { dias: 30, atividade })).j.linhas.filter(l => l.nome === 'Escrita Teste');
+    for (const r of [{ modo: 'monte', resultado: 'nao' }, { modo: 'monte', resultado: 'ajuda' }, { modo: 'escreva', resultado: 'sozinho' }, { modo: 'olhe', resultado: 'reconheceu' }]) assert.equal((await manda(r)).status, 200);
+    for (const r of [{ modo: 'monte', resultado: 'reconheceu' }, { modo: 'olhe', resultado: 'sozinho' }, { modo: 'constructor', resultado: 'nao' }]) assert.equal((await manda(r)).status, 400);
+    const [e] = await ver('escrita'), [f] = await ver();
+    assert.deepEqual([e.vezes, e.reconhecidas, e.outras, e.adulto, e.entendidos], [3, 1, 1, 1, ['GAOT']]); assert.deepEqual([f.vezes, f.reconhecidas], [1, 1]);
+    await P('fala/apagar', { dono: e.dono, crianca: 1, atividade: 'escrita' }); assert.equal((await ver('escrita')).length, 0); assert.equal((await ver('fala')).length, 1, 'apagar a escrita não apaga a fala');
+  });
   await teste('sair do painel encerra a sessão', async () => {
     await P('sair', {}); assert.equal((await P('lista')).status, 401);
   });

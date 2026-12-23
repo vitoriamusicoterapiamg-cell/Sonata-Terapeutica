@@ -1,0 +1,17 @@
+/* ---------- escreva com a Tia Vitória (o resto do visual vem de fala.css) ---------- */
+#screen-escrita .btn.primary,#screen-escritajogo .btn.primary{background:var(--esmeralda);color:#fff;}
+#screen-escritajogo .fala-figura{min-height:0;padding:10px;}
+#screen-escritajogo .fala-figura .desenho{font-size:92px;}
+#screen-escritajogo .fala-figura .desenho img{width:150px;height:150px;}
+#screen-escritajogo .fala-ouvir{margin:14px 0 0;}
+.esc-casas{display:flex;justify-content:center;align-items:center;gap:5px;margin:14px 0;}
+.esc-casa{flex:1 1 0;min-width:0;max-width:50px;height:54px;padding:0;border:2px dashed var(--esmeralda);border-radius:12px;background:#fff;color:var(--ink);font-weight:700;font-size:24px;}
+.esc-casa.cheia{border-style:solid;background:var(--sol);border-color:var(--sol);}
+.esc-casa.certa{border-style:solid;background:var(--menta);border-color:var(--esmeralda);color:var(--floresta);opacity:1;}
+.esc-hifen{font-weight:700;font-size:24px;}
+.esc-letras{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;}
+.esc-letras[hidden]{display:none;}
+.esc-letras.escreva{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;} .esc-letras.escreva[hidden]{display:none;}
+.esc-letra{border:none;border-radius:12px;background:var(--ceu);color:var(--ink);font-weight:700;font-size:21px;height:46px;padding:0;touch-action:manipulation;}
+.esc-letras.monte .esc-letra{width:56px;height:56px;font-size:25px;background:var(--sol);}
+.esc-letra:disabled{opacity:.25;} .esc-letra.apagar{background:var(--clarinho);border:1.5px solid var(--line);}
