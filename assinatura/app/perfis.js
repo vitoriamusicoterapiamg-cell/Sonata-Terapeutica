@@ -1,5 +1,5 @@
 // ---------- perfis das crianças ----------
-// Só apelido e desenho, guardados neste aparelho (localStorage). Nada daqui vai para o servidor.
+// Apelido e desenho ficam só neste aparelho (localStorage). O número (Criança 1, 2...) acompanha as respostas da fala.
 const PERFIS_CHAVE = 'sonata_perfis', PERFIL_ATUAL_CHAVE = 'sonata_perfil_atual', PERFIS_MAX = 6;
 const PERFIL_DESENHOS = ['🦁','🐰','🐢','🦋','🐬','🦊','🐸','🦄','🐧','🌟','🚀','🎈'];
 const PERFIL_CASTELO = ['sonata_castelo_fase', 'sonata_personagem'];   // fase e personagem de cada criança
@@ -8,6 +8,15 @@ const guardar = (chave, valor)=>{ try{ localStorage.setItem(chave, valor); retur
 let perfis = lerGuardado(PERFIS_CHAVE, []);
 let perfilAtual = perfis.find(p=> p.id === lerGuardado(PERFIL_ATUAL_CHAVE, null)) || null;
 let perfilEditando = null, perfilDesenho = PERFIL_DESENHOS[0];
+// Número de quem foi apagado não volta sozinho, para não misturar duas crianças no painel.
+const PERFIL_NUMEROS = 12, PERFIL_ULTIMO = 'sonata_perfis_ultimo';
+const numerosLivres = ()=> Array.from({length: PERFIL_NUMEROS}, (_, i)=> i + 1).filter(n=> !perfis.some(p=> p.numero === n));
+const proximoNumero = ()=>{ const livres = numerosLivres(), ultimo = lerGuardado(PERFIL_ULTIMO, 0); return livres.find(n=> n > ultimo) || livres[0]; };
+const marcarNumero = n=> guardar(PERFIL_ULTIMO, JSON.stringify(Math.max(n, lerGuardado(PERFIL_ULTIMO, 0))));
+if(perfis.some(p=> !p.numero)){             // perfis criados antes dos números
+  perfis.forEach(p=>{ if(!p.numero){ p.numero = proximoNumero(); marcarNumero(p.numero); } });
+  guardar(PERFIS_CHAVE, JSON.stringify(perfis));
+}
 const chaveDoPerfil = (id, chave)=> 'perfil_' + id + '_' + chave;
 
 function perfilNoJogo(){
@@ -94,7 +103,9 @@ function desenharPerfis(){
       if(!apagar.dataset.certeza){ apagar.dataset.certeza = '1'; apagar.textContent = 'Apagar os pontos?'; return; }
       apagarPerfil(p);
     });
-    l.append(peloTexto('span', 'desenho', p.desenho), peloTexto('span', 'quem', p.apelido), editar, apagar);
+    const quem = peloTexto('span', 'quem', p.apelido);
+    quem.append(peloTexto('small', 'numero-crianca', 'Criança ' + p.numero));
+    l.append(peloTexto('span', 'desenho', p.desenho), quem, editar, apagar);
     return l;
   }));
   acEl('perfilForm').hidden = !perfilEditando && perfis.length >= PERFIS_MAX;
@@ -110,6 +121,14 @@ function abrirFormPerfil(p){
   acEl('perfilSalvar').textContent = p ? 'Salvar' : 'Criar perfil';
   acEl('perfilCancelar').hidden = !p;
   escolherDesenho(p ? p.desenho : PERFIL_DESENHOS.find(d=> !perfis.some(x=> x.desenho === d)));
+  // perfil novo escolhe entre os números livres; ao editar, escolher o de outra criança troca os dois
+  const numeros = p ? Array.from({length: PERFIL_NUMEROS}, (_, i)=> i + 1) : numerosLivres();
+  acEl('perfilNumero').replaceChildren(...numeros.map(n=>{
+    const o = peloTexto('option', '', 'Criança ' + n), outro = p && perfis.find(x=> x !== p && x.numero === n);
+    if(outro) o.textContent += ` (trocar com ${outro.apelido})`;
+    o.value = n; return o;
+  }));
+  acEl('perfilNumero').value = p ? p.numero : proximoNumero();
   avisoPerfil('');
   desenharPerfis();
 }
@@ -138,16 +157,20 @@ acEl('perfilForm').addEventListener('submit', ev=>{
   if(!apelido){ avisoPerfil('Escreva um apelido.', 'erro'); return; }
   if(perfis.some(p=> p !== perfilEditando && p.apelido.toLowerCase() === apelido.toLowerCase())){ avisoPerfil('Já existe um perfil com esse apelido.', 'erro'); return; }
   let p = perfilEditando;
+  const numero = Number(acEl('perfilNumero').value);
   if(p){
     try{
       const a = localStorage.getItem(chaveAjustesDe(p.apelido));
       if(a !== null && chaveAjustesDe(apelido) !== chaveAjustesDe(p.apelido)){ localStorage.setItem(chaveAjustesDe(apelido), a); localStorage.removeItem(chaveAjustesDe(p.apelido)); }
     }catch(e){}
-    p.apelido = apelido; p.desenho = perfilDesenho;
+    const outro = perfis.find(x=> x !== p && x.numero === numero);
+    if(outro) outro.numero = p.numero;
+    p.apelido = apelido; p.desenho = perfilDesenho; p.numero = numero;
   }else{
-    p = {id: Date.now().toString(36), apelido, desenho: perfilDesenho};
+    p = {id: Date.now().toString(36), apelido, desenho: perfilDesenho, numero};
     perfis.push(p);
   }
+  marcarNumero(numero);
   if(!guardar(PERFIS_CHAVE, JSON.stringify(perfis))) avisoPerfil('Este navegador não deixa guardar os perfis. Saia do modo anônimo.', 'erro');
   try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
   if(perfilEditando){ if(perfilAtual === p) perfilNoJogo(); }

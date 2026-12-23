@@ -10,9 +10,14 @@
       <label for="perfilApelido" id="perfilRotulo">Novo perfil: apelido</label>
       <input id="perfilApelido" class="perfil-apelido" maxlength="12" autocomplete="off" placeholder="Ex.: Estrelinha">
       <div class="perfil-desenhos" id="perfilDesenhos" role="radiogroup" aria-label="Escolha um desenho"></div>
+      <div class="numero-crianca">
+      <label for="perfilNumero">Número da criança</label>
+      <select id="perfilNumero"></select>
+      <p class="assinar-nota">Na atividade de fala, a Vitória vê só este número, nunca o apelido. Avise no WhatsApp quem é a Criança 1, a Criança 2... Se usar dois aparelhos, deixe cada criança com o mesmo número nos dois.</p>
+      </div>
       <button class="btn primary" id="perfilSalvar">Criar perfil</button>
       <button type="button" class="btn ghost" id="perfilCancelar" hidden>Cancelar</button>
     </form>
     <p class="assinar-aviso" id="perfilAviso" role="status"></p>
-    <p class="assinar-nota">Use só um apelido. Os perfis e os pontos ficam guardados neste aparelho e não vão para a internet. Em outro aparelho, ou se os dados do navegador forem apagados, tudo recomeça.</p>
+    <p class="assinar-nota">Use só um apelido. O apelido e os pontos ficam guardados neste aparelho e não vão para a internet. Em outro aparelho, ou se os dados do navegador forem apagados, tudo recomeça.</p>
   </section>
