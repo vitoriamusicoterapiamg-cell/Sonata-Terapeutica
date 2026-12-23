@@ -114,7 +114,7 @@ function renderWsGrid(){
 }
 
 function handleWsClick(r,c,el){
-  if(el.classList.contains('found')) return;
+  // letra já achada continua valendo: duas palavras podem se cruzar nela
   if(!wsSelStart){
     wsSelStart = {r,c,el};
     el.classList.add('selecting');
