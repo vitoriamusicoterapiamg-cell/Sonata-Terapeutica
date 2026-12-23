@@ -522,7 +522,6 @@ body:has(#screen-castelo.cm-jogando:not([hidden])) .aj-flutuante{display:none;}
 }
 
 /* ---------- ajustes ---------- */
-.ajustes-card{background:var(--teal);margin-bottom:12px;}
 .aj-bloco, .aj-opcao{display:block;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
 .aj-titulo{font-weight:700;margin-bottom:8px;}
 .aj-volume{display:flex;align-items:center;gap:12px;}
@@ -538,6 +537,7 @@ body:has(#screen-castelo.cm-jogando:not([hidden])) .aj-flutuante{display:none;}
 .aj-redondo{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:20px;
   display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(34,26,51,0.12);}
 .aj-redondo[hidden]{display:none;}
+body[data-tela]:not([data-tela="home"]) .aj-engrenagem{display:none;}   /* só na tela inicial */
 .aj-redondo.desligado{background:var(--ink);}
 .aj-aviso{position:fixed;inset:0;background:rgba(34,26,51,0.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px;}
 .aj-aviso[hidden]{display:none;}
@@ -571,7 +571,7 @@ h1,h2,h3{color:var(--floresta);}
 .pad-gold{background:var(--sol);}
 .cm-pulo{background:var(--coral-ludico);color:var(--floresta);}
 .cm-fases .cm-chip.escolhido{background:var(--esmeralda);border-color:var(--esmeralda);}
-.ajustes-card{background:var(--esmeralda);}
+.pontos-card{background:var(--lilas);color:var(--ink);}
 .pad-ink{background:var(--lilas);}
 
 /* ---------- cartão para pais, mães e responsáveis (só na tela inicial) ---------- */

@@ -39,6 +39,11 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - `PAINEL_LOGIN` e `PAINEL_SENHA` (12 letras ou mais) são segredos da Cloudflare. Nunca escrever no repositório.
 - Não tirar `/pago/*` de `run_worker_first` em `wrangler.jsonc`: isso abriria os jogos pagos.
 
+## Tela inicial
+
+De cima para baixo: perfis, atividades da Tia Vitória, pontos, categorias, assinatura e o cartão dos responsáveis.
+Som e modo calmo ficam na engrenagem do canto, que só aparece na tela inicial e é livre para todos.
+
 ## Fale com a Tia Vitória (em teste)
 
 - O cartão só aparece abrindo o site com `?fala` no fim do endereço. Para liberar a todos, tire `FALA_TESTE` de `app/fala.js`.
