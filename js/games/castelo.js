@@ -57,20 +57,16 @@ const CM_FASES = [
   },
   {
     nome: 'Minas Gerais', icone: '🧀', chave: 'sonata_scores_castelo3',
-    // "Oh! Minas Gerais" (melodia tradicional de "Vieni sul mar"; versão de Manoel Araújo e
-    // José Duduca de Morais), no tom da cifra (Lá). Cada nota pega toca a próxima nota do
-    // refrão; o violão faz o acorde da cifra sempre que ele muda.
-    // (bemóis: Db = Dó#, Gb = Fá#, Ab = Sol#)
-    melodia: ['Db5','B4','A4','B4','A4',        // Ó, Minas Gerais
-              'A4','Gb4','D4','Gb4','E4',       // Ó, Minas Gerais
-              'A4','Gb4','A4','Ab4','E4',       // Quem te conhece
-              'Ab4','Gb4','D4','Gb4','E4',      // Não esquece jamais
-              'Db5','B4','A4','B4','A4'],       // Ó, Minas Gerais
-    acordes: ['A','E','A','A7','A7',
-              'D','D','D','D','A',
-              'D','D','D','C#m','C#m',
-              'C#m','D','D','D','A',
-              'A','E','A','A','A'],
+    // "Peixe Vivo" (cantiga do folclore mineiro, domínio público), em Fá maior. Cada nota pega
+    // toca a próxima nota da estrofe; o violão faz o acorde sempre que ele muda. (Bb = Si bemol)
+    melodia: ['A4','C5','C5','Bb4','Bb4','D5','D5','C5',
+              'A4','C5','C5','Bb4','G4','Bb4','Bb4','A4',
+              'A4','C5','C5','Bb4','Bb4','D5','D5','C5',
+              'A4','C5','C5','Bb4','G4','A4','F4'],
+    acordes: ['F','F','F','Bb','Bb','Bb','Bb','F',
+              'F','F','F','C7','C7','C7','C7','F',
+              'F','F','F','Bb','Bb','Bb','Bb','F',
+              'F','F','F','C7','C7','F','F'],
     tema: {ceu: ['#F6E3CF', '#F7F1E3'], fundo: 'minas', morros: 'rgba(150,110,70,0.14)',
            chao: '#8E4B2F', grama: '#6FA05A', bloco: 'tijolo'},
     // no lugar dos instrumentos: queijos (Q) e pães de queijo (D)
@@ -82,7 +78,7 @@ const CM_FASES = [
     '                                             Q                                         o D                                          ',
     '                    Q          ooD     oo   ===             o o o                   o    =        oo                                ',
     '             oo     =                  ===          oo      =======        oo    v    =  =                  v   Q                   ',
-    '     oo            ==  oo      mmmm                                                =  =  =        mm    oo       oo                 ',
+    '     ooo           ==  oooo    mmmm                                                =  =  =        mm    ooo      oooo               ',
     '  @      e        ===     e                e    ec  mm    e    D     e    mmmm     =  =  =  e  c         e    e     e       C       ',
     '############   ###############      ###############    ##################      ##################    ###############################',
     '############   ###############      ###############    ##################      ##################    ###############################',
@@ -559,6 +555,9 @@ function cmPerdeu(){
 
 // Acordes da cifra, como no violão (notas com bemol: Db = Dó#, Gb = Fá#, Ab = Sol#, Bb = Lá#)
 const CM_ACORDES_VIOLAO = {
+  'F':   ['F2','C3','F3','A3','C4'],
+  'Bb':  ['Bb2','F3','Bb3','D4'],
+  'C7':  ['C3','E3','Bb3','C4','E4'],
   'A':   ['A2','E3','A3','Db4','E4'],
   'A7':  ['A2','E3','G3','Db4','E4'],
   'E':   ['E3','B3','E4','Ab4','B4'],
