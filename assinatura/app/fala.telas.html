@@ -1,0 +1,61 @@
+  <!-- FALE COM A TIA VITÓRIA: escolha do modo -->
+  <section id="screen-fala" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="fala-abertura">
+      <img src="img/tia-vitoria.webp" width="400" height="400" alt="Tia Vitória com o ukulele">
+      <h2>Fale com a Tia Vitória</h2>
+      <p>Ouvir • Falar • Descobrir • Aprender</p>
+    </div>
+    <div class="fala-permissao" id="falaPermissao">
+      <h3>Para a pessoa adulta responsável</h3>
+      <p>Esta atividade usa o microfone. Ele só liga quando alguém toca no botão, e a tela mostra quando está ouvindo.</p>
+      <p>A fala vai pela internet para um serviço da Cloudflare, que a transforma em texto. O Sonata Play não guarda a gravação. O texto entendido fica só neste aparelho.</p>
+      <label><input type="checkbox" id="falaSouAdulto"> Sou a pessoa adulta responsável e autorizo o uso do microfone.</label>
+      <button type="button" class="btn primary" id="falaAutorizar" disabled>Autorizar e começar</button>
+    </div>
+    <div id="falaModos">
+      <div class="fala-modos">
+        <button type="button" data-fala="olhe"><span class="emoji">👀</span><b>Olhe e fale</b><span>Veja a figura e diga o nome dela.</span></button>
+        <button type="button" data-fala="escute"><span class="emoji">👂</span><b>Escute e repita</b><span>Ouça a Tia Vitória e fale igual.</span></button>
+      </div>
+      <div class="fala-colecao">
+        <h3>Minhas notas musicais</h3>
+        <div class="fala-notas" id="falaColecao"></div>
+        <p id="falaColecaoTexto"></p>
+      </div>
+      <details class="fala-adulto">
+        <summary>Para a pessoa adulta</summary>
+        <p>O sistema mostra o que ele entendeu. Ele não avalia se a criança articulou bem os sons. Isso é papel do profissional que acompanha.</p>
+        <p id="falaMedida"></p>
+        <ul id="falaRegistro"></ul>
+        <button type="button" class="btn ghost" id="falaApagar">Apagar estas respostas</button>
+        <button type="button" class="btn ghost" id="falaRetirar">Retirar a autorização do microfone</button>
+      </details>
+    </div>
+  </section>
+
+  <!-- FALE COM A TIA VITÓRIA: atividade -->
+  <section id="screen-falajogo" hidden>
+    <button class="back" data-nav="fala">← Tia Vitória</button>
+    <div class="game-head"><h2 id="falaTitulo">Olhe e fale</h2></div>
+    <div class="fala-passos" id="falaPassos" role="img"></div>
+    <div class="fala-balao">
+      <img src="img/tia-vitoria.webp" width="400" height="400" alt="">
+      <p id="falaBalao" role="status"></p>
+    </div>
+    <div class="fala-figura" id="falaFigura">
+      <span class="desenho" id="falaDesenho" role="img"></span>
+      <span class="palavra" id="falaPalavra" hidden></span>
+      <span class="silabas" id="falaSilabas" hidden></span>
+    </div>
+    <div class="fala-ouvir">
+      <button type="button" id="falaOuvir">🔊 Ouvir a palavra</button>
+      <button type="button" id="falaDevagar">🐢 Bem devagar</button>
+    </div>
+    <button type="button" class="fala-mic" id="falaMic"><span class="icone" id="falaMicIcone" aria-hidden="true">🎤</span><span id="falaMicTexto">Toque e fale</span></button>
+    <button type="button" class="btn primary fala-proxima" id="falaProxima" hidden>Continuar →</button>
+    <div class="fala-ajuda" id="falaAjuda">
+      <button type="button" id="falaConfirmar" hidden>Adulto: a criança falou ✓</button>
+      <button type="button" id="falaPular">Pular esta palavra</button>
+    </div>
+  </section>

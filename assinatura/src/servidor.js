@@ -25,6 +25,8 @@ const TABELAS = [
   `CREATE INDEX IF NOT EXISTS usos_inicio ON usos (inicio)`,
   // e-mail da pessoa responsável e último aviso de vencimento; dono como em usos
   `CREATE TABLE IF NOT EXISTS contatos (dono INTEGER PRIMARY KEY, email TEXT, avisado_em INTEGER)`,
+  // quantas falas cada conta mandou no dia; dono 0 é a soma de todas
+  `CREATE TABLE IF NOT EXISTS falas (dono INTEGER NOT NULL, dia INTEGER NOT NULL, vezes INTEGER NOT NULL, PRIMARY KEY (dono, dia)) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
@@ -199,6 +201,47 @@ async function registrarUso(req, env, agora) {
     .bind(u.chave, a.responsavel, u.jogo, Math.min(agora, Math.round(u.inicio)), inteiro(u.segundos, 6 * 3600) ?? 0, u.fim, inteiro(u.acertos, 999), inteiro(u.erros, 999), agora - DIA)),
     db.prepare('DELETE FROM usos WHERE inicio < ?').bind(agora - GUARDAR_USO)]);
   return json({ ok: true });
+}
+
+// ---------- reconhecimento de fala ----------
+// O áudio passa pela memória, vira texto e some: nunca gravar no banco nem no registro de erros.
+// Limites por dia (UTC, como a cota da Cloudflare). O total cabe na cota gratuita:
+// 2.000 falas de até 6 s são 200 minutos, e a cota dá uns 214.
+const FALAS_CONTA = 200, FALAS_TOTAL = 2000, FALA_BYTES = 44 + 6 * 32000;
+const MODELO_FALA = '@cf/openai/whisper-large-v3-turbo';
+async function contarFala(db, dono, dia, max) {
+  return !!await db.prepare(`INSERT INTO falas (dono, dia, vezes) VALUES (?1, ?2, 1)
+    ON CONFLICT (dono, dia) DO UPDATE SET vezes = vezes + 1 WHERE vezes < ?3 RETURNING vezes`).bind(dono, dia, max).first();
+}
+// Só WAV de 16 kHz, mono, 16 bits: assim o tamanho do arquivo garante a duração.
+function wavValido(b) {
+  if (b.byteLength < 3244 || b.byteLength > FALA_BYTES) return false;
+  const v = new DataView(b), t = i => v.getUint32(i);
+  return t(0) === 0x52494646 && t(8) === 0x57415645 && t(12) === 0x666d7420 && t(36) === 0x64617461
+    && v.getUint16(20, true) === 1 && v.getUint16(22, true) === 1 && v.getUint32(24, true) === 16000 && v.getUint16(34, true) === 16;
+}
+async function reconhecerFala(req, env, agora) {
+  const db = env.BANCO, c = lerCookie(req, 'sonata');
+  const a = c && await db.prepare(`SELECT a.responsavel, r.bloqueado FROM aparelhos a LEFT JOIN responsaveis r ON r.id = a.responsavel
+    WHERE a.ficha = ?`).bind(await resumo(c)).first();
+  if (!a) return erro(401, 'Um adulto precisa entrar na conta de novo.');
+  if (a.bloqueado) return erro(403, 'Esta conta está bloqueada. Fale com a Vitória pelo WhatsApp.');
+  const audio = await req.arrayBuffer();
+  if (!wavValido(audio)) return erro(400, 'Não entendi a gravação. Tente de novo.');
+  const dia = Math.floor(agora / DIA);
+  if (!await contarFala(db, a.responsavel, dia, FALAS_CONTA) || !await contarFala(db, 0, dia, FALAS_TOTAL))
+    return erro(429, 'Por hoje já falamos bastante! Um adulto pode confirmar sua fala.');
+  await db.prepare('DELETE FROM falas WHERE dia < ?').bind(dia).run();
+  const bytes = new Uint8Array(audio);
+  let texto = '';
+  for (let i = 0; i < bytes.length; i += 8190) texto += btoa(String.fromCharCode(...bytes.subarray(i, i + 8190)));   // múltiplo de 3: os pedaços se juntam
+  try {
+    const r = await env.AI.run(MODELO_FALA, { audio: texto, language: 'pt', condition_on_previous_text: false });
+    return json({ texto: String(r?.text || '').trim().slice(0, 200) });
+  } catch (e) {
+    console.error('reconhecimento de fala:', e?.name, String(e?.message).slice(0, 200));
+    return erro(503, 'Não consegui escutar agora. Um adulto pode confirmar sua fala.');
+  }
 }
 
 // ---------- painel ----------
@@ -412,12 +455,13 @@ export default {
       if (req.method !== (leitura ? 'GET' : 'POST')) return erro(405, 'Não permitido.');
       if (!leitura) {
         if (req.headers.get('Origin') !== origin) return erro(403, 'Pedido de outro site.');
-        if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
-        if (Number(req.headers.get('Content-Length')) > (rota === 'uso' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
+        if (!(rota === 'fala' ? /^audio\/wav$/ : /^application\/json/).test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
+        if (Number(req.headers.get('Content-Length')) > (rota === 'fala' ? FALA_BYTES : rota === 'uso' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
       if (rota === 'uso') return await registrarUso(req, env, agora);
+      if (rota === 'fala') return await reconhecerFala(req, env, agora);
       if (rota === 'conta/criar') return await criarConta(req, env, agora);
       if (rota === 'conta/plano') return await escolherPlano(req, env, agora);
       if (rota === 'conta/entrar') return await entrarConta(req, env, agora);

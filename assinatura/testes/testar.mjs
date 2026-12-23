@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const PORTA = 8791, URL_ = `http://localhost:${PORTA}`, pasta = mkdtempSync(join(tmpdir(), 'sonata-'));
 const wrangler = ['node_modules/wrangler/bin/wrangler.js'];
-const srv = spawn('node', [...wrangler, 'dev', '--port', PORTA, '--persist-to', pasta, '--var', 'PAINEL_LOGIN:vitoria', '--var', 'PAINEL_SENHA:senha-de-teste-123'],
+const srv = spawn('node', [...wrangler, 'dev', 'testes/servidor-com-voz-falsa.js', '--local', '--port', PORTA, '--persist-to', pasta, '--var', 'PAINEL_LOGIN:vitoria', '--var', 'PAINEL_SENHA:senha-de-teste-123'],
   { env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let log = ''; srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
 const sql = c => execFileSync('node', [...wrangler, 'd1', 'execute', 'BANCO', '--local', '--persist-to', pasta, '--command', c], { stdio: 'pipe' });
@@ -178,6 +178,28 @@ try {
     const r = (await P('aprovar', { id: pedido.id, plano: 'mensal' })).j.responsavel;
     l = await ver(); assert.equal(l.length, 2, 'o uso acompanha a conta aprovada'); assert.equal(l[0].tipo, 'Assinante');
     await P('excluir', { id: r.id }); assert.equal((await ver()).length, 0);
+  });
+  await teste('fala: só com conta, só WAV curto, com limite por dia e sem guardar nada', async () => {
+    ip++; const { cookie } = await pedir('/api/conta/criar', { corpo: { nome: 'Fala Teste', whatsapp: '31900000060', plano: 'gratuito', senha: '56'.repeat(32) } });
+    const wav = (segundos, { taxa = 16000, marca = 0 } = {}) => {
+      const b = Buffer.alloc(44 + segundos * 32000); b.write('RIFF', 0); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+      b.writeUInt32LE(taxa, 24); b.writeUInt32LE(taxa * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeInt16LE(marca, 44); return b;
+    };
+    const fala = async (corpo, { c = cookie, tipo = 'audio/wav', origem = URL_ } = {}) => {
+      const r = await fetch(URL_ + '/api/fala', { method: 'POST', headers: { 'Content-Type': tipo, Origin: origem, ...(c && { Cookie: c }) }, body: corpo });
+      return { status: r.status, j: await r.json() };
+    };
+    const certa = await fala(wav(1)); assert.equal(certa.status, 200); assert.deepEqual(certa.j, { texto: 'pt 32044' }, 'o áudio chega inteiro ao reconhecimento');
+    assert.equal((await fala(wav(6))).status, 200, 'seis segundos cabem');
+    assert.equal((await fala(wav(1), { c: null })).status, 401);
+    assert.equal((await fala(wav(1), { origem: 'https://outro.com' })).status, 403);
+    assert.equal((await fala(wav(1), { tipo: 'text/plain' })).status, 415);
+    assert.equal((await fala(wav(7))).status, 413);
+    assert.equal((await fala(wav(1, { taxa: 8000 }))).status, 400); assert.equal((await fala(Buffer.alloc(9000))).status, 400);
+    const falha = await fala(wav(1, { marca: 99 })); assert.equal(falha.status, 503); assert(!JSON.stringify(falha.j).includes('falsa'));
+    sql('UPDATE falas SET vezes = 199 WHERE dono <> 0');
+    const juntas = await Promise.all([1, 2, 3].map(() => fala(wav(1)))); assert.deepEqual(juntas.map(x => x.status).sort(), [200, 429, 429]);
+    sql('UPDATE falas SET vezes = 1 WHERE dono <> 0'); sql('UPDATE falas SET vezes = 2000 WHERE dono = 0'); assert.equal((await fala(wav(1))).status, 429, 'limite de todas as contas');
   });
   await teste('sair do painel encerra a sessão', async () => {
     await P('sair', {}); assert.equal((await P('lista')).status, 401);
