@@ -170,7 +170,7 @@ trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app(
 const listar = (pasta, tipos) => existsSync(pasta) ? readdirSync(pasta).filter(f => tipos.test(f)) : [];
 const voz = join(aqui, 'app', 'voz'), gravadas = listar(voz, /\.mp3$/).map(f => f.slice(0, -4));
 // figuras das palavras (gato.png); a palavra sem arquivo aparece como emoji
-const figuras = join(aqui, 'app', 'figuras'), desenhadas = listar(figuras, /^[a-z]+\.(png|jpe?g|webp)$/);
+const figuras = join(aqui, 'app', 'figuras'), desenhadas = listar(figuras, /^[a-z-]+\.(png|jpe?g|webp)$/);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
 site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
