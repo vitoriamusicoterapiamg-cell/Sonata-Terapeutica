@@ -582,4 +582,5 @@ h1,h2,h3{color:var(--floresta);}
 .pais .btn.ghost{border-color:var(--esmeralda);color:var(--floresta);background:var(--paper);}
 .pais-insta{display:block;padding:12px 0;margin-bottom:8px;font-size:15px;font-weight:600;color:var(--floresta);}
 .pais .pais-aviso{font-size:14px;margin-bottom:10px;}
+.pais .pais-empresa{font-size:13.5px;margin-bottom:10px;}
 .pais .pais-direitos{font-size:12.5px;margin:0;opacity:0.8;}
