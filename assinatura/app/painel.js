@@ -269,7 +269,7 @@ function fraseFala(linhas) {
   const [, sim, nao, adulto] = totalFala(linhas);
   return `${linhas.length} ${linhas.length === 1 ? 'palavra' : 'palavras'}. ` + palavrasDe().frase(sim, nao, adulto);
 }
-const ouviu = l => l.entendidos.map(t => t ? `“${t}”` : 'nada').join(', ');
+const ouviu = l => l.entendidos.map(t => !t ? 'nada' : t === '(outra coisa)' ? 'outra coisa' : `“${t}”`).join(', ');
 const nomeCrianca = l => l.crianca ? 'Criança ' + l.crianca : 'Sem número';   // sem número: falas de antes da separação
 // um grupo por criança de cada responsável
 const donosDaFala = () => [...new Set(falas.map(l => l.dono + '/' + l.crianca))].map(g => falas.filter(l => l.dono + '/' + l.crianca === g).sort((a, b) => a.palavra.localeCompare(b.palavra, 'pt-BR')))

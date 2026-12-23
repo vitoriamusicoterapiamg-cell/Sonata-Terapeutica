@@ -173,7 +173,7 @@ const voz = join(aqui, 'app', 'voz'), gravadas = listar(voz, /\.mp3$/).map(f => 
 const figuras = join(aqui, 'app', 'figuras'), desenhadas = listar(figuras, /^[a-z-]+\.(png|jpe?g|webp)$/);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
-site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('fala-teste.js') + '\n' + app('escrita.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
+site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('fala-comparar.js') + '\n' + app('fala-escuta.js') + '\nconst FALA_GRAVADAS = ' + JSON.stringify(gravadas) + ';\nconst FALA_FIGURAS = ' + JSON.stringify(desenhadas) + ';\n' + app('fala.js') + '\n' + app('fala-teste.js') + '\n' + app('escrita.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
 trocar('Digite o nome da criança na tela inicial para guardar', 'Escolha quem vai jogar na tela inicial para guardar');
 
 rmSync(saida, { recursive: true, force: true });

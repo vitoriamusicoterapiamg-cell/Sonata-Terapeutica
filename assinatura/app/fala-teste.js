@@ -17,7 +17,7 @@ const FT_TEMAS = {
 const FT_LISTA = Object.entries(FT_TEMAS).flatMap(([tema, palavras])=> palavras.split(' ').map(x=> ({tema, ...FALA_PALAVRAS.find(p=> p.palavra === x)})));
 const FT_NOMES = {sim: 'reconheceu', nao: 'não reconheceu', silencio: 'não ouviu voz'};
 let ftFeito = lerGuardado(FT_CHAVE, {});   // palavra: {r: sim | nao | silencio, t: texto entendido, s: segundos, v: volume}
-let ftVez = 0;
+let ftVez = 0, ftSom = null;               // ftSom: a última gravação, só na memória
 const ftPrimeira = ()=> FT_LISTA.findIndex(p=> !ftFeito[p.palavra]);
 const ftFrase = f=> f.r === 'silencio' ? 'Não ouvi voz.' : (f.r === 'sim' ? 'Reconheceu.' : 'Não reconheceu.') + (f.t ? ` Entendeu: “${f.t}”` : ' Não entendeu nada.');
 function ftMic(estado){                    // pronto | abrindo | ouvindo | pensando
@@ -28,12 +28,13 @@ function ftMic(estado){                    // pronto | abrindo | ouvindo | pensa
   acEl('ftMicIcone').textContent = estado === 'ouvindo' ? '⏹' : estado === 'pensando' ? '💭' : '🎤';
   acEl('ftMicTexto').textContent = estado === 'pronto' ? (ftFeito[FT_LISTA[ftVez].palavra] ? 'Falar de novo' : 'Toque e fale')
     : {abrindo: 'Ligando o microfone…', ouvindo: 'Estou ouvindo você', pensando: 'Pensando…'}[estado];
+  acEl('ftGravado').hidden = !ftSom || ocupado;
   ['ftOuvir', 'ftVoltar', 'ftSeguir'].forEach(id=> acEl(id).disabled = ocupado || id === 'ftVoltar' && !ftVez);
 }
 function ftAviso(texto, tipo){ acEl('ftSaida').textContent = texto; acEl('ftSaida').className = 'ft-saida ' + (tipo || ''); }
 function ftPalavra(i){
   falaVisita++; falaCalar();
-  ftVez = i;
+  ftVez = i; ftSom = null;
   const p = FT_LISTA[i], feito = ftFeito[p.palavra], img = new Image();
   acEl('ftInicio').hidden = acEl('ftResultado').hidden = true; acEl('ftTeste').hidden = false;
   acEl('ftConta').textContent = `${p.tema} · ${i + 1} de ${FT_LISTA.length}`;
@@ -48,7 +49,7 @@ function ftPalavra(i){
 async function ftFalar(){
   if(falaGravacao){ falaGravacao.parar(); return; }
   const visita = falaVisita, mudou = ()=> visita !== falaVisita, p = FT_LISTA[ftVez];
-  falaCalar(); ftAviso(''); ftMic('abrindo');
+  falaCalar(); ftSom = null; ftAviso(''); ftMic('abrindo');
   let ouvindo = false;
   try{
     const som = await falaGravar(nivel=>{
@@ -59,6 +60,7 @@ async function ftFalar(){
     if(mudou()) return;
     let feito = {r: 'silencio', t: ''};
     if(som){
+      ftSom = som;
       ftMic('pensando');
       const texto = await falaReconhecer(som, '/api/painel/fala/ouvir');
       if(mudou()) return;
@@ -79,7 +81,7 @@ function ftResumo(){
   return `${feitas} de ${FT_LISTA.length} palavras testadas: ${conta('sim')} reconhecidas, ${conta('nao')} não reconhecidas, ${conta('silencio')} sem voz.`;
 }
 function ftVerResultado(){
-  falaVisita++; falaCalar();
+  falaVisita++; falaCalar(); ftSom = null;
   if(falaGravacao) falaGravacao.cancelar();
   acEl('ftInicio').hidden = acEl('ftTeste').hidden = true; acEl('ftResultado').hidden = false;
   acEl('ftResumo').textContent = ftResumo();
@@ -95,7 +97,8 @@ function ftVerResultado(){
   window.scrollTo(0, 0);
 }
 function ftTexto(){
-  return ['Teste das 100 palavras', ftResumo(), '', ...FT_LISTA.filter(p=> ftFeito[p.palavra]).map(p=>{
+  const m = falaMicrofone, liga = x=> x === undefined ? 'não informado' : x ? 'ligado' : 'desligado';
+  return ['Teste das 100 palavras', ftResumo(), ...(m.taxa ? [`Microfone: ${m.taxa} Hz, filtro de ruído ${liga(m.noiseSuppression)}, filtro de eco ${liga(m.echoCancellation)}, volume automático ${liga(m.autoGainControl)}`] : []), '', ...FT_LISTA.filter(p=> ftFeito[p.palavra]).map(p=>{
     const f = ftFeito[p.palavra];
     return `${p.palavra}: ${FT_NOMES[f.r]}` + (f.r === 'silencio' ? '' : `, entendeu ${f.t ? `“${f.t}”` : 'nada'} (${String(f.s).replace('.', ',')} s, volume ${f.v}%)`);
   })].join('\n');
@@ -118,6 +121,12 @@ acEl('ftZerar').addEventListener('click', ()=>{
   ftFeito = {}; guardar(FT_CHAVE, '{}'); ftAbertura();
 });
 acEl('ftMic').addEventListener('click', ftFalar);
+acEl('ftGravado').addEventListener('click', ()=>{
+  if(!ftSom) return;
+  falaCalar();
+  const ctx = getCtx(), dados = ctx.createBuffer(1, ftSom.length, FALA_TAXA), som = falaSomAtual = ctx.createBufferSource();
+  dados.getChannelData(0).set(ftSom); som.buffer = dados; som.connect(ctx.destination); som.start();
+});
 acEl('ftOuvir').addEventListener('click', ()=> falaDizer(FT_LISTA[ftVez].palavra));
 acEl('ftVoltar').addEventListener('click', ()=> ftPalavra(ftVez - 1));
 acEl('ftSeguir').addEventListener('click', ()=> ftVez + 1 < FT_LISTA.length ? ftPalavra(ftVez + 1) : ftVerResultado());

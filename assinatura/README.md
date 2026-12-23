@@ -18,7 +18,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 | `src/servidor.js` | confere códigos, aparelhos e validade; painel |
 | `app/assinatura.*`, `app/tela.html`, `app/cartao.html` | cadeados e tela do código |
 | `app/perfis.*` | perfis das crianças, guardados só no aparelho |
-| `app/fala.*`, `app/fala-comparar.js` | atividade "Fale com a Tia Vitória" |
+| `app/fala.*`, `app/fala-comparar.js`, `app/fala-escuta.js` | atividade "Fale com a Tia Vitória" |
 | `app/escrita.*` | atividade "Escreva com a Tia Vitória" |
 | `app/painel.*` | painel em `/painel` |
 
@@ -47,6 +47,8 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - Limites por dia: 200 falas por conta e 2.000 no total, para caber na cota gratuita da Cloudflare.
 - O que o sistema entendeu vai para `/api/fala/resposta` e aparece só no painel, na aba Fala: por conta e número da criança (Criança 1, Criança 2), sem áudio nem apelido, com no máximo 3 palavras do texto, guardado por 1 ano. A família não vê esse quadro. A aba tem planilha por responsável e resumo para a fono.
 - Teste das 100 palavras: botão na aba Fala do painel (`/?fala=100`, em `app/fala-teste.js`). Pede a sessão do painel, tem limite próprio de 400 falas por dia e guarda o resultado só no aparelho.
+- O microfone abre sem os filtros de ruído e de eco: eles são feitos para ligação e engolem o começo das palavras. Não religar.
+- Palavrões e textos com letras de outras línguas viram "(outra coisa)" no servidor (`proprio`), antes de guardar e antes de mostrar.
 - A comparação não avalia articulação. A tela nunca diz "errado", e um adulto pode confirmar a fala.
 - As figuras vêm de `app/figuras/` (`gato.png`, `maca.png`, sem acento). A palavra sem arquivo aparece como emoji.
 - A voz vem das gravações em `app/voz/` (`gato.mp3`, `gato-devagar.mp3`, `muito-bem.mp3`). O que não tiver arquivo sai na voz do aparelho.
@@ -66,6 +68,7 @@ npm install
 printf 'PAINEL_LOGIN=teste\nPAINEL_SENHA=uma-senha-so-de-teste\n' > .dev.vars
 npm run testar              # regras do servidor, com banco temporário
 npm run local               # abre em http://localhost:8787
+node testes/escuta.mjs       # quando o microfone começa e para, com as 100 gravações (usa ffmpeg)
 node testes/fala.cjs        # "Fale com a Tia Vitória", com microfone de mentira (com o "local" ligado)
 node testes/escrita.cjs     # "Escreva com a Tia Vitória" (com o "local" ligado)
 node testes/telas.cjs       # abre todos os jogos em tela de celular (com o "local" ligado; precisa do Playwright)

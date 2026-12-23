@@ -252,7 +252,7 @@ async function ouvirFala(req, env, agora, dono, maximo, cheio) {
   for (let i = 0; i < bytes.length; i += 8190) texto += btoa(String.fromCharCode(...bytes.subarray(i, i + 8190)));   // múltiplo de 3: os pedaços se juntam
   try {
     const r = await env.AI.run(MODELO_FALA, { audio: texto, language: 'pt', condition_on_previous_text: false });
-    return json({ texto: String(r?.text || '').trim().slice(0, 200) });
+    return json({ texto: proprio(String(r?.text || '').trim().slice(0, 200)) });
   } catch (e) {
     console.error('reconhecimento de fala:', e?.name, String(e?.message).slice(0, 200));
     return erro(503, 'Não consegui escutar agora. Um adulto pode confirmar sua fala.');
@@ -263,7 +263,11 @@ async function ouvirFala(req, env, agora, dono, maximo, cheio) {
 // A escrita (modos monte e escreva) usa a mesma tabela: "entendido" é o que a criança escreveu.
 // Do texto entendido ficam só as 3 primeiras palavras: uma frase solta poderia trazer algo pessoal.
 const GUARDAR_FALA = 365 * DIA, MAX_RESPOSTAS_DIA = 400;
-const curto = t => String(t || '').replace(/[^\p{L}\p{M}\p{N} ,.?!-]/gu, ' ').trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 40);
+// O reconhecimento às vezes inventa palavrões e palavras de outra língua. Isso não vai para nenhuma tela.
+const IMPROPRIO = /(?<!\p{L})(put[ao]s?|putaria|porra|caralho\p{L}*|bucetas?|xoxotas?|xerecas?|merdas?|bostas?|fod\p{L}+|cu|cuz\p{L}+|cacete|piroca|punheta|boquete|arrombad\p{L}+|vadias?|viad\p{L}+|bitch\p{L}*|(mother)?fuck\p{L}*|shit\p{L}*|ass|asshole\p{L}*|dick\p{L}*|cock|puss(y|ies)|cunt\p{L}*|sluts?|whores?|sex\p{L}*|porn\p{L}*|nigg\p{L}*|bastard\p{L}*)(?!\p{L})/iu;
+const OUTRA_LINGUA = /(?![a-zà-âãäç-êíîó-õúü])\p{L}/iu;
+const proprio = t => { const s = String(t || '').normalize('NFC'); return IMPROPRIO.test(s) || OUTRA_LINGUA.test(s) ? '(outra coisa)' : s; };
+const curto = t => proprio(t).replace(/[^\p{L}\p{M}\p{N} ,.?!()-]/gu, ' ').trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 40);
 const RESULTADOS = { olhe: ['reconheceu', 'nao', 'adulto'], monte: ['sozinho', 'nao', 'ajuda'] };
 RESULTADOS.escute = RESULTADOS.olhe; RESULTADOS.escreva = RESULTADOS.monte;
 const MODOS_SQL = atividade => atividade === 'escrita' ? "('monte', 'escreva')" : "('olhe', 'escute')";
@@ -433,7 +437,7 @@ async function painel(req, env, rota, agora) {
         json_group_array(DISTINCT CASE WHEN f.resultado = 'nao' THEN f.entendido END) AS entendidos, MAX(f.quando) AS ultimo
       FROM respostas_fala f LEFT JOIN responsaveis r ON r.id = f.dono LEFT JOIN contas c ON c.id = -f.dono
       WHERE f.quando >= ? AND f.modo IN ${MODOS_SQL(corpo.atividade)} AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY f.dono, f.crianca, f.palavra`).bind(desde).all();
-    return json({ linhas: results.map(l => ({ ...l, entendidos: JSON.parse(l.entendidos).filter(t => t !== null).slice(0, 8) })) });
+    return json({ linhas: results.map(l => ({ ...l, entendidos: [...new Set(JSON.parse(l.entendidos).filter(t => t !== null).map(proprio))].slice(0, 8) })) });
   }
   if (rota === 'fala/apagar') {
     await db.prepare('DELETE FROM respostas_fala WHERE dono = ? AND crianca = ? AND modo IN ' + MODOS_SQL(corpo.atividade)).bind(Number(corpo.dono) || 0, numeroCrianca(corpo.crianca)).run();

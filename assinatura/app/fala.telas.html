@@ -61,7 +61,7 @@
     <div id="ftInicio" class="fala-permissao">
       <p>Este teste é só para você. As 100 palavras aparecem em ordem, separadas por tema.</p>
       <p>Fale cada palavra uma vez. Se o sistema não reconhecer, é só seguir. Dá para parar e continuar depois, neste mesmo aparelho.</p>
-      <p>O microfone só liga quando você toca no botão, e a tela mostra quando está ouvindo. A gravação não é guardada.</p>
+      <p>O microfone só liga quando você toca no botão, e a tela mostra quando está ouvindo. Você pode ouvir a última gravação para conferir o som. Ela some quando você passa para outra palavra.</p>
       <button type="button" class="btn primary" id="ftComecar">Começar o teste</button>
       <button type="button" class="btn ghost" id="ftVer" hidden>Ver o resultado</button>
       <button type="button" class="btn ghost" id="ftZerar" hidden>Começar do zero</button>
@@ -71,6 +71,7 @@
       <div class="fala-figura"><span class="desenho" id="ftDesenho"></span><span class="palavra" id="ftNome"></span></div>
       <p class="ft-saida" id="ftSaida" role="status"></p>
       <button type="button" class="fala-mic" id="ftMic"><span class="icone" id="ftMicIcone" aria-hidden="true">🎤</span><span id="ftMicTexto">Toque e fale</span></button>
+      <div class="fala-ajuda"><button type="button" id="ftGravado" hidden>▶ Ouvir o que o microfone gravou</button></div>
       <button type="button" class="btn primary fala-proxima ft-seguir" id="ftSeguir">Próxima palavra →</button>
       <div class="fala-ouvir">
         <button type="button" id="ftVoltar">← Anterior</button>

@@ -50,7 +50,7 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   const [pedido] = await Promise.all([p.waitForRequest('**/api/fala'), (async () => { await p.click('#falaMic'); await p.waitForSelector('#falaMic.ouvindo'); await foto('3-ouvindo'); })()]);
   assert.equal(pedido.headers()['content-type'], 'audio/wav');
   const wav = pedido.postDataBuffer(), seg = (wav.length - 44) / 32000;
-  assert(seg > 1 && seg < 6, 'duração enviada: ' + seg);
+  assert(seg > 1 && seg < 3.5, 'duração enviada: ' + seg);
   let cruzou = 0, forte = 0; for (let i = 46; i < wav.length; i += 2) { const a = wav.readInt16LE(i - 2), b = wav.readInt16LE(i); if (Math.abs(b) > 1500) forte++; if (a < 0 && b >= 0 && Math.max(Math.abs(a), Math.abs(b)) > 300) cruzou++; }
   console.log('enviado: ' + seg.toFixed(2) + ' s, ' + forte + ' amostras com som, ' + cruzou + ' ciclos'); assert(forte > 1000, 'o som chegou vazio');
   await p.waitForSelector('#falaConfirmar:visible'); assert.equal(await ligado(), false, 'microfone desligado depois de falar');
@@ -88,6 +88,7 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   assert.deepEqual(await q.evaluate(() => [FT_LISTA.length, new Set(FT_LISTA.map(x => x.palavra)).size, FT_LISTA.filter(x => !x.silabas).length, FALA_PALAVRAS.length]), [100, 100, 0, 100]);
   await q.click('#ftComecar'); assert.equal(await q.textContent('#ftNome'), 'gato');
   await q.click('#ftMic'); await q.waitForSelector('#ftSaida.nao'); assert(/Entendeu: “pt/.test(await q.textContent('#ftSaida'))); await tirar('11-teste-nao');
+  assert(/filtro de ruído desligado, filtro de eco desligado/.test(await q.evaluate(() => ftTexto()))); await q.click('#ftGravado'); assert(await q.evaluate(() => !!falaSomAtual));
   await q.click('#ftSeguir'); assert.equal(await q.textContent('#ftNome'), 'cachorro');
   await t.ctx.route('**/api/painel/fala/ouvir', r => r.fulfill({ json: { texto: 'Cachorro.' } }));
   await q.click('#ftMic'); await q.waitForSelector('#ftSaida.sim'); await tirar('12-teste-sim');
