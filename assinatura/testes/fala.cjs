@@ -45,7 +45,10 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   if (faltam) assert.deepEqual(faltam, []); console.log(faltam ? 'gravações ok' : 'sem gravações: voz do aparelho');
 
   // 1. pelo servidor local (reconhecimento falso, nunca acerta): grava sozinho, manda, convida a tentar de novo
-  await p.click('[data-fala=olhe]'); await foto('2-olhe-e-fale');
+  await ctx.route('**/figuras/*', async r => { await new Promise(ok => setTimeout(ok, 700)); await r.continue().catch(() => {}); });
+  await p.click('[data-fala=olhe]'); assert.equal(await p.textContent('#falaDesenho'), '', 'sem emoji enquanto a figura carrega');
+  await p.waitForFunction(() => document.querySelector('#falaDesenho img')?.naturalWidth > 0); await ctx.unroute('**/figuras/*');
+  await foto('2-olhe-e-fale');
   assert(await p.isHidden('#falaPalavra'), 'em Olhe e fale a palavra fica escondida');
   const [pedido] = await Promise.all([p.waitForRequest('**/api/fala'), (async () => { await p.click('#falaMic'); await p.waitForSelector('#falaMic.ouvindo'); await foto('3-ouvindo'); })()]);
   assert.equal(pedido.headers()['content-type'], 'audio/wav');
@@ -73,6 +76,8 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   await p.click('#falaMic'); await p.waitForFunction(() => /Por hoje/.test(document.querySelector('#falaBalao').textContent));
   await p.click('#falaMic'); await p.waitForSelector('#falaMic.ouvindo'); await p.click('#screen-falajogo .back');
   await p.waitForFunction(() => !falaGravacao); assert(await p.isVisible('#falaModos'));
+  await ctx.route('**/figuras/*', r => r.abort()); await p.evaluate(() => { const c = document.createElement('i'); document.body.append(c); c.id = 'semFigura'; falaPorFigura(c, {palavra: 'gato', desenho: '🐱'}, () => true); });
+  await p.waitForFunction(() => document.querySelector('#semFigura').textContent === '🐱'); await ctx.unroute('**/figuras/*');
   // 5. pontos por criança; cartão escondido sem ?fala; sem autorização não abre
   await p.click('#falaRetirar'); assert(await p.isVisible('#falaPermissao')); assert(await p.isHidden('#falaModos'));
   await p.goto(URL_); await p.waitForSelector('#screen-home:not([hidden])'); assert(await p.isHidden('#falaCartao'), 'o cartão está escondido de todos');
@@ -95,7 +100,7 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   await q.reload(); await q.click('#ftComecar'); assert.equal(await q.textContent('#ftNome'), 'pato', 'continua de onde parou');
   await q.click('#ftMic'); await q.waitForSelector('#ftMic.ouvindo'); await q.click('#ftParar'); await q.waitForFunction(() => !falaGravacao);
   assert(/2 de 100 palavras testadas: 1 reconhecidas, 1 não/.test(await q.textContent('#ftResumo'))); assert.equal(await q.locator('.ft-linha').count(), 100); await tirar('13-teste-resultado');
-  assert(/gato: não reconheceu, entendeu “pt \d+” \(\d,\d s, volume \d+%\)/.test(await q.evaluate(() => ftTexto())));
+  assert(/gato: não reconheceu, entendeu “pt \d+” \(\d,\d s, volume \d+%, fundo \d+%\)/.test(await q.evaluate(() => ftTexto())));
   await q.click('.ft-linha:has-text("régua")'); await q.click('#ftSeguir'); assert(await q.isVisible('#ftResultado'), 'depois da última vem o resultado');
   assert.deepEqual(q.erros, []); await t.nav.close();
 

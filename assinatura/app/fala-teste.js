@@ -35,11 +35,10 @@ function ftAviso(texto, tipo){ acEl('ftSaida').textContent = texto; acEl('ftSaid
 function ftPalavra(i){
   falaVisita++; falaCalar();
   ftVez = i; ftSom = null;
-  const p = FT_LISTA[i], feito = ftFeito[p.palavra], img = new Image();
+  const p = FT_LISTA[i], feito = ftFeito[p.palavra];
   acEl('ftInicio').hidden = acEl('ftResultado').hidden = true; acEl('ftTeste').hidden = false;
   acEl('ftConta').textContent = `${p.tema} · ${i + 1} de ${FT_LISTA.length}`;
-  img.alt = ''; img.src = 'figuras/' + falaArquivo(p.palavra) + '.webp';
-  acEl('ftDesenho').replaceChildren(img);
+  falaPorFigura(acEl('ftDesenho'), p, ()=> p === FT_LISTA[ftVez], FT_LISTA[i + 1]);
   acEl('ftNome').textContent = p.palavra;
   acEl('ftSeguir').textContent = i + 1 < FT_LISTA.length ? 'Próxima palavra →' : 'Ver o resultado →';
   ftAviso(feito ? ftFrase(feito) : 'Fale a palavra uma vez. Se não reconhecer, pode seguir.', feito && feito.r);
@@ -65,7 +64,7 @@ async function ftFalar(){
       const texto = await falaReconhecer(som, '/api/painel/fala/ouvir');
       if(mudou()) return;
       const certo = falaConfere(texto, p.palavra, p.aceitas, FALA_PALAVRAS.filter(x=> x.palavra !== p.palavra).map(x=> x.palavra));
-      feito = {r: certo ? 'sim' : 'nao', t: texto.slice(0, 60), s: +(som.length / FALA_TAXA).toFixed(1), v: Math.round(100 * som.reduce((m, x)=> Math.max(m, Math.abs(x)), 0))};
+      feito = {r: certo ? 'sim' : 'nao', t: texto.slice(0, 60), s: +(som.length / FALA_TAXA).toFixed(1), f: Math.round(100 * falaMicrofone.fundo), v: Math.round(100 * som.reduce((m, x)=> Math.max(m, Math.abs(x)), 0))};
     }
     ftFeito[p.palavra] = feito;
     const guardou = guardar(FT_CHAVE, JSON.stringify(ftFeito));
@@ -100,7 +99,7 @@ function ftTexto(){
   const m = falaMicrofone, liga = x=> x === undefined ? 'não informado' : x ? 'ligado' : 'desligado';
   return ['Teste das 100 palavras', ftResumo(), ...(m.taxa ? [`Microfone: ${m.taxa} Hz, filtro de ruído ${liga(m.noiseSuppression)}, filtro de eco ${liga(m.echoCancellation)}, volume automático ${liga(m.autoGainControl)}`] : []), '', ...FT_LISTA.filter(p=> ftFeito[p.palavra]).map(p=>{
     const f = ftFeito[p.palavra];
-    return `${p.palavra}: ${FT_NOMES[f.r]}` + (f.r === 'silencio' ? '' : `, entendeu ${f.t ? `“${f.t}”` : 'nada'} (${String(f.s).replace('.', ',')} s, volume ${f.v}%)`);
+    return `${p.palavra}: ${FT_NOMES[f.r]}` + (f.r === 'silencio' ? '' : `, entendeu ${f.t ? `“${f.t}”` : 'nada'} (${String(f.s).replace('.', ',')} s, volume ${f.v}%${f.f === undefined ? '' : `, fundo ${f.f}%`})`);
   })].join('\n');
 }
 function ftAbertura(){

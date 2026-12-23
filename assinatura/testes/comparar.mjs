@@ -17,7 +17,8 @@ for (const p of palavras) {
 }
 for (const [dito, alvo] of [['Xave', 'chave'], ['Maçã.', 'maçã'], ['massã', 'maçã'], ['caza', 'casa'], ['o gatinho', 'gato'], ['abola', 'bola'], ['Cachoro', 'cachorro'], ['Uvas', 'uva'], ['guitarra', 'violão'], ['sou', 'sol'], ['Arco íris.', 'arco-íris'], ['um arco-íris', 'arco-íris'], ['celular', 'telefone'], ['O tênis', 'sapato'],
   // ouvido de verdade em um tablet
-  ['Xavi', 'chave'], ['Tchau. Vê.', 'chave'], ['Boa lá.', 'bola'], ['Bandeiru.', 'pandeiro']]) assert(vale(dito, alvo), dito);
-for (const [dito, alvo] of [['Obrigada.', 'bola'], ['Olá.', 'bola'], ['Tchau, tchau.', 'chapéu'], ['A. V.', 'chave'], ['Tchau.', 'sol'], ['Beijo.', 'sorvete'], ['Boa, dada.', 'porta'], ['Tá.', 'porta'], ['Ó, tá.', 'porta'], ['P.O.', 'pião'], ['pau', 'pão'], ['mau', 'mão'], ['tato', 'gato'], ['tasa', 'casa'], ['a bota', 'bola'], ['boa', 'bola']]) assert(!vale(dito, alvo), `${dito} não é ${alvo}`);
+  ['Xavi', 'chave'], ['Tchau. Vê.', 'chave'], ['Boa lá.', 'bola'], ['Bandeiru.', 'pandeiro'],
+  ['Floch.', 'flor'], ['Trato', 'trator'], ['Tratuch.', 'trator'], ['Bachig', 'barriga'], ['Botar', 'bota'], ['P', 'pé'], ['pinhão', 'pião'], ['Chobbo', 'robô'], ['Floh', 'flor'], ['Flor', 'flor'], ['Flo...', 'flor'], ['Tamboh', 'tambor'], ['colhé', 'colher']]) assert(vale(dito, alvo), dito);
+for (const [dito, alvo] of [['Obrigada.', 'bola'], ['Olá.', 'bola'], ['Tchau, tchau.', 'chapéu'], ['A. V.', 'chave'], ['Tchau.', 'sol'], ['Beijo.', 'sorvete'], ['Boa, dada.', 'porta'], ['Tá.', 'porta'], ['Ó, tá.', 'porta'], ['P.O.', 'pião'], ['pau', 'pão'], ['mau', 'mão'], ['tato', 'gato'], ['tasa', 'casa'], ['a bota', 'bola'], ['boa', 'bola'], ['colar', 'cola'], ['casar', 'casa'], ['fogo', 'flor'], ['Fmuch', 'flor'], ['Beijo.', 'pé'], ['P. L.', 'pião'], ['Relapse', 'lápis'], ['Hô... Boa...', 'robô'], ['cor', 'flor']]) assert(!vale(dito, alvo), `${dito} não é ${alvo}`);
 assert(!vale('gatinho', 'gato', false), 'em Escute e repita vale só a palavra dita');
 console.log('comparação das palavras ok');
