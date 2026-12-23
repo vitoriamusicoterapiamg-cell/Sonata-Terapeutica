@@ -42,3 +42,13 @@
 .fala-ajuda{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:14px;}
 .fala-ajuda button{border:none;background:none;color:var(--floresta);font-weight:600;font-size:14.5px;text-decoration:underline;padding:12px 4px;}
 .fala-ouvir button:disabled,.fala-ajuda button:disabled{opacity:.45;}
+/* teste das 100 palavras */
+.ft-painel{display:inline-block;text-decoration:none;}
+.ft-conta{text-align:center;font-weight:600;margin:0 0 10px;}
+.ft-saida{text-align:center;font-weight:600;font-size:16px;line-height:1.4;min-height:46px;margin:12px 0;overflow-wrap:anywhere;}
+.ft-saida.sim{color:var(--esmeralda);} .ft-saida.nao,.ft-saida.silencio{color:var(--bad);}
+.ft-seguir{margin-top:16px;}
+#screen-falateste .btn.primary{background:var(--esmeralda);color:#fff;}
+#ftLista h3{font-size:18px;margin:18px 0 8px;}
+.ft-linha{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-left:6px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);padding:10px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;}
+.ft-linha b{display:block;font-size:16px;} .ft-linha.sim{border-left-color:var(--esmeralda);} .ft-linha.nao,.ft-linha.silencio{border-left-color:var(--bad);}

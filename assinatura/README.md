@@ -45,6 +45,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - O texto entendido fica só no aparelho, em "Para a pessoa adulta", para medir quanto o reconhecimento acerta.
 - Limites por dia: 200 falas por conta e 2.000 no total, para caber na cota gratuita da Cloudflare.
 - O que o sistema entendeu vai para `/api/fala/resposta` e aparece só no painel, na aba Fala: por conta, sem áudio nem apelido, com no máximo 3 palavras do texto, guardado por 1 ano. A família não vê esse quadro.
+- Teste das 100 palavras: botão na aba Fala do painel (`/?fala=100`, em `app/fala-teste.js`). Pede a sessão do painel, tem limite próprio de 400 falas por dia e guarda o resultado só no aparelho.
 - A comparação não avalia articulação. A tela nunca diz "errado", e um adulto pode confirmar a fala.
 - As figuras vêm de `app/figuras/` (`gato.png`, `maca.png`, sem acento). A palavra sem arquivo aparece como emoji.
 - A voz vem das gravações em `app/voz/` (`gato.mp3`, `gato-devagar.mp3`, `muito-bem.mp3`). O que não tiver arquivo sai na voz do aparelho.

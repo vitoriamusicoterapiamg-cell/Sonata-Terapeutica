@@ -79,6 +79,25 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   const fila = await p.evaluate(() => localStorage.getItem('sonata_uso_fila')); assert(!/Estrelinha/.test(fila || ''));
   assert.deepEqual(p.erros, []); await nav.close();
 
+  // teste das 100 palavras: sem o painel não abre; com ele, segue em ordem, não trava, para e continua
+  const v = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.vars'), 'utf8').split('\n').filter(Boolean).map(l => [l.split('=')[0], l.slice(l.indexOf('=') + 1).replace(/^"|"$/g, '')]));
+  const t = await abrir(true, ['--use-file-for-fake-audio-capture=' + arquivo]), q = t.p, tirar = n => fotos && q.screenshot({ path: path.join(fotos, n + '.png'), fullPage: true });
+  await q.goto(URL_ + '/?fala=100'); await q.waitForURL('**/painel'); await q.waitForSelector('#login:visible');
+  await q.fill('#usuario', v.PAINEL_LOGIN); await q.fill('#senha', v.PAINEL_SENHA); await q.click('#login button'); await q.click('[data-aba=fala]'); await tirar('9-painel');
+  await q.click('text=Testar as 100 palavras'); await q.waitForSelector('#ftInicio:visible'); await tirar('10-teste-inicio');
+  assert.deepEqual(await q.evaluate(() => [FT_LISTA.length, new Set(FT_LISTA.map(x => x.palavra)).size, FT_LISTA.filter(x => !x.silabas).length, FALA_PALAVRAS.length]), [100, 100, 0, 100]);
+  await q.click('#ftComecar'); assert.equal(await q.textContent('#ftNome'), 'gato');
+  await q.click('#ftMic'); await q.waitForSelector('#ftSaida.nao'); assert(/Entendeu: “pt/.test(await q.textContent('#ftSaida'))); await tirar('11-teste-nao');
+  await q.click('#ftSeguir'); assert.equal(await q.textContent('#ftNome'), 'cachorro');
+  await t.ctx.route('**/api/painel/fala/ouvir', r => r.fulfill({ json: { texto: 'Cachorro.' } }));
+  await q.click('#ftMic'); await q.waitForSelector('#ftSaida.sim'); await tirar('12-teste-sim');
+  await q.reload(); await q.click('#ftComecar'); assert.equal(await q.textContent('#ftNome'), 'pato', 'continua de onde parou');
+  await q.click('#ftMic'); await q.waitForSelector('#ftMic.ouvindo'); await q.click('#ftParar'); await q.waitForFunction(() => !falaGravacao);
+  assert(/2 de 100 palavras testadas: 1 reconhecidas, 1 não/.test(await q.textContent('#ftResumo'))); assert.equal(await q.locator('.ft-linha').count(), 100); await tirar('13-teste-resultado');
+  assert(/gato: não reconheceu, entendeu “pt \d+” \(\d,\d s, volume \d+%\)/.test(await q.evaluate(() => ftTexto())));
+  await q.click('.ft-linha:has-text("régua")'); await q.click('#ftSeguir'); assert(await q.isVisible('#ftResultado'), 'depois da última vem o resultado');
+  assert.deepEqual(q.erros, []); await t.nav.close();
+
   // 6. microfone bloqueado: explica e continua pelo adulto
   const b = await abrir(false, ['--deny-permission-prompts']);
   await b.ctx.addInitScript(() => { localStorage.setItem('sonata_ja_entrou', 'true'); localStorage.setItem('sonata_fala_autorizado_2', 'true'); localStorage.setItem('sonata_perfis', '[{"id":"a","apelido":"Teste","desenho":"🦁"}]'); localStorage.setItem('sonata_perfil_atual', '"a"'); });

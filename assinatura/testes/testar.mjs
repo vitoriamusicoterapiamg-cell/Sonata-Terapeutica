@@ -197,6 +197,11 @@ try {
     assert.equal((await fala(wav(7))).status, 413);
     assert.equal((await fala(wav(1, { taxa: 8000 }))).status, 400); assert.equal((await fala(Buffer.alloc(9000))).status, 400);
     const falha = await fala(wav(1, { marca: 99 })); assert.equal(falha.status, 503); assert(!JSON.stringify(falha.j).includes('falsa'));
+    // o teste das 100 palavras só abre com a sessão do painel e não gasta o limite da família
+    const teste100 = c => fetch(URL_ + '/api/painel/fala/ouvir', { method: 'POST', headers: { 'Content-Type': 'audio/wav', Origin: URL_, Cookie: c }, body: wav(1) });
+    assert.equal((await teste100(cookie)).status, 401); assert.equal((await pedir('/api/painel/fala/teste', { corpo: {}, cookie })).status, 401);
+    const doPainel = await teste100(adm); assert.equal(doPainel.status, 200); assert.deepEqual(await doPainel.json(), { texto: 'pt 32044' }); assert.equal((await P('fala/teste', {})).status, 200);
+    sql('UPDATE falas SET vezes = 400 WHERE dono < -1000000'); assert.equal((await teste100(adm)).status, 429); assert.equal((await fala(wav(1))).status, 200);
     sql('UPDATE falas SET vezes = 199 WHERE dono <> 0');
     const juntas = await Promise.all([1, 2, 3].map(() => fala(wav(1)))); assert.deepEqual(juntas.map(x => x.status).sort(), [200, 429, 429]);
     sql('UPDATE falas SET vezes = 1 WHERE dono <> 0'); sql('UPDATE falas SET vezes = 2000 WHERE dono = 0'); assert.equal((await fala(wav(1))).status, 429, 'limite de todas as contas');

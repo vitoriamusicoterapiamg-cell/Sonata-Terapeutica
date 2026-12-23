@@ -213,6 +213,7 @@ async function registrarUso(req, env, agora) {
 // Limites por dia (UTC, como a cota da Cloudflare). O total cabe na cota gratuita:
 // 2.000 falas de até 6 s são 200 minutos, e a cota dá uns 214.
 const FALAS_CONTA = 200, FALAS_TOTAL = 2000, FALA_BYTES = 44 + 6 * 32000;
+const FALAS_TESTE = 400, DONO_TESTE = -(2 ** 40);   // o teste das 100 palavras, no painel, tem limite próprio
 const MODELO_FALA = '@cf/openai/whisper-large-v3-turbo';
 async function contarFala(db, dono, dia, max) {
   return !!await db.prepare(`INSERT INTO falas (dono, dia, vezes) VALUES (?1, ?2, 1)
@@ -231,11 +232,14 @@ async function reconhecerFala(req, env, agora) {
     WHERE a.ficha = ?`).bind(await resumo(c)).first();
   if (!a) return erro(401, 'Um adulto precisa entrar na conta de novo.');
   if (a.bloqueado) return erro(403, 'Esta conta está bloqueada. Fale com a Vitória pelo WhatsApp.');
-  const audio = await req.arrayBuffer();
+  return await ouvirFala(req, env, agora, a.responsavel, FALAS_CONTA, 'Por hoje já falamos bastante! Um adulto pode confirmar sua fala.');
+}
+async function ouvirFala(req, env, agora, dono, maximo, cheio) {
+  const db = env.BANCO, audio = await req.arrayBuffer();
   if (!wavValido(audio)) return erro(400, 'Não entendi a gravação. Tente de novo.');
   const dia = Math.floor(agora / DIA);
-  if (!await contarFala(db, a.responsavel, dia, FALAS_CONTA) || !await contarFala(db, 0, dia, FALAS_TOTAL))
-    return erro(429, 'Por hoje já falamos bastante! Um adulto pode confirmar sua fala.');
+  if (!await contarFala(db, dono, dia, maximo) || !await contarFala(db, 0, dia, FALAS_TOTAL))
+    return erro(429, cheio);
   await db.prepare('DELETE FROM falas WHERE dia < ?').bind(dia).run();
   const bytes = new Uint8Array(audio);
   let texto = '';
@@ -326,6 +330,8 @@ async function painel(req, env, rota, agora) {
     await db.prepare('DELETE FROM sessoes WHERE ficha = ?').bind(chaveSessao).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('painel', '', 0, 'Strict', '/api/painel') });
   }
+  if (rota === 'fala/teste') return json({ ok: true });   // só confere a sessão
+  if (rota === 'fala/ouvir') return await ouvirFala(req, env, agora, DONO_TESTE, FALAS_TESTE, 'O limite de falas de hoje acabou. O teste continua amanhã de onde parou.');
   if (rota === 'lista') {
     const { results } = await db.prepare(LISTA + ' ORDER BY r.nome COLLATE NOCASE').all();
     const pedidos = await db.prepare(`SELECT c.id, c.nome, c.whatsapp, c.plano, c.criado_em AS criadoEm, (SELECT email FROM contatos WHERE dono = -c.id) AS email,
@@ -493,12 +499,12 @@ export default {
       const caminho = decodeURIComponent(pathname).replace(/\/+/g, '/').toLowerCase();
       if (!caminho.startsWith('/api/')) { await preparar(env.BANCO); return await pago(req, env, agora); }
       const rota = caminho.slice(5);
-      const leitura = rota === 'acesso' || rota === 'painel/lista';
+      const leitura = rota === 'acesso' || rota === 'painel/lista', audio = rota === 'fala' || rota === 'painel/fala/ouvir';
       if (req.method !== (leitura ? 'GET' : 'POST')) return erro(405, 'Não permitido.');
       if (!leitura) {
         if (req.headers.get('Origin') !== origin) return erro(403, 'Pedido de outro site.');
-        if (!(rota === 'fala' ? /^audio\/wav$/ : /^application\/json/).test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
-        if (Number(req.headers.get('Content-Length')) > (rota === 'fala' ? FALA_BYTES : rota === 'uso' || rota === 'fala/resposta' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
+        if (!(audio ? /^audio\/wav$/ : /^application\/json/).test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
+        if (Number(req.headers.get('Content-Length')) > (audio ? FALA_BYTES : rota === 'uso' || rota === 'fala/resposta' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
