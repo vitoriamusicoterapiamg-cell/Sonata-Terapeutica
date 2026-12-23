@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Painel · Sonata Terapêutica</title>
+<style>
+:root{--floresta:#245B45;--esmeralda:#39765A;--clarinho:#E5F0E5;--papel:#F7F6F0;--tinta:#1F2E27;--linha:rgba(36,91,69,.22);--ruim:#B23327;}
+*{box-sizing:border-box;} [hidden]{display:none !important;}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,sans-serif;}
+main{max-width:680px;margin:0 auto;padding:20px 16px 60px;}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;}
+h1,h2{color:var(--floresta);font-family:Georgia,serif;margin:0;} h1{font-size:23px;} h2{font-size:19px;}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px;}
+input,select{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--linha);border-radius:10px;background:#fff;color:inherit;}
+button,.botao{font:600 15px/1.2 system-ui,sans-serif;padding:12px 14px;border-radius:10px;border:1.5px solid var(--esmeralda);background:transparent;color:var(--floresta);cursor:pointer;text-decoration:none;text-align:center;}
+.cheio{background:var(--esmeralda);color:#fff;} .largo{width:100%;margin-top:16px;} .perigo{border-color:var(--ruim);color:var(--ruim);}
+button:disabled{opacity:.5;}
+.caixa{background:var(--clarinho);border:1.5px solid var(--linha);border-radius:14px;padding:16px;margin-bottom:14px;}
+.aviso{min-height:22px;margin:10px 0;font-weight:600;} .aviso.erro{color:var(--ruim);}
+.topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+.nome{font-weight:700;font-size:17px;overflow-wrap:anywhere;}
+.selo{font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap;background:#fff;}
+.selo.ativo{background:var(--esmeralda);color:#fff;} .selo.vencido{background:#F5CF72;color:#4A3500;} .selo.bloqueado{background:var(--ruim);color:#fff;}
+.codigo{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:var(--floresta);margin:8px 0 4px;}
+.dados{margin:0 0 12px;font-size:15px;}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Painel da Sonata</h1><button id="sair" hidden>Sair</button></header>
+
+  <form id="login" class="caixa" hidden>
+    <h2>Entrar</h2>
+    <label for="usuario">Login</label><input id="usuario" autocomplete="username" autocapitalize="none" required>
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+    <button class="cheio largo">Entrar</button>
+  </form>
+
+  <p id="aviso" class="aviso" role="status"></p>
+
+  <div id="dentro" hidden>
+    <button id="abrirCadastro" class="cheio largo" style="margin:0 0 14px">Cadastrar responsável</button>
+    <form id="cadastro" class="caixa" hidden>
+      <h2>Nova responsável</h2>
+      <p>Só dados da pessoa adulta. Não escreva nada sobre a criança.</p>
+      <label for="nome">Nome completo da responsável</label><input id="nome" maxlength="80" autocomplete="off" required>
+      <label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" autocomplete="off" placeholder="31 98111-9454" required>
+      <label for="plano">Tipo</label>
+      <select id="plano">
+        <option value="mensal">Assinante mensal: R$ 20, 30 dias</option>
+        <option value="anual">Assinante anual: R$ 120, 365 dias</option>
+        <option value="paciente">Paciente: cortesia, sem prazo</option>
+      </select>
+      <button class="cheio largo">Cadastrar e criar código</button>
+    </form>
+    <label for="busca">Buscar por nome</label><input id="busca" type="search" autocomplete="off">
+    <p id="total"></p>
+    <div id="lista"></div>
+  </div>
+</main>
+<script src="/painel.js"></script>
+</body>
+</html>

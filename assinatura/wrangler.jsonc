@@ -1,0 +1,16 @@
+{
+  "name": "sonata-terapeutica",
+  "main": "src/servidor.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "node montar.mjs" },
+  // O banco é criado sozinho na primeira publicação.
+  "d1_databases": [{ "binding": "BANCO" }],
+  "assets": {
+    "directory": "publicar",
+    "binding": "ARQUIVOS",
+    // Estes endereços passam SEMPRE pelo servidor. Tirar "/pago/*" daqui abriria os jogos pagos.
+    "run_worker_first": ["/api/*", "/pago", "/pago/*"]
+  }
+  // PAINEL_LOGIN e PAINEL_SENHA são segredos: cadastre no site da Cloudflare, nunca aqui.
+}
