@@ -493,6 +493,7 @@ function loadMgRound(){
   document.getElementById('mgPlayBtn').disabled = false;
   document.getElementById('mgPlayBtn').textContent = '▶ Tocar trecho';
   document.getElementById('mgPrompt').classList.remove('show');
+  document.getElementById('mgPrompt').textContent = 'Escolha um símbolo pra representar esse trecho';
   document.getElementById('mgSymbolRow').classList.remove('show');
 
   const row = document.getElementById('mgSymbolRow');
@@ -525,6 +526,8 @@ function selectMgSymbol(sym){
   if(mgRound >= MG_ROUNDS){
     document.getElementById('mgPrompt').textContent = 'Pronto! Esse é o seu musicograma 📊';
     document.getElementById('mgSymbolRow').innerHTML = '';
+    document.getElementById('mgPlayBtn').disabled = true;
+    document.getElementById('mgMoodLabel').textContent = 'Você ouviu os ' + MG_ROUNDS + ' trechos';
   } else {
     loadMgRound();
   }
