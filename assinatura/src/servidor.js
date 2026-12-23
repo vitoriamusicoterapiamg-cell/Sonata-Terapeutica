@@ -4,8 +4,8 @@ const MIN = 60e3, DIA = 864e5;
 const ESPERA = 15 * MIN, MAX_ERROS = 5, MAX_APARELHOS = 2;
 const SESSAO_PAINEL = 12 * 60 * MIN;
 const PLANOS = { mensal: 30, anual: 365 };
-const PLANOS_PEDIDO = ['mensal', 'anual', 'paciente'];
-const MAX_PEDIDOS = 200, GUARDAR_PEDIDO = 60 * DIA;
+const PLANOS_CONTA = ['mensal', 'anual', 'gratuito'];   // o que a família pode escolher
+const MAX_SEM_CADASTRO = 3000, MAX_ERROS_CONTA = 20;
 
 const TABELAS = [
   `CREATE TABLE IF NOT EXISTS responsaveis (
@@ -15,9 +15,9 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS aparelhos (
     ficha TEXT PRIMARY KEY, responsavel INTEGER NOT NULL, criado_em INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS aparelhos_responsavel ON aparelhos (responsavel)`,
-  `CREATE TABLE IF NOT EXISTS pedidos (
+  `CREATE TABLE IF NOT EXISTS contas (
     id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, whatsapp TEXT NOT NULL UNIQUE,
-    plano TEXT NOT NULL, criado_em INTEGER NOT NULL)`,
+    sal TEXT NOT NULL, senha TEXT NOT NULL, plano TEXT NOT NULL, criado_em INTEGER NOT NULL, responsavel INTEGER)`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
@@ -50,13 +50,13 @@ async function chaveRede(req, env, onde) {
   }
   return onde + ':' + await resumo((env.PAINEL_SENHA || '') + '|' + ip);   // o endereço não fica guardado
 }
-async function contar(db, chave, agora) {
+async function contar(db, chave, agora, max = MAX_ERROS) {
   const l = await db.prepare(`INSERT INTO tentativas (chave, erros, ate) VALUES (?1, 1, ?2)
     ON CONFLICT (chave) DO UPDATE SET
       erros = CASE WHEN ate < ?3 THEN 1 ELSE erros + 1 END,
-      ate = CASE WHEN ate < ?3 OR erros < ${MAX_ERROS} THEN ?2 ELSE ate END
+      ate = CASE WHEN ate < ?3 OR erros < ${max} THEN ?2 ELSE ate END
     RETURNING erros, ate`).bind(chave, agora + ESPERA, agora).first();
-  return { liberado: l.erros <= MAX_ERROS, minutos: Math.max(1, Math.ceil((l.ate - agora) / MIN)), restam: MAX_ERROS - l.erros };
+  return { liberado: l.erros <= max, minutos: Math.max(1, Math.ceil((l.ate - agora) / MIN)), restam: max - l.erros };
 }
 const descontar = (db, chave) => db.prepare('UPDATE tentativas SET erros = MAX(0, erros - 1) WHERE chave = ?').bind(chave).run();
 const esperar = t => erro(429, `Foram muitas tentativas. Espere ${t.minutos} minuto${t.minutos > 1 ? 's' : ''} e tente de novo.`);
@@ -86,46 +86,84 @@ async function entrar(req, env, agora) {
   if (situacao === 'bloqueado') return erro(403, 'Este código está bloqueado. Fale com a Vitória pelo WhatsApp.', { situacao });
   if (situacao === 'vencido') return erro(403, 'Este código venceu. Toque em "Renovar" para falar com a Vitória.', { situacao });
   const pronto = { situacao, venceEm: r.vence_em };
-  const atual = lerCookie(req, 'sonata');
-  if (atual) {
-    const antiga = await resumo(atual);
-    const dono = await db.prepare('SELECT responsavel FROM aparelhos WHERE ficha = ?').bind(antiga).first();
-    if (dono?.responsavel === r.id) return json(pronto);
-  }
-  const nova = ficha();
-  // conta e grava num comando só: dois aparelhos ao mesmo tempo não passam do limite
-  const g = await db.prepare(`INSERT INTO aparelhos (ficha, responsavel, criado_em) SELECT ?1, ?2, ?3
-    WHERE (SELECT COUNT(*) FROM aparelhos WHERE responsavel = ?2) < ${MAX_APARELHOS}`).bind(await resumo(nova), r.id, agora).run();
-  if (!g.meta.changes) return erro(403, 'Este código já está em 2 aparelhos. Fale com a Vitória para trocar de aparelho.');
-  if (atual) await db.prepare('DELETE FROM aparelhos WHERE ficha = ?').bind(await resumo(atual)).run();
-  return json(pronto, 200, { 'Set-Cookie': cookie('sonata', nova, 400 * 86400, 'Lax') });
+  const aberto = await abrirAparelho(req, db, r.id, agora);
+  if (!aberto) return erro(403, 'Este código já está em 2 aparelhos. Fale com a Vitória para trocar de aparelho.');
+  return json(pronto, 200, aberto);
 }
 
 // Nome e WhatsApp da responsável, já conferidos; ou { problema } com o texto para a tela.
+const limparWhats = t => String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 const nomeLimpo = t => String(t || '').trim().replace(/\s+/g, ' ').slice(0, 80);
 function lerDados(corpo) {
   const nome = nomeLimpo(corpo.nome);
-  const whatsapp = String(corpo.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  const whatsapp = limparWhats(corpo.whatsapp);
   if (!iniciais(nome)) return { problema: 'Digite o nome da pessoa responsável.' };
   if (!/^\d{10,11}$/.test(whatsapp)) return { problema: 'Digite o WhatsApp com DDD, como 31 90000-0000.' };
   return { nome, whatsapp };
 }
 
-// ---------- criar conta: a família pede, a Vitória aprova no painel ----------
-async function pedirConta(req, env, agora) {
+// ---------- conta da família: WhatsApp e senha ----------
+// Gratuita: entra na hora, só com os jogos livres. Mensal ou anual: os jogos pagos só abrem quando a Vitória aprova.
+// Enquanto não há cadastro aprovado, o aparelho fica guardado com o número da conta negativo (-id); ao aprovar, passa para o cadastro.
+const chaveValida = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
+async function guardarSenha(chave) { const sal = ficha(); return { sal, senha: await resumo(sal + chave) }; }
+const situacaoConta = c => c.plano === 'gratuito' ? 'gratis' : 'aguardando';
+// Guarda este aparelho para o dono e devolve o cookie; null se já há 2 aparelhos.
+async function abrirAparelho(req, db, dono, agora) {
+  const atual = lerCookie(req, 'sonata'), antiga = atual && await resumo(atual);
+  if (atual && (await db.prepare('SELECT responsavel FROM aparelhos WHERE ficha = ?').bind(antiga).first())?.responsavel === dono) return {};
+  const nova = ficha();
+  // conta e grava num comando só: dois aparelhos ao mesmo tempo não passam do limite
+  const g = await db.prepare(`INSERT INTO aparelhos (ficha, responsavel, criado_em) SELECT ?1, ?2, ?3
+    WHERE (SELECT COUNT(*) FROM aparelhos WHERE responsavel = ?2) < ${MAX_APARELHOS}`).bind(await resumo(nova), dono, agora).run();
+  if (!g.meta.changes) return null;
+  if (atual) await db.prepare('DELETE FROM aparelhos WHERE ficha = ?').bind(antiga).run();
+  return { 'Set-Cookie': cookie('sonata', nova, 400 * 86400, 'Lax') };
+}
+async function criarConta(req, env, agora) {
   const db = env.BANCO, corpo = await req.json();
   const { nome, whatsapp, problema } = lerDados(corpo);
   if (problema) return erro(400, problema);
-  if (!PLANOS_PEDIDO.includes(corpo.plano)) return erro(400, 'Escolha uma opção.');
-  const t = await contar(db, await chaveRede(req, env, 'pedido'), agora);
-  if (!t.liberado) return erro(429, `Foram muitos pedidos. Espere ${t.minutos} minuto${t.minutos > 1 ? 's' : ''} ou fale com a Vitória pelo WhatsApp.`);
-  await db.prepare('DELETE FROM pedidos WHERE criado_em < ?').bind(agora - GUARDAR_PEDIDO).run();
-  // o mesmo WhatsApp de novo atualiza o pedido, em vez de criar outro
-  const g = await db.prepare(`INSERT INTO pedidos (nome, whatsapp, plano, criado_em) SELECT ?1, ?2, ?3, ?4
-    WHERE (SELECT COUNT(*) FROM pedidos) < ${MAX_PEDIDOS} OR EXISTS (SELECT 1 FROM pedidos WHERE whatsapp = ?2)
-    ON CONFLICT (whatsapp) DO UPDATE SET nome = ?1, plano = ?3, criado_em = ?4`).bind(nome, whatsapp, corpo.plano, agora).run();
-  if (!g.meta.changes) return erro(503, 'Não consegui guardar o pedido agora. Fale com a Vitória pelo WhatsApp.');
-  return json({ ok: true });
+  if (!PLANOS_CONTA.includes(corpo.plano)) return erro(400, 'Escolha uma opção.');
+  if (!chaveValida(corpo.senha)) return erro(400, 'Crie uma senha com 8 letras ou números, ou mais.');
+  const t = await contar(db, await chaveRede(req, env, 'criar'), agora);
+  if (!t.liberado) return esperar(t);
+  const { sal, senha } = await guardarSenha(corpo.senha);
+  const c = await db.prepare(`INSERT INTO contas (nome, whatsapp, sal, senha, plano, criado_em) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+    WHERE (SELECT COUNT(*) FROM contas WHERE responsavel IS NULL) < ${MAX_SEM_CADASTRO}
+    ON CONFLICT (whatsapp) DO NOTHING RETURNING id`).bind(nome, whatsapp, sal, senha, corpo.plano, agora).first();
+  if (!c) return await db.prepare('SELECT 1 FROM contas WHERE whatsapp = ?').bind(whatsapp).first()
+    ? erro(409, 'Já existe uma conta com este WhatsApp. Toque em "Já tenho conta" para entrar.')
+    : erro(503, 'Não consegui criar a conta agora. Fale com a Vitória pelo WhatsApp.');
+  return json({ situacao: situacaoConta(corpo) }, 200, await abrirAparelho(req, db, -c.id, agora));
+}
+// Conta gratuita que decidiu assinar: vira pedido no painel.
+async function escolherPlano(req, env, agora) {
+  const { plano } = await req.json(), c = lerCookie(req, 'sonata');
+  if (!Object.hasOwn(PLANOS, plano)) return erro(400, 'Escolha mensal ou anual.');
+  const g = c && await env.BANCO.prepare(`UPDATE contas SET plano = ?1, criado_em = ?2
+    WHERE responsavel IS NULL AND id = (SELECT -responsavel FROM aparelhos WHERE ficha = ?3)`).bind(plano, agora, await resumo(c)).run();
+  return g?.meta.changes ? json({ situacao: 'aguardando' }) : erro(401, 'Entre na sua conta de novo.');
+}
+async function entrarConta(req, env, agora) {
+  const db = env.BANCO, corpo = await req.json();
+  const whatsapp = limparWhats(corpo.whatsapp);
+  // dois limites: por rede, e por conta (para quem tenta adivinhar de várias redes)
+  const chaves = [await chaveRede(req, env, 'conta'), 'dono:' + await resumo((env.PAINEL_SENHA || '') + '|' + whatsapp)];
+  for (const [i, chave] of chaves.entries()) {
+    const t = await contar(db, chave, agora, i ? MAX_ERROS_CONTA : MAX_ERROS);
+    if (!t.liberado) return esperar(t);
+  }
+  const c = await db.prepare('SELECT * FROM contas WHERE whatsapp = ?').bind(whatsapp).first();
+  const certa = await iguais(await resumo((c?.sal || '') + (chaveValida(corpo.senha) ? corpo.senha : '')), c?.senha || '');
+  if (!c || !certa) return erro(401, 'WhatsApp ou senha incorretos.');
+  await Promise.all(chaves.map(chave => descontar(db, chave)));
+  const r = c.responsavel && await db.prepare('SELECT * FROM responsaveis WHERE id = ?').bind(c.responsavel).first();
+  const situacao = r ? situacaoDe(r, agora) : situacaoConta(c);
+  if (situacao === 'bloqueado') return erro(403, 'Esta conta está bloqueada. Fale com a Vitória pelo WhatsApp.');
+  const aberto = await abrirAparelho(req, db, r ? r.id : -c.id, agora);
+  if (!aberto) return erro(403, 'Esta conta já está em 2 aparelhos. Fale com a Vitória para trocar de aparelho.');
+  return json({ situacao, venceEm: r ? r.vence_em : null }, 200, aberto);
 }
 
 // ---------- painel ----------
@@ -146,10 +184,11 @@ async function comCodigoNovo(nome, gravar) {
 }
 // Vence no fim do dia, no horário de Brasília (UTC-3).
 const vencimento = (base, dias) => Math.floor((base + dias * DIA - 3 * 36e5) / DIA) * DIA + DIA + 3 * 36e5 - 1000;
-const LISTA = `SELECT r.*, (SELECT COUNT(*) FROM aparelhos a WHERE a.responsavel = r.id) AS aparelhos FROM responsaveis r`;
+const LISTA = `SELECT r.*, (SELECT COUNT(*) FROM aparelhos a WHERE a.responsavel = r.id) AS aparelhos,
+  EXISTS (SELECT 1 FROM contas c WHERE c.responsavel = r.id) AS conta FROM responsaveis r`;
 const linha = (r, agora) => ({
   id: r.id, nome: r.nome, whatsapp: r.whatsapp, codigo: r.codigo, tipo: r.tipo,
-  venceEm: r.vence_em, situacao: situacaoDe(r, agora), aparelhos: r.aparelhos,
+  venceEm: r.vence_em, situacao: situacaoDe(r, agora), aparelhos: r.aparelhos, temConta: !!r.conta,
 });
 
 async function painel(req, env, rota, agora) {
@@ -184,9 +223,9 @@ async function painel(req, env, rota, agora) {
   }
   if (rota === 'lista') {
     const { results } = await db.prepare(LISTA + ' ORDER BY r.nome COLLATE NOCASE').all();
-    const pedidos = await db.prepare(`SELECT p.id, p.nome, p.whatsapp, p.plano, p.criado_em AS criadoEm,
-      EXISTS (SELECT 1 FROM responsaveis r WHERE r.whatsapp = p.whatsapp) AS jaTem FROM pedidos p WHERE p.criado_em >= ? ORDER BY p.criado_em`)
-      .bind(agora - GUARDAR_PEDIDO).all();
+    const pedidos = await db.prepare(`SELECT c.id, c.nome, c.whatsapp, c.plano, c.criado_em AS criadoEm,
+      EXISTS (SELECT 1 FROM responsaveis r WHERE r.whatsapp = c.whatsapp) AS jaTem
+      FROM contas c WHERE c.responsavel IS NULL ORDER BY c.criado_em`).all();
     return json({ responsaveis: results.map(r => linha(r, agora)), pedidos: pedidos.results.map(p => ({ ...p, jaTem: !!p.jaTem })) });
   }
 
@@ -203,22 +242,58 @@ async function painel(req, env, rota, agora) {
     return devolver(id);
   }
   if (rota === 'aprovar') {
-    const p = await db.prepare('SELECT * FROM pedidos WHERE id = ?').bind(Number(corpo.id) || 0).first();
-    if (!p) return erro(409, 'Este pedido já foi resolvido.');
-    if (!PLANOS_PEDIDO.includes(corpo.plano)) return erro(400, 'Escolha o plano.');
-    const paciente = corpo.plano === 'paciente';
-    // cadastra e tira da lista num passo só: toque duplo não cria dois cadastros
-    const [novo] = await comCodigoNovo(p.nome, codigo => db.batch([
-      db.prepare(`INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em)
-        SELECT nome, whatsapp, ?1, ?2, ?3, ?4 FROM pedidos WHERE id = ?5 RETURNING id`)
-        .bind(codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora, p.id),
-      db.prepare('DELETE FROM pedidos WHERE id = ?').bind(p.id),
-    ]));
-    if (!novo.results.length) return erro(409, 'Este pedido já foi resolvido.');
-    return devolver(novo.results[0].id);
+    const c = await db.prepare('SELECT * FROM contas WHERE id = ? AND responsavel IS NULL').bind(Number(corpo.id) || 0).first();
+    if (!c) return erro(409, 'Este pedido já foi resolvido.');
+    // junta a conta ao cadastro e leva os aparelhos que já entraram, sem passar do limite
+    const juntar = dono => [
+      db.prepare(`UPDATE aparelhos SET responsavel = ${dono} WHERE ficha IN (SELECT ficha FROM aparelhos WHERE responsavel = -?1
+        LIMIT MAX(0, ${MAX_APARELHOS} - (SELECT COUNT(*) FROM aparelhos WHERE responsavel = ${dono})))`).bind(c.id),
+      db.prepare('DELETE FROM aparelhos WHERE responsavel = -?1').bind(c.id),
+    ];
+    const DONO = '(SELECT responsavel FROM contas WHERE id = ?1)';
+    if (corpo.plano === 'juntar') {
+      const g = await db.batch([
+        db.prepare(`UPDATE contas SET responsavel = (SELECT MAX(id) FROM responsaveis WHERE whatsapp = contas.whatsapp)
+          WHERE id = ? AND responsavel IS NULL AND EXISTS (SELECT 1 FROM responsaveis WHERE whatsapp = contas.whatsapp)`).bind(c.id),
+        ...juntar(DONO)]);
+      if (!g[0].meta.changes) return erro(409, 'Este pedido já foi resolvido.');
+    } else {
+      if (corpo.plano !== 'paciente' && !Object.hasOwn(PLANOS, corpo.plano)) return erro(400, 'Escolha o plano.');
+      const paciente = corpo.plano === 'paciente';
+      // tudo num passo só: toque duplo não cria dois cadastros
+      const g = await comCodigoNovo(c.nome, codigo => db.batch([
+        db.prepare(`INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em)
+          SELECT nome, whatsapp, ?1, ?2, ?3, ?4 FROM contas WHERE id = ?5 AND responsavel IS NULL`)
+          .bind(codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora, c.id),
+        db.prepare('UPDATE contas SET responsavel = (SELECT id FROM responsaveis WHERE codigo = ?1) WHERE id = ?2 AND responsavel IS NULL').bind(codigo, c.id),
+        ...juntar(DONO)]));
+      if (!g[0].meta.changes) return erro(409, 'Este pedido já foi resolvido.');
+    }
+    return devolver((await db.prepare('SELECT responsavel FROM contas WHERE id = ?').bind(c.id).first()).responsavel);
+  }
+  if (rota === 'gratuito') {
+    await db.prepare(`UPDATE contas SET plano = 'gratuito' WHERE id = ? AND responsavel IS NULL`).bind(Number(corpo.id) || 0).run();
+    return json({ ok: true });
+  }
+  if (rota === 'senha') {
+    // id: cadastro aprovado; conta: conta que ainda não tem cadastro
+    if (!chaveValida(corpo.senha)) return erro(400, 'Senha inválida.');
+    const c = await db.prepare('SELECT * FROM contas WHERE whatsapp = ?1 AND (responsavel = ?2 OR (responsavel IS NULL AND id = ?3))')
+      .bind(limparWhats(corpo.whatsapp), Number(corpo.id) || 0, Number(corpo.conta) || 0).first();
+    if (!c) return erro(400, 'Este cadastro não tem conta com senha.');
+    const { sal, senha } = await guardarSenha(corpo.senha);
+    await db.batch([
+      db.prepare('UPDATE contas SET sal = ?, senha = ? WHERE id = ?').bind(sal, senha, c.id),
+      db.prepare('DELETE FROM aparelhos WHERE responsavel = ?').bind(c.responsavel ?? -c.id),   // quem estava dentro sai
+    ]);
+    return json({ ok: true });
   }
   if (rota === 'recusar') {
-    await db.prepare('DELETE FROM pedidos WHERE id = ?').bind(Number(corpo.id) || 0).run();
+    const id = Number(corpo.id) || 0;
+    await db.batch([
+      db.prepare('DELETE FROM aparelhos WHERE responsavel = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
+      db.prepare('DELETE FROM contas WHERE id = ? AND responsavel IS NULL').bind(id),
+    ]);
     return json({ ok: true });
   }
 
@@ -243,6 +318,7 @@ async function painel(req, env, rota, agora) {
   } else if (rota === 'excluir') {
     await db.batch([
       db.prepare('DELETE FROM aparelhos WHERE responsavel = ?').bind(r.id),
+      db.prepare('DELETE FROM contas WHERE responsavel = ?').bind(r.id),
       db.prepare('DELETE FROM responsaveis WHERE id = ?').bind(r.id),
     ]);
     return json({ ok: true });
@@ -254,7 +330,7 @@ async function painel(req, env, rota, agora) {
 async function pago(req, env, agora) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return erro(405, 'Não permitido.');
   const r = await donoDoAparelho(req, env.BANCO);
-  if (!r) return erro(401, 'Digite seu código.');
+  if (!r) return erro(401, 'Entre na sua conta.');
   const situacao = situacaoDe(r, agora);
   if (situacao !== 'ativo') return erro(403, 'Assinatura não está ativa.', { situacao });
   const a = await env.ARQUIVOS.fetch(req);
@@ -280,10 +356,15 @@ export default {
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
-      if (rota === 'pedir') return await pedirConta(req, env, agora);
+      if (rota === 'conta/criar') return await criarConta(req, env, agora);
+      if (rota === 'conta/plano') return await escolherPlano(req, env, agora);
+      if (rota === 'conta/entrar') return await entrarConta(req, env, agora);
       if (rota === 'acesso') {
         const r = await donoDoAparelho(req, env.BANCO);
-        return json(r ? { situacao: situacaoDe(r, agora), venceEm: r.vence_em } : { situacao: 'sem' });
+        if (r) return json({ situacao: situacaoDe(r, agora), venceEm: r.vence_em });
+        const c = lerCookie(req, 'sonata');
+        const conta = c && await env.BANCO.prepare('SELECT c.plano FROM aparelhos a JOIN contas c ON c.id = -a.responsavel WHERE a.ficha = ?').bind(await resumo(c)).first();
+        return json({ situacao: conta ? situacaoConta(conta) : 'sem' });
       }
       if (rota === 'sair') {
         const c = lerCookie(req, 'sonata');

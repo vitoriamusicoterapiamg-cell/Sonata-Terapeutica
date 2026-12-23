@@ -36,9 +36,11 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await p.goto(URL_);
   // primeira vez: a conta vem antes de tudo
   await p.waitForSelector('#screen-boasvindas:not([hidden])'); await foto(p, 'boas-vindas');
-  await p.click('#bvCodigo'); assert(await p.isVisible('#codigoCampo'));
+  await p.click('#bvEntrar'); assert(await p.isVisible('#entrarSenha'));
   await p.reload(); await p.click('#bvCriar'); assert(await p.isVisible('#contaNome'));
-  await p.reload(); await p.click('#bvLivres'); await p.waitForSelector('#perfisLista .mais');
+  await p.click('#screen-assinar .back'); assert(await p.isVisible('#bvCriar'), 'sem conta não chega aos jogos');
+  await p.click('#bvCriar'); await p.fill('#contaNome', 'Exemplo Gratuita Teste'); await p.fill('#contaWhats', '31 90000-0008'); await p.fill('#contaSenha', 'senha-de-teste');
+  await p.selectOption('#contaPlano', 'gratuito'); await p.click('#contaEnviar'); await p.waitForSelector('#perfisLista .mais');
   await p.reload(); await p.waitForSelector('#perfisLista .mais');
   const cat = async n => { await p.evaluate(() => showScreen('home')); await p.click(`#homeGrid .cat:has-text("${n}")`); };
   // sem perfil, pede para criar
@@ -56,13 +58,29 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await cat('Jogos Musicais'); await foto(p, 'cadeados');
   assert.equal(await p.locator('.gamerow.trancado').count(), 4);
   await p.click('.gamerow.trancado >> nth=0'); await p.waitForSelector('#screen-assinar:not([hidden])'); await foto(p, 'assinar', true);
-  // criar conta: a família pede, o painel aprova
-  await p.click('#contaAbrir'); await p.fill('#contaNome', 'Exemplo Mãe Teste'); await p.fill('#contaWhats', '31 90000-0000'); await foto(p, 'criar-conta', true);
-  await p.click('#contaEnviar'); await p.waitForSelector('#contaPronta:not([hidden])'); await foto(p, 'conta-enviada');
-  assert(decodeURIComponent(await p.getAttribute('#contaAvisar', 'href')).includes('Sou Exemplo Mãe Teste'));
+  // criar conta com senha: a família cria, o painel aprova, os jogos abrem
+  const q = await celular(); await q.goto(URL_); await q.click('#bvCriar');
+  await q.fill('#contaNome', 'Exemplo Mãe Teste'); await q.fill('#contaWhats', '31 90000-0009'); await q.fill('#contaSenha', 'curta'); await q.click('#contaEnviar');
+  assert(/8 letras/.test(await q.textContent('#contaAviso')));
+  await q.fill('#contaSenha', 'senha-de-teste'); await q.selectOption('#contaPlano', 'mensal'); await foto(q, 'criar-conta', true);
+  await q.click('#contaEnviar'); await q.waitForSelector('#contaPronta:not([hidden])'); await q.evaluate(() => window.scrollTo(0, 0)); await foto(q, 'conta-enviada', true);
+  assert(decodeURIComponent(await q.getAttribute('#contaAvisar', 'href')).includes('Sou Exemplo Mãe Teste'));
+  assert(!q.pedidos.some(x => x.includes('senha-de-teste')), 'a senha saiu do aparelho');
   await adm.reload(); await adm.waitForSelector('.pedido'); await foto(adm, 'painel-pedido');
-  await adm.click('.pedido >> text=Aprovar'); await adm.waitForFunction(() => /Aprovado! Código/.test(document.querySelector('#aviso').textContent));
+  await adm.click('.pedido >> text=Aprovar'); await adm.waitForFunction(() => /Aprovado!/.test(document.querySelector('#aviso').textContent));
   assert.equal(await adm.locator('.pedido').count(), 0); await foto(adm, 'painel-aprovado');
+  await adm.click('#gratuitasTitulo'); assert(await adm.isVisible('#gratuitasLista >> text=Exemplo Gratuita Teste'));
+  await q.reload(); await q.waitForFunction(() => acesso.situacao === 'ativo');
+  // senha esquecida: nova senha no painel, entrar em outro aparelho
+  const cartao = adm.locator('.caixa:has-text("Exemplo Mãe Teste")');
+  await cartao.locator('text=Gerar nova senha').click(); await cartao.locator('text=Trocar a senha?').click();
+  await adm.waitForFunction(() => /Nova senha/.test(document.querySelector('#aviso').textContent));
+  const nova = (await adm.textContent('#aviso')).match(/: ([a-z2-9]{10}) /)[1];
+  const q2 = await celular(); await q2.goto(URL_); await q2.click('#bvEntrar'); await q2.fill('#entrarWhats', '(31) 90000-0009');
+  await q2.fill('#entrarSenha', 'senha-de-teste'); await foto(q2, 'entrar', true); await q2.click('#entrarEnviar'); await q2.waitForFunction(() => /incorretos/.test(document.querySelector('#entrarAviso').textContent));
+  await q2.fill('#entrarSenha', nova); await q2.click('#entrarEnviar'); await q2.waitForSelector('#screen-home:not([hidden])');
+  assert.equal(await q2.evaluate(() => acesso.situacao), 'ativo');
+  assert.equal([...q.erros, ...q2.erros].length, 0);
   await p.fill('#codigoCampo', 'ZZZ-0000'); await p.click('#codigoBotao'); await p.waitForSelector('#assinarAviso.erro');
   await p.fill('#codigoCampo', codigo); await p.click('#codigoBotao'); await p.waitForSelector('#assinarAviso.bom'); await foto(p, 'liberado');
   if (await p.locator('text=Quero mais jogos').count()) { await p.evaluate(() => showScreen('home')); await p.click('text=Quero mais jogos'); assert(await p.isVisible('#screen-assinar')); }

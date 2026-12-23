@@ -10,27 +10,49 @@
         <div class="plano"><h3>Mensal</h3><div class="valor">R$ 20</div><p>por mês<br>vale 30 dias</p></div>
         <div class="plano"><h3>Anual</h3><div class="valor">R$ 120</div><p>à vista, sai a R$ 10 por mês<br>vale 365 dias</p></div>
       </div>
-      <button type="button" class="btn primary" id="contaAbrir" aria-expanded="false" aria-controls="contaForm">Criar conta</button>
-      <form class="codigo-caixa" id="contaForm" hidden>
-        <p class="assinar-nota">Para a pessoa adulta responsável. Não escreva nada sobre a criança.</p>
-        <label for="contaNome">Seu nome completo</label>
-        <input id="contaNome" class="texto" maxlength="80" autocomplete="name">
-        <label for="contaWhats">Seu WhatsApp com DDD</label>
-        <input id="contaWhats" class="texto" type="tel" autocomplete="tel-national" placeholder="31 90000-0000">
-        <label for="contaPlano">O que você quer?</label>
-        <select id="contaPlano">
-          <option value="mensal">Plano mensal, R$ 20</option>
-          <option value="anual">Plano anual, R$ 120</option>
-          <option value="paciente">Já sou paciente da Vitória</option>
-        </select>
-        <button class="btn primary" id="contaEnviar">Enviar pedido</button>
-        <p class="assinar-aviso erro" id="contaAviso" role="alert"></p>
-        <p class="assinar-nota">A Vitória usa seu nome e WhatsApp só para liberar e cuidar do seu acesso. Para apagar seus dados, é só pedir a ela.</p>
-      </form>
+      <div id="contaCaixa">
+        <button type="button" class="btn primary" id="contaAbrir" aria-expanded="false" aria-controls="contaForm">Criar conta</button>
+        <form class="codigo-caixa" id="contaForm" hidden>
+          <p class="assinar-nota">Para a pessoa adulta responsável. Não escreva nada sobre a criança.</p>
+          <label for="contaNome">Seu nome completo</label>
+          <input id="contaNome" class="texto" maxlength="80" autocomplete="name">
+          <label for="contaWhats">Seu WhatsApp com DDD</label>
+          <input id="contaWhats" class="texto" type="tel" autocomplete="username" placeholder="31 90000-0000">
+          <label for="contaSenha">Crie uma senha (8 letras ou números, ou mais)</label>
+          <input id="contaSenha" class="texto" type="password" autocomplete="new-password" maxlength="100">
+          <label class="ver-senha"><input type="checkbox" data-ver="contaSenha"> Mostrar a senha</label>
+          <label for="contaPlano">O que você quer?</label>
+          <select id="contaPlano">
+            <option value="">Escolha uma opção</option>
+            <option value="gratuito">Gratuito: só os jogos liberados</option>
+            <option value="mensal">Plano mensal, R$ 20</option>
+            <option value="anual">Plano anual, R$ 120</option>
+          </select>
+          <button class="btn primary" id="contaEnviar">Criar minha conta</button>
+          <p class="assinar-aviso erro" id="contaAviso" role="alert"></p>
+          <p class="assinar-nota">A Vitória usa seu nome e WhatsApp só para liberar e cuidar do seu acesso. Para apagar seus dados, é só pedir a ela.</p>
+        </form>
+        <button type="button" class="btn ghost" id="entrarAbrir" aria-expanded="false" aria-controls="entrarForm">Já tenho conta</button>
+        <form class="codigo-caixa" id="entrarForm" hidden>
+          <label for="entrarWhats">Seu WhatsApp com DDD</label>
+          <input id="entrarWhats" class="texto" type="tel" autocomplete="username" placeholder="31 90000-0000">
+          <label for="entrarSenha">Sua senha</label>
+          <input id="entrarSenha" class="texto" type="password" autocomplete="current-password" maxlength="100">
+          <label class="ver-senha"><input type="checkbox" data-ver="entrarSenha"> Mostrar a senha</label>
+          <button class="btn primary" id="entrarEnviar">Entrar</button>
+          <p class="assinar-aviso erro" id="entrarAviso" role="alert"></p>
+          <a class="btn ghost" id="entrarEsqueci" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Esqueci minha senha</a>
+        </form>
+      </div>
+      <div id="planoCaixa" hidden>
+        <button type="button" class="btn primary" data-plano="mensal">Quero o plano mensal</button>
+        <button type="button" class="btn primary" data-plano="anual">Quero o plano anual</button>
+      </div>
       <div class="codigo-caixa" id="contaPronta" tabindex="-1" hidden>
         <p class="assinar-aviso bom">Pedido enviado!</p>
-        <p class="assinar-nota">Agora avise a Vitória pelo WhatsApp. Ela confere o pedido e manda o seu código por lá. Depois, digite o código aqui embaixo.</p>
+        <p class="assinar-nota">Agora avise a Vitória pelo WhatsApp. Quando ela liberar, todos os jogos abrem neste aparelho. Em outro aparelho, entre com seu WhatsApp e sua senha.</p>
         <a class="btn primary" id="contaAvisar" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Avisar a Vitória</a>
+        <button type="button" class="btn ghost" data-nav="home">Jogar os grátis enquanto espero</button>
       </div>
       <a class="btn ghost" id="assinarWhats" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Falar com a Vitória</a>
     </div>
@@ -41,5 +63,5 @@
       <button class="btn primary" id="codigoBotao">Liberar jogos</button>
     </form>
     <button class="btn ghost" id="assinarSair" hidden>Sair deste aparelho</button>
-    <p class="assinar-nota">Cada código funciona em até 2 aparelhos. Você pode desistir em até 7 dias após a compra e receber o dinheiro de volta.</p>
+    <p class="assinar-nota">Cada conta funciona em até 2 aparelhos. Você pode desistir em até 7 dias após a compra e receber o dinheiro de volta.</p>
   </section>

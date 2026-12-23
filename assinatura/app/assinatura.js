@@ -2,28 +2,43 @@
 // Aqui só se mostra o cadeado. Quem decide é o servidor: sem código válido ele não entrega
 // os arquivos de /pago, então mudar esta página não libera nada.
 const ASSINAR_WHATS = 'https://wa.me/5531981119454?text=';
-let acesso = {situacao: 'sem'};            // sem | ativo | vencido | bloqueado
+let acesso = {situacao: 'sem'};            // sem | gratis | aguardando | ativo | vencido | bloqueado
 let categoriaAberta = null, aberturaAtual = 0;
 const pacotesProntos = {};
 
 const acEl = id=> document.getElementById(id);
 const dataCurta = ms=> new Date(ms).toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'});
 
+// Este aparelho já entrou numa conta? Fica anotado para o app abrir mesmo sem internet.
+const JA_ENTROU_CHAVE = 'sonata_ja_entrou';
+let jaEntrou = false;
+try{ jaEntrou = localStorage.getItem(JA_ENTROU_CHAVE) === 'true'; }catch(e){}
+function marcarEntrada(sim){
+  if(sim === jaEntrou) return;
+  jaEntrou = sim;
+  try{ if(sim) localStorage.setItem(JA_ENTROU_CHAVE, 'true'); else localStorage.removeItem(JA_ENTROU_CHAVE); }catch(e){}
+  if(!sim && document.body.dataset.tela === 'home') showScreen('home');   // saiu: volta para a primeira tela
+}
+
 function aplicarAcesso(novo){
   acesso = novo;
-  const ativo = acesso.situacao === 'ativo', vencido = acesso.situacao === 'vencido';
+  marcarEntrada(acesso.situacao !== 'sem');
+  const ativo = acesso.situacao === 'ativo', vencido = acesso.situacao === 'vencido', espera = acesso.situacao === 'aguardando', gratis = acesso.situacao === 'gratis';
   acEl('assinarCartao').textContent = ativo ? 'Assinatura ativa: todos os jogos liberados'
-    : vencido ? 'Assinatura vencida: toque para renovar' : 'Criar conta ou usar meu código';
-  acEl('assinarTitulo').textContent = ativo ? '✅ Todos os jogos liberados' : vencido ? '🔑 Sua assinatura venceu' : '🔑 Libere todos os jogos';
+    : vencido ? 'Assinatura vencida: toque para renovar' : espera ? 'Conta criada: esperando a liberação' : gratis ? 'Conta gratuita: liberar todos os jogos' : 'Criar conta ou entrar';
+  acEl('assinarTitulo').textContent = ativo ? '✅ Todos os jogos liberados' : vencido ? '🔑 Sua assinatura venceu' : espera ? '🔑 Falta só a liberação' : '🔑 Libere todos os jogos';
   acEl('assinarSub').textContent = ativo
     ? (acesso.venceEm ? 'Vale até ' + dataCurta(acesso.venceEm) + '.' : 'Acesso de paciente, sem prazo.')
-    : vencido ? 'Renove para voltar a usar todos os jogos. O código continua o mesmo.' : 'Peça ajuda a um adulto para esta parte.';
+    : vencido ? 'Renove para voltar a usar todos os jogos. Sua conta continua a mesma.'
+    : espera ? 'A Vitória precisa liberar sua conta.'
+    : gratis ? 'Sua conta é gratuita. Escolha um plano para abrir os jogos com cadeado.' : 'Peça ajuda a um adulto para esta parte.';
   acEl('assinarOferta').hidden = ativo && !acesso.venceEm;
-  acEl('codigoForm').hidden = ativo;
-  acEl('assinarSair').hidden = !ativo;
+  acEl('codigoForm').hidden = ativo || espera;
+  acEl('assinarSair').hidden = acesso.situacao === 'sem';
   const renovar = ativo || vencido;
-  acEl('contaAbrir').hidden = renovar || !acEl('contaPronta').hidden;
-  if(renovar){ abrirConta(false); acEl('contaPronta').hidden = true; }
+  acEl('contaCaixa').hidden = acesso.situacao !== 'sem' && acesso.situacao !== 'bloqueado';
+  acEl('planoCaixa').hidden = !gratis;
+  acEl('contaPronta').hidden = !espera;
   acEl('assinarWhats').textContent = renovar ? 'Renovar' : 'Falar com a Vitória';
   acEl('assinarWhats').className = 'btn ' + (renovar ? 'primary' : 'ghost');
   acEl('assinarWhats').href = ASSINAR_WHATS + encodeURIComponent(renovar
@@ -32,29 +47,69 @@ function aplicarAcesso(novo){
   if(categoriaAberta) marcarCadeados();
 }
 
-// ----- criar conta: o pedido vai para o painel da Vitória -----
-function abrirConta(abrir){
-  acEl('contaForm').hidden = !abrir;
-  acEl('contaAbrir').setAttribute('aria-expanded', abrir);
+// ----- conta: criar e entrar com WhatsApp e senha -----
+// qual: 'criar', 'entrar' ou null (os dois fechados)
+function abrirConta(qual){
+  [['criar', 'conta'], ['entrar', 'entrar']].forEach(([nome, id])=>{
+    acEl(id + 'Form').hidden = qual !== nome;
+    acEl(id + 'Abrir').setAttribute('aria-expanded', qual === nome);
+  });
 }
-async function enviarConta(ev){
-  ev.preventDefault();
-  const nome = acEl('contaNome').value.trim(), aviso = acEl('contaAviso');
-  aviso.textContent = '';
-  acEl('contaEnviar').disabled = true;
+async function enviarForm(botao, aviso, rota, dados, senha){
+  acEl(aviso).textContent = '';
+  acEl(botao).disabled = true;
   try{
-    const r = await pedir('/api/pedir', {nome, whatsapp: acEl('contaWhats').value, plano: acEl('contaPlano').value});
+    const r = await pedir(rota, Object.assign(dados, {senha: await chaveDaSenha(dados.whatsapp, senha)}));
+    if(r.ok) return r.dados;
+    acEl(aviso).textContent = r.dados.mensagem || 'Não deu certo agora. Tente de novo daqui a pouco.';
+  }catch(e){ acEl(aviso).textContent = 'Sem internet agora. Tente de novo daqui a pouco.'; }
+  finally{ acEl(botao).disabled = false; }
+  return null;
+}
+function contaPronta(dados){
+  acEl('contaForm').reset(); acEl('entrarForm').reset();
+  document.querySelectorAll('[data-ver]').forEach(v=> acEl(v.dataset.ver).type = 'password');
+  abrirConta(null);
+  avisoAssinar('');
+  aplicarAcesso(dados);
+}
+async function criarConta(ev){
+  ev.preventDefault();
+  const nome = acEl('contaNome').value.trim(), whatsapp = soWhats(acEl('contaWhats').value), senha = acEl('contaSenha').value;
+  const falta = !nome ? 'Digite seu nome.' : !/^\d{10,11}$/.test(whatsapp) ? 'Digite o WhatsApp com DDD, como 31 90000-0000.'
+    : senha.length < 8 ? 'A senha precisa ter 8 letras ou números, ou mais.' : !acEl('contaPlano').value ? 'Escolha gratuito, mensal ou anual.' : '';
+  if(falta){ acEl('contaAviso').textContent = falta; return; }
+  const plano = acEl('contaPlano');
+  const dados = await enviarForm('contaEnviar', 'contaAviso', '/api/conta/criar', {nome, whatsapp, plano: plano.value}, senha);
+  if(!dados) return;
+  acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Terapêutica ('
+    + plano.selectedOptions[0].textContent + '). Pode liberar meu acesso?');
+  contaPronta(dados);
+  if(dados.situacao === 'gratis'){ showScreen('home'); window.scrollTo(0, 0); }
+  else acEl('contaPronta').focus();
+}
+async function pedirPlano(botao){
+  botao.disabled = true;
+  try{
+    const r = await pedir('/api/conta/plano', {plano: botao.dataset.plano});
     if(r.ok){
-      acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Terapêutica ('
-        + acEl('contaPlano').selectedOptions[0].textContent + '). Pode liberar meu código?');
-      acEl('contaForm').reset();
-      abrirConta(false);
-      acEl('contaAbrir').hidden = true;
-      acEl('contaPronta').hidden = false;
+      acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Tenho uma conta gratuita no Sonata Terapêutica e quero o plano ' + botao.dataset.plano + '. Pode liberar?');
+      avisoAssinar('');
+      aplicarAcesso(r.dados);
       acEl('contaPronta').focus();
-    }else aviso.textContent = r.dados.mensagem || 'Não consegui enviar agora. Tente de novo daqui a pouco.';
-  }catch(e){ aviso.textContent = 'Sem internet agora. Tente de novo daqui a pouco.'; }
-  acEl('contaEnviar').disabled = false;
+    }else avisoAssinar(r.dados.mensagem || 'Não deu certo agora. Tente de novo daqui a pouco.', 'erro');
+  }catch(e){ avisoAssinar('Sem internet agora. Tente de novo daqui a pouco.', 'erro'); }
+  botao.disabled = false;
+}
+async function entrarNaConta(ev){
+  ev.preventDefault();
+  const whatsapp = soWhats(acEl('entrarWhats').value), senha = acEl('entrarSenha').value;
+  if(!whatsapp || !senha){ acEl('entrarAviso').textContent = 'Digite seu WhatsApp e sua senha.'; return; }
+  const dados = await enviarForm('entrarEnviar', 'entrarAviso', '/api/conta/entrar', {whatsapp}, senha);
+  if(!dados) return;
+  contaPronta(dados);
+  if(dados.situacao === 'ativo' || dados.situacao === 'gratis') showScreen('home');
+  window.scrollTo(0, 0);
 }
 
 async function pedir(caminho, corpo){
@@ -139,7 +194,7 @@ async function abrirPago(pacote, funcao, ...args){
   if(estado && acesso.situacao === 'ativo') estado.textContent = 'abrindo…';
   try{
     if(!await conferirAcesso()){
-      if(!cancelado()) mostrarAssinar(acesso.situacao === 'sem' ? 'Este jogo é para assinantes. Peça ajuda a um adulto.' : '');
+      if(!cancelado()) mostrarAssinar(acesso.situacao === 'sem' || acesso.situacao === 'gratis' ? 'Este jogo é para assinantes. Peça ajuda a um adulto.' : acesso.situacao === 'aguardando' ? 'Este jogo abre quando a Vitória liberar sua conta.' : '');
       return;
     }
     if(estado) estado.textContent = 'abrindo…';
@@ -149,15 +204,22 @@ async function abrirPago(pacote, funcao, ...args){
     window[funcao](...args);
   }catch(e){
     if(cancelado()) return;
-    mostrarAssinar(e.semAcesso ? 'Digite seu código para abrir este jogo.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.', 'erro');
+    mostrarAssinar(e.semAcesso ? 'Entre na sua conta para abrir este jogo.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.', 'erro');
   }finally{
     document.body.style.cursor = '';
     if(categoriaAberta) marcarCadeados();
   }
 }
 
-acEl('contaAbrir').addEventListener('click', ()=> abrirConta(acEl('contaForm').hidden));
-acEl('contaForm').addEventListener('submit', enviarConta);
+acEl('contaAbrir').addEventListener('click', ()=> abrirConta(acEl('contaForm').hidden ? 'criar' : null));
+acEl('entrarAbrir').addEventListener('click', ()=> abrirConta(acEl('entrarForm').hidden ? 'entrar' : null));
+document.querySelectorAll('[data-plano]').forEach(b=> b.addEventListener('click', ()=> pedirPlano(b)));
+['conta', 'entrar'].forEach(f=> acEl(f + 'Form').addEventListener('input', ()=>{ acEl(f + 'Aviso').textContent = ''; }));
+acEl('contaForm').addEventListener('submit', criarConta);
+acEl('entrarForm').addEventListener('submit', entrarNaConta);
+acEl('entrarEsqueci').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Esqueci minha senha do Sonata Terapêutica. Pode gerar uma nova?');
+acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Criei minha conta no Sonata Terapêutica. Pode liberar meu acesso?');
+document.querySelectorAll('[data-ver]').forEach(v=> v.addEventListener('change', ()=>{ acEl(v.dataset.ver).type = v.checked ? 'text' : 'password'; }));
 
 // ----- código -----
 acEl('codigoForm').addEventListener('submit', async ev=>{
@@ -173,7 +235,6 @@ acEl('codigoForm').addEventListener('submit', async ev=>{
       aplicarAcesso(r.dados);
       avisoAssinar('Pronto! Todos os jogos estão liberados neste aparelho.', 'bom');
     }else{
-      if(r.dados.situacao) aplicarAcesso({situacao: r.dados.situacao});
       avisoAssinar(r.dados.mensagem || 'Não consegui conferir agora. Tente de novo daqui a pouco.', 'erro');
     }
   }catch(e){ avisoAssinar('Sem internet agora. Tente de novo daqui a pouco.', 'erro'); }
@@ -184,10 +245,9 @@ acEl('assinarSair').addEventListener('click', async ()=>{
     const r = await pedir('/api/sair', {});
     if(!r.ok) throw new Error('sair');
     aplicarAcesso({situacao: 'sem'});
-    avisoAssinar('Este aparelho saiu da assinatura.');
+    showScreen('home');   // leva para a primeira tela
   }catch(e){ avisoAssinar('Não consegui sair agora. Tente de novo.', 'erro'); }
 });
-document.querySelectorAll('[data-nav="assinar"]').forEach(b=> b.addEventListener('click', ()=> avisoAssinar('')));
+document.querySelectorAll('[data-nav="assinar"]').forEach(b=> b.addEventListener('click', ()=>{ avisoAssinar(''); conferirAcesso().catch(()=>{}); }));
 
-aplicarAcesso(acesso);
 conferirAcesso().catch(()=>{ /* sem internet: os jogos livres continuam */ });
