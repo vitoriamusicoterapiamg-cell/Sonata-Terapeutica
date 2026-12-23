@@ -20,7 +20,7 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   // painel: cadastra
   const adm = await celular();
   await adm.goto(URL_ + '/painel'); await adm.fill('#usuario', vars.PAINEL_LOGIN); await adm.fill('#senha', vars.PAINEL_SENHA);
-  await adm.click('#login button'); await adm.waitForSelector('#dentro:not([hidden])');
+  await adm.click('#login button'); await adm.waitForSelector('#dentro:not([hidden])'); await adm.click('[data-aba=cadastros]');
   const cadastrar = async (nome, plano) => {
     await adm.click('#abrirCadastro'); await adm.fill('#nome', nome); await adm.fill('#whatsapp', '31 90000-0000'); await adm.selectOption('#plano', plano);
     if (plano === 'anual') await foto(adm, 'painel-cadastro');
@@ -66,7 +66,7 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await q.click('#contaEnviar'); await q.waitForSelector('#contaPronta:not([hidden])'); await q.evaluate(() => window.scrollTo(0, 0)); await foto(q, 'conta-enviada', true);
   assert(decodeURIComponent(await q.getAttribute('#contaAvisar', 'href')).includes('Sou Exemplo Mãe Teste'));
   assert(!q.pedidos.some(x => x.includes('senha-de-teste')), 'a senha saiu do aparelho');
-  await adm.reload(); await adm.waitForSelector('.pedido'); await foto(adm, 'painel-pedido');
+  await adm.reload(); await adm.click('#inicioPendencias >> text=Resolver >> visible=true'); await adm.waitForSelector('.pedido'); await foto(adm, 'painel-pedido');
   await adm.click('.pedido >> text=Aprovar'); await adm.waitForFunction(() => /Aprovado!/.test(document.querySelector('#aviso').textContent));
   assert.equal(await adm.locator('.pedido').count(), 0); await foto(adm, 'painel-aprovado');
   await adm.click('#gratuitasTitulo'); assert(await adm.isVisible('#gratuitasLista >> text=Exemplo Gratuita Teste'));

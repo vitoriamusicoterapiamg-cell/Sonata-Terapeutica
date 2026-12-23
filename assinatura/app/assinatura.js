@@ -42,8 +42,8 @@ function aplicarAcesso(novo){
   acEl('assinarWhats').textContent = renovar ? 'Renovar' : 'Falar com a Vitória';
   acEl('assinarWhats').className = 'btn ' + (renovar ? 'primary' : 'ghost');
   acEl('assinarWhats').href = ASSINAR_WHATS + encodeURIComponent(renovar
-    ? 'Olá, Vitória! Quero renovar minha assinatura do Sonata Terapêutica.'
-    : 'Olá, Vitória! Tenho uma dúvida sobre a assinatura do Sonata Terapêutica.');
+    ? 'Olá, Vitória! Quero renovar minha assinatura do Sonata Play.'
+    : 'Olá, Vitória! Tenho uma dúvida sobre a assinatura do Sonata Play.');
   if(categoriaAberta) marcarCadeados();
 }
 
@@ -83,7 +83,7 @@ async function criarConta(ev){
   const plano = acEl('contaPlano');
   const dados = await enviarForm('contaEnviar', 'contaAviso', '/api/conta/criar', {nome, whatsapp, email, plano: plano.value}, senha);
   if(!dados) return;
-  acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Terapêutica ('
+  acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Play ('
     + plano.selectedOptions[0].textContent + '). Pode liberar meu acesso?');
   contaPronta(dados);
   if(dados.situacao === 'gratis'){ showScreen('home'); window.scrollTo(0, 0); }
@@ -94,7 +94,7 @@ async function pedirPlano(botao){
   try{
     const r = await pedir('/api/conta/plano', {plano: botao.dataset.plano});
     if(r.ok){
-      acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Tenho uma conta gratuita no Sonata Terapêutica e quero o plano ' + botao.dataset.plano + '. Pode liberar?');
+      acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Tenho uma conta gratuita no Sonata Play e quero o plano ' + botao.dataset.plano + '. Pode liberar?');
       avisoAssinar('');
       aplicarAcesso(r.dados);
       acEl('contaPronta').focus();
@@ -218,8 +218,8 @@ document.querySelectorAll('[data-plano]').forEach(b=> b.addEventListener('click'
 ['conta', 'entrar'].forEach(f=> acEl(f + 'Form').addEventListener('input', ()=>{ acEl(f + 'Aviso').textContent = ''; }));
 acEl('contaForm').addEventListener('submit', criarConta);
 acEl('entrarForm').addEventListener('submit', entrarNaConta);
-acEl('entrarEsqueci').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Esqueci minha senha do Sonata Terapêutica. Pode gerar uma nova?');
-acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Criei minha conta no Sonata Terapêutica. Pode liberar meu acesso?');
+acEl('entrarEsqueci').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Esqueci minha senha do Sonata Play. Pode gerar uma nova?');
+acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Criei minha conta no Sonata Play. Pode liberar meu acesso?');
 document.querySelectorAll('[data-ver]').forEach(v=> v.addEventListener('change', ()=>{ acEl(v.dataset.ver).type = v.checked ? 'text' : 'password'; }));
 
 // ----- código -----

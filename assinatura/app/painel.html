@@ -4,13 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Painel · Sonata Terapêutica</title>
+<title>Painel · Sonata Play</title>
+<link rel="icon" type="image/png" href="/img/icone-180.png">
 <style>
 :root{--floresta:#245B45;--esmeralda:#39765A;--clarinho:#E5F0E5;--papel:#F7F6F0;--tinta:#1F2E27;--linha:rgba(36,91,69,.22);--ruim:#B23327;}
 *{box-sizing:border-box;} [hidden]{display:none !important;}
 body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,sans-serif;}
-main{max-width:680px;margin:0 auto;padding:20px 16px 60px;}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;}
+main{max-width:1140px;margin:0 auto;padding:18px 16px 60px;}
+header{background:var(--floresta);color:#fff;} .barra{max-width:1140px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;}
+header h1{color:#fff;font-size:20px;margin-right:auto;} header button{border-color:transparent;color:#fff;padding:12px;}
+#sair{border-color:rgba(255,255,255,.45);order:2;} .abas{display:flex;gap:4px;order:1;} .abas [aria-pressed=true]{background:#fff;color:var(--floresta);}
+.conta-aba{background:#F5CF72;color:#4A3500;border-radius:20px;padding:1px 7px;font-size:12.5px;margin-left:5px;}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #F2A184;outline-offset:2px;}
+#login{background:var(--papel);} #login,#cadastro,#uso,#vencimentos{max-width:680px;margin-left:auto;margin-right:auto;}
+#lista,#pedidosLista,#gratuitasLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px;align-items:start;} #lista>*,#pedidosLista>*,#gratuitasLista>*{margin:0;}
+.procura{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.quadros>:last-child:nth-child(odd){grid-column:1/-1;}
+/* tela inicial */
+.quadros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px;}
+.quadro{background:#fff;border:1.5px solid var(--linha);border-radius:16px;overflow:hidden;} .quadro>h2,.quadro>.topo{padding:16px 20px;border-bottom:1.5px solid var(--clarinho);} .quadro>.miolo{padding:8px 20px 16px;}
+.quadro .topo{align-items:center;} .quadro svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--esmeralda);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.link{border:0;padding:10px 0;color:var(--esmeralda);white-space:nowrap;}
+.ola{display:flex;align-items:center;gap:16px;padding:24px 20px;background:var(--clarinho);} .ola h2{font-size:25px;} .ola p{margin:2px 0 0;}
+.ola img{border-radius:50%;flex:none;}
+.medida{display:flex;align-items:center;gap:14px;margin:12px 0;} .medida b{font-size:18px;} .trilho{flex:1;height:14px;border-radius:9px;background:var(--clarinho);overflow:hidden;} .trilho i{display:block;height:100%;width:0;background:var(--esmeralda);border-radius:9px;}
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:13.5px;} .numeros b{display:block;font-size:21px;color:var(--floresta);}
+.fila{display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1.5px solid var(--clarinho);} .fila:last-child{border-bottom:0;} .fila>div{flex:1;min-width:0;} .fila .nome{font-size:16px;} .fila small{font-size:13.5px;}
+.dia{background:var(--clarinho);color:var(--floresta);border-radius:10px;padding:7px 10px;font-weight:700;text-align:center;min-width:64px;} .qtd{border-radius:20px;padding:3px 12px;font-weight:700;background:var(--clarinho);color:var(--floresta);} .qtd.tem{background:#F5CF72;color:#4A3500;}
+.atalhos{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:16px !important;} .quadro .atalhos>*{display:grid;justify-items:center;align-content:center;gap:8px;min-height:88px;background:var(--clarinho);border-color:transparent;}
 h1,h2{color:var(--floresta);font-family:Georgia,serif;margin:0;} h1{font-size:23px;} h2{font-size:19px;}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px;}
 input,select{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--linha);border-radius:10px;background:#fff;color:inherit;}
@@ -18,7 +39,7 @@ button,.botao{font:600 15px/1.2 system-ui,sans-serif;padding:12px 14px;border-ra
 .cheio{background:var(--esmeralda);color:#fff;} .largo{width:100%;margin-top:16px;} .perigo{border-color:var(--ruim);color:var(--ruim);}
 button:disabled{opacity:.5;}
 .caixa{background:var(--clarinho);border:1.5px solid var(--linha);border-radius:14px;padding:16px;margin-bottom:14px;}
-.aviso{min-height:22px;margin:10px 0;font-weight:600;} .aviso.erro{color:var(--ruim);}
+.aviso{margin:10px 0;font-weight:600;} .aviso:empty{margin:0;} .aviso.erro{color:var(--ruim);}
 .topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
 .nome{font-weight:700;font-size:17px;overflow-wrap:anywhere;}
 .selo{font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap;background:#fff;}
@@ -26,17 +47,27 @@ button:disabled{opacity:.5;}
 .codigo{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:var(--floresta);margin:8px 0 4px;}
 .dados{margin:0 0 12px;font-size:15px;}
 .pedido{background:#FFF8E3;border-color:#E3C566;} #pedidos{margin-bottom:18px;} summary{font-weight:700;padding:14px 0;cursor:pointer;} #pedidos h2{margin-bottom:10px;} .pedido select{margin-bottom:10px;}
-.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;} .abas button{padding:12px 4px;} .abas [aria-pressed=true]{background:var(--floresta);color:#fff;}
 .email{display:flex;gap:8px;margin:0 0 12px;} .email input{flex:1;min-width:0;}
 .conta-uso{background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;margin-bottom:10px;} .conta-uso .dados{margin:4px 0 0;} .conta-uso summary{padding:10px 0 4px;font-size:15px;} .conta-uso li{margin:6px 0;font-size:14.5px;} .conta-uso ul{margin:0;padding-left:18px;}
 .botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+@media(max-width:700px){.abas{order:3;width:100%;display:grid;grid-template-columns:.7fr 1fr 1.25fr .55fr;gap:2px;} .abas button{padding:12px 2px;font-size:14px;} .conta-aba{margin-left:3px;padding:1px 5px;}}
 </style>
 </head>
 <body>
+<header><div class="barra">
+  <h1>Painel Sonata Play</h1>
+  <nav class="abas" id="menu" hidden>
+    <button data-aba="inicio" aria-pressed="true">Início</button>
+    <button data-aba="cadastros" aria-pressed="false">Cadastros<span class="conta-aba" id="contaPedidos" hidden></span></button>
+    <button data-aba="vencimentos" aria-pressed="false">Vencimentos<span class="conta-aba" id="contaVencimentos" hidden></span></button>
+    <button data-aba="uso" aria-pressed="false">Uso</button>
+  </nav>
+  <button id="sair" hidden>Sair</button>
+</div></header>
 <main>
-  <header><h1>Painel da Sonata</h1><button id="sair" hidden>Sair</button></header>
 
   <form id="login" class="caixa" hidden>
+    <img src="/img/sonata-play.webp" width="800" height="708" alt="Sonata Play" style="display:block;width:220px;height:auto;margin:0 auto 12px">
     <h2>Entrar</h2>
     <p class="dados" style="margin:0 0 12px">Esta página é só da Vitória. As famílias criam conta e entram pelo aplicativo: <a href="/">abrir o aplicativo</a>.</p>
     <label for="usuario">Login</label><input id="usuario" autocomplete="username" autocapitalize="none" required>
@@ -47,11 +78,37 @@ button:disabled{opacity:.5;}
   <p id="aviso" class="aviso" role="status"></p>
 
   <div id="dentro" hidden>
-    <nav class="abas">
-      <button data-aba="cadastros" aria-pressed="true">Cadastros</button>
-      <button data-aba="vencimentos" aria-pressed="false">Vencimentos</button>
-      <button data-aba="uso" aria-pressed="false">Uso</button>
-    </nav>
+    <div id="inicio" class="quadros">
+      <section class="quadro">
+        <div class="ola"><img src="/img/icone-180.png" width="72" height="72" alt=""><div><h2>Olá, Vitória!</h2><p>Musicoterapia</p></div></div>
+        <div class="miolo">
+          <h2 style="margin-top:10px">Acessos ativos</h2>
+          <div class="medida"><div class="trilho"><i id="inicioBarra"></i></div><b id="inicioPorcento"></b></div>
+          <div class="numeros" id="inicioNumeros"></div>
+        </div>
+      </section>
+      <section class="quadro">
+        <div class="topo"><h2>Próximos vencimentos</h2><button class="link" data-ir="vencimentos">Ver avisos</button></div>
+        <div class="miolo" id="inicioVencimentos"></div>
+      </section>
+      <section class="quadro">
+        <h2>Minhas pendências</h2>
+        <div class="miolo" id="inicioPendencias"></div>
+      </section>
+      <section class="quadro">
+        <h2>Acessos rápidos</h2>
+        <div class="miolo atalhos">
+          <button id="atalhoCadastrar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 7v6M16 10h6"/></svg>Cadastrar responsável</button>
+          <a class="botao" id="atalhoConvidar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Convidar pelo WhatsApp</a>
+          <button data-ir="uso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10M12 21V3M20 21v-7"/></svg>Relatório e planilha</button>
+          <a class="botao" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Abrir o aplicativo</a>
+        </div>
+      </section>
+      <section class="quadro">
+        <div class="topo"><h2>Uso nos últimos 7 dias</h2><button class="link" data-ir="uso">Ver relatório</button></div>
+        <div class="miolo" id="inicioUso"></div>
+      </section>
+    </div>
     <section id="vencimentos" class="caixa" hidden>
       <h2>Vencimentos</h2>
       <p class="dados" style="margin-top:8px">Quem vence nos próximos 7 dias ou venceu nos últimos 30. O botão abre a mensagem pronta: é só conferir e enviar.</p>
@@ -66,7 +123,7 @@ button:disabled{opacity:.5;}
       <div id="usoLista"></div>
       <p class="dados">O tempo para de contar depois de 2 minutos sem toque. "Pela metade" é quando saíram antes do fim. Jogos de criar, como Pinte o Som, não têm fim. Acertos só existem nos jogos de pergunta.</p>
     </section>
-    <div id="cadastros">
+    <div id="cadastros" hidden>
     <button id="abrirCadastro" class="cheio largo" style="margin:0 0 14px">Cadastrar responsável</button>
     <section id="pedidos" hidden><h2 id="pedidosTitulo"></h2><div id="pedidosLista"></div></section>
     <form id="cadastro" class="caixa" hidden>
@@ -83,7 +140,10 @@ button:disabled{opacity:.5;}
       </select>
       <button class="cheio largo">Cadastrar e criar código</button>
     </form>
-    <label for="busca">Buscar por nome</label><input id="busca" type="search" autocomplete="off">
+    <div class="procura">
+      <div><label for="busca">Buscar por nome</label><input id="busca" type="search" autocomplete="off"></div>
+      <div><label for="filtro">Mostrar</label><select id="filtro"><option value="">Todos</option><option value="ativo">Ativos</option><option value="vencido">Vencidos</option><option value="bloqueado">Bloqueados</option><option value="semAparelho">Sem aparelho conectado</option><option value="semEmail">Sem e-mail</option></select></div>
+    </div>
     <p id="total"></p>
     <div id="lista"></div>
     <details id="gratuitas" hidden><summary id="gratuitasTitulo"></summary><div id="gratuitasLista"></div></details>
