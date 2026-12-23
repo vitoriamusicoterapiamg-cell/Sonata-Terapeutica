@@ -45,6 +45,7 @@ renderOneLeaderboard = function(caixa, lista, campo, sufixo){
 };
 const _showScreenSemPerfil = showScreen;
 showScreen = function(id){
+  if(id === 'home' && !jaEntrou) id = 'boasvindas';
   _showScreenSemPerfil(id);
   if(id === 'result') document.getElementById('resultRank').textContent = '';   // sem comparar irmãos
   if(id === 'leaderboard'){
@@ -155,5 +156,10 @@ acEl('perfilForm').addEventListener('submit', ev=>{
   showScreen('home');
   window.scrollTo(0, 0);
 });
+// ----- primeira tela: criar conta ou entrar -----
+acEl('bvCriar').addEventListener('click', ()=>{ mostrarAssinar(''); abrirConta('criar'); acEl('contaNome').focus(); });
+acEl('bvEntrar').addEventListener('click', ()=>{ mostrarAssinar(''); abrirConta('entrar'); acEl('entrarWhats').focus(); });
+
 perfilNoJogo();
 desenharPerfis();
+showScreen('home');   // sem conta neste aparelho, vira a primeira tela

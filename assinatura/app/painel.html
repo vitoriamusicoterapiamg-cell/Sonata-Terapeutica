@@ -25,6 +25,7 @@ button:disabled{opacity:.5;}
 .selo.ativo{background:var(--esmeralda);color:#fff;} .selo.vencido{background:#F5CF72;color:#4A3500;} .selo.bloqueado{background:var(--ruim);color:#fff;}
 .codigo{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:var(--floresta);margin:8px 0 4px;}
 .dados{margin:0 0 12px;font-size:15px;}
+.pedido{background:#FFF8E3;border-color:#E3C566;} #pedidos{margin-bottom:18px;} summary{font-weight:700;padding:14px 0;cursor:pointer;} #pedidos h2{margin-bottom:10px;} .pedido select{margin-bottom:10px;}
 .botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 </style>
 </head>
@@ -34,6 +35,7 @@ button:disabled{opacity:.5;}
 
   <form id="login" class="caixa" hidden>
     <h2>Entrar</h2>
+    <p class="dados" style="margin:0 0 12px">Esta página é só da Vitória. As famílias criam conta e entram pelo aplicativo: <a href="/">abrir o aplicativo</a>.</p>
     <label for="usuario">Login</label><input id="usuario" autocomplete="username" autocapitalize="none" required>
     <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
     <button class="cheio largo">Entrar</button>
@@ -43,24 +45,27 @@ button:disabled{opacity:.5;}
 
   <div id="dentro" hidden>
     <button id="abrirCadastro" class="cheio largo" style="margin:0 0 14px">Cadastrar responsável</button>
+    <section id="pedidos" hidden><h2 id="pedidosTitulo"></h2><div id="pedidosLista"></div></section>
     <form id="cadastro" class="caixa" hidden>
       <h2>Nova responsável</h2>
       <p>Só dados da pessoa adulta. Não escreva nada sobre a criança.</p>
       <label for="nome">Nome completo da responsável</label><input id="nome" maxlength="80" autocomplete="off" required>
-      <label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" autocomplete="off" placeholder="31 98111-9454" required>
+      <label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" autocomplete="off" placeholder="31 90000-0000" required>
       <label for="plano">Tipo</label>
       <select id="plano">
         <option value="mensal">Assinante mensal: R$ 20, 30 dias</option>
         <option value="anual">Assinante anual: R$ 120, 365 dias</option>
-        <option value="paciente">Paciente: cortesia, sem prazo</option>
+        <option value="paciente">Cortesia: todos os jogos, sem prazo</option>
       </select>
       <button class="cheio largo">Cadastrar e criar código</button>
     </form>
     <label for="busca">Buscar por nome</label><input id="busca" type="search" autocomplete="off">
     <p id="total"></p>
     <div id="lista"></div>
+    <details id="gratuitas" hidden><summary id="gratuitasTitulo"></summary><div id="gratuitasLista"></div></details>
   </div>
 </main>
+<script src="/senha.js"></script>
 <script src="/painel.js"></script>
 </body>
 </html>
