@@ -26,6 +26,9 @@ button:disabled{opacity:.5;}
 .codigo{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:var(--floresta);margin:8px 0 4px;}
 .dados{margin:0 0 12px;font-size:15px;}
 .pedido{background:#FFF8E3;border-color:#E3C566;} #pedidos{margin-bottom:18px;} summary{font-weight:700;padding:14px 0;cursor:pointer;} #pedidos h2{margin-bottom:10px;} .pedido select{margin-bottom:10px;}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;} .abas button{padding:12px 4px;} .abas [aria-pressed=true]{background:var(--floresta);color:#fff;}
+.email{display:flex;gap:8px;margin:0 0 12px;} .email input{flex:1;min-width:0;}
+.conta-uso{background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;margin-bottom:10px;} .conta-uso .dados{margin:4px 0 0;} .conta-uso summary{padding:10px 0 4px;font-size:15px;} .conta-uso li{margin:6px 0;font-size:14.5px;} .conta-uso ul{margin:0;padding-left:18px;}
 .botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 </style>
 </head>
@@ -44,6 +47,26 @@ button:disabled{opacity:.5;}
   <p id="aviso" class="aviso" role="status"></p>
 
   <div id="dentro" hidden>
+    <nav class="abas">
+      <button data-aba="cadastros" aria-pressed="true">Cadastros</button>
+      <button data-aba="vencimentos" aria-pressed="false">Vencimentos</button>
+      <button data-aba="uso" aria-pressed="false">Uso</button>
+    </nav>
+    <section id="vencimentos" class="caixa" hidden>
+      <h2>Vencimentos</h2>
+      <p class="dados" style="margin-top:8px">Quem vence nos próximos 7 dias ou venceu nos últimos 30. O botão abre a mensagem pronta: é só conferir e enviar.</p>
+      <div id="vencimentosLista"></div>
+    </section>
+    <section id="uso" class="caixa" hidden>
+      <h2>Relatório de uso</h2>
+      <label for="usoDias">Período</label>
+      <select id="usoDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="365">Último ano</option></select>
+      <p id="usoTotal" class="dados" style="margin:12px 0"></p>
+      <button id="usoBaixar" class="cheio largo" style="margin:0 0 12px">Baixar planilha</button>
+      <div id="usoLista"></div>
+      <p class="dados">O tempo para de contar depois de 2 minutos sem toque. "Pela metade" é quando saíram antes do fim. Jogos de criar, como Pinte o Som, não têm fim. Acertos só existem nos jogos de pergunta.</p>
+    </section>
+    <div id="cadastros">
     <button id="abrirCadastro" class="cheio largo" style="margin:0 0 14px">Cadastrar responsável</button>
     <section id="pedidos" hidden><h2 id="pedidosTitulo"></h2><div id="pedidosLista"></div></section>
     <form id="cadastro" class="caixa" hidden>
@@ -51,6 +74,7 @@ button:disabled{opacity:.5;}
       <p>Só dados da pessoa adulta. Não escreva nada sobre a criança.</p>
       <label for="nome">Nome completo da responsável</label><input id="nome" maxlength="80" autocomplete="off" required>
       <label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" type="tel" autocomplete="off" placeholder="31 90000-0000" required>
+      <label for="email">E-mail (se tiver)</label><input id="email" type="email" autocomplete="off" maxlength="120">
       <label for="plano">Tipo</label>
       <select id="plano">
         <option value="mensal">Assinante mensal: R$ 20, 30 dias</option>
@@ -63,6 +87,7 @@ button:disabled{opacity:.5;}
     <p id="total"></p>
     <div id="lista"></div>
     <details id="gratuitas" hidden><summary id="gratuitasTitulo"></summary><div id="gratuitasLista"></div></details>
+    </div>
   </div>
 </main>
 <script src="/senha.js"></script>

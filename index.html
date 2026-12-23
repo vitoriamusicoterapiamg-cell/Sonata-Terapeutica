@@ -2576,7 +2576,6 @@ function showResult(){
   const name = nameInput.value.trim() || 'Jogador';
   saveEntry('sonata_scores', {name, points: score, date: new Date().toISOString()});
   document.getElementById('resultTitle').textContent = 'Muito bem!';
-  document.getElementById('finalScore').textContent = score;
   document.getElementById('resultEmoji').textContent = score >= 4 ? '🎉' : score >= 2 ? '🙂' : '💪';
   document.getElementById('resultText').innerHTML = 'Você acertou <span id="finalScore">' + score + '</span> de ' + TOTAL_ROUNDS + ' rodadas.';
   const ranked = bestScoresByPlayer();

@@ -18,6 +18,13 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS contas (
     id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, whatsapp TEXT NOT NULL UNIQUE,
     sal TEXT NOT NULL, senha TEXT NOT NULL, plano TEXT NOT NULL, criado_em INTEGER NOT NULL, responsavel INTEGER)`,
+  // dono: número do cadastro, ou da conta negativo (-id) enquanto não há cadastro
+  `CREATE TABLE IF NOT EXISTS usos (
+    chave TEXT NOT NULL, dono INTEGER NOT NULL, jogo TEXT NOT NULL, inicio INTEGER NOT NULL, segundos INTEGER NOT NULL,
+    fim TEXT NOT NULL, acertos INTEGER, erros INTEGER, PRIMARY KEY (dono, chave)) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS usos_inicio ON usos (inicio)`,
+  // e-mail da pessoa responsável e último aviso de vencimento; dono como em usos
+  `CREATE TABLE IF NOT EXISTS contatos (dono INTEGER PRIMARY KEY, email TEXT, avisado_em INTEGER)`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
@@ -93,6 +100,8 @@ async function entrar(req, env, agora) {
 
 // Nome e WhatsApp da responsável, já conferidos; ou { problema } com o texto para a tela.
 const limparWhats = t => String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+const limparEmail = t => { const e = String(t || '').trim(); return e.length <= 120 && /^[^\s@<>"',;:?&]+@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&.]{2,}$/.test(e) ? e : ''; };
+const gravarEmail = (db, dono, email) => db.prepare('INSERT INTO contatos (dono, email) VALUES (?1, ?2) ON CONFLICT (dono) DO UPDATE SET email = ?2').bind(dono, email).run();
 const nomeLimpo = t => String(t || '').trim().replace(/\s+/g, ' ').slice(0, 80);
 function lerDados(corpo) {
   const nome = nomeLimpo(corpo.nome);
@@ -125,6 +134,8 @@ async function criarConta(req, env, agora) {
   const { nome, whatsapp, problema } = lerDados(corpo);
   if (problema) return erro(400, problema);
   if (!PLANOS_CONTA.includes(corpo.plano)) return erro(400, 'Escolha uma opção.');
+  const email = limparEmail(corpo.email);
+  if (!email && (corpo.email || corpo.plano !== 'gratuito')) return erro(400, 'Confira o e-mail. Ele serve para avisar quando a assinatura estiver acabando.');
   if (!chaveValida(corpo.senha)) return erro(400, 'Crie uma senha com 8 letras ou números, ou mais.');
   const t = await contar(db, await chaveRede(req, env, 'criar'), agora);
   if (!t.liberado) return esperar(t);
@@ -135,6 +146,7 @@ async function criarConta(req, env, agora) {
   if (!c) return await db.prepare('SELECT 1 FROM contas WHERE whatsapp = ?').bind(whatsapp).first()
     ? erro(409, 'Já existe uma conta com este WhatsApp. Toque em "Já tenho conta" para entrar.')
     : erro(503, 'Não consegui criar a conta agora. Fale com a Vitória pelo WhatsApp.');
+  if (email) await gravarEmail(db, -c.id, email);
   return json({ situacao: situacaoConta(corpo) }, 200, await abrirAparelho(req, db, -c.id, agora));
 }
 // Conta gratuita que decidiu assinar: vira pedido no painel.
@@ -166,6 +178,29 @@ async function entrarConta(req, env, agora) {
   return json({ situacao, venceEm: r ? r.vence_em : null }, 200, aberto);
 }
 
+// ---------- registro de uso ----------
+// Só jogo, tempo e resultado, por conta. Campo a mais é ignorado: nada que identifique a criança é guardado.
+const GUARDAR_USO = 365 * DIA, MAX_USOS_DIA = 300, FINS = ['concluido', 'metade', 'livre'];
+const inteiro = (n, max) => Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : null;
+async function registrarUso(req, env, agora) {
+  const db = env.BANCO, c = lerCookie(req, 'sonata');
+  const { usos } = await req.json();
+  const a = c && await db.prepare('SELECT responsavel FROM aparelhos WHERE ficha = ?').bind(await resumo(c)).first();
+  if (!a) return erro(401, 'Entre na sua conta.');
+  const bons = (Array.isArray(usos) ? usos.slice(0, 30) : []).filter(u => u && /^[0-9a-f-]{36}$/.test(u.chave)
+    && typeof u.jogo === 'string' && /^\p{L}[\p{L}\p{N} ,?!:-]{1,59}$/u.test(u.jogo) && FINS.includes(u.fim)
+    && u.inicio > agora - GUARDAR_USO && u.inicio < agora + DIA);
+  if (!bons.length) return erro(400, 'Nada para registrar.');
+  // a mesma partida pode chegar de novo com mais tempo: atualiza em vez de somar
+  await db.batch([...bons.map(u => db.prepare(`INSERT INTO usos (chave, dono, jogo, inicio, segundos, fim, acertos, erros)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE (SELECT COUNT(*) FROM usos WHERE dono = ?2 AND inicio > ?9) < ${MAX_USOS_DIA}
+      OR EXISTS (SELECT 1 FROM usos WHERE dono = ?2 AND chave = ?1)
+    ON CONFLICT (dono, chave) DO UPDATE SET segundos = ?5, fim = ?6, acertos = ?7, erros = ?8 WHERE ?5 >= segundos`)
+    .bind(u.chave, a.responsavel, u.jogo, Math.min(agora, Math.round(u.inicio)), inteiro(u.segundos, 6 * 3600) ?? 0, u.fim, inteiro(u.acertos, 999), inteiro(u.erros, 999), agora - DIA)),
+    db.prepare('DELETE FROM usos WHERE inicio < ?').bind(agora - GUARDAR_USO)]);
+  return json({ ok: true });
+}
+
 // ---------- painel ----------
 const PREPOSICOES = new Set(['DE', 'DA', 'DO', 'DAS', 'DOS', 'E']);
 const iniciais = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/)
@@ -185,10 +220,11 @@ async function comCodigoNovo(nome, gravar) {
 // Vence no fim do dia, no horário de Brasília (UTC-3).
 const vencimento = (base, dias) => Math.floor((base + dias * DIA - 3 * 36e5) / DIA) * DIA + DIA + 3 * 36e5 - 1000;
 const LISTA = `SELECT r.*, (SELECT COUNT(*) FROM aparelhos a WHERE a.responsavel = r.id) AS aparelhos,
-  EXISTS (SELECT 1 FROM contas c WHERE c.responsavel = r.id) AS conta FROM responsaveis r`;
+  EXISTS (SELECT 1 FROM contas c WHERE c.responsavel = r.id) AS conta, k.email, k.avisado_em
+  FROM responsaveis r LEFT JOIN contatos k ON k.dono = r.id`;
 const linha = (r, agora) => ({
   id: r.id, nome: r.nome, whatsapp: r.whatsapp, codigo: r.codigo, tipo: r.tipo,
-  venceEm: r.vence_em, situacao: situacaoDe(r, agora), aparelhos: r.aparelhos, temConta: !!r.conta,
+  venceEm: r.vence_em, situacao: situacaoDe(r, agora), aparelhos: r.aparelhos, temConta: !!r.conta, email: r.email || '', avisadoEm: r.avisado_em,
 });
 
 async function painel(req, env, rota, agora) {
@@ -223,7 +259,7 @@ async function painel(req, env, rota, agora) {
   }
   if (rota === 'lista') {
     const { results } = await db.prepare(LISTA + ' ORDER BY r.nome COLLATE NOCASE').all();
-    const pedidos = await db.prepare(`SELECT c.id, c.nome, c.whatsapp, c.plano, c.criado_em AS criadoEm,
+    const pedidos = await db.prepare(`SELECT c.id, c.nome, c.whatsapp, c.plano, c.criado_em AS criadoEm, (SELECT email FROM contatos WHERE dono = -c.id) AS email,
       EXISTS (SELECT 1 FROM responsaveis r WHERE r.whatsapp = c.whatsapp) AS jaTem
       FROM contas c WHERE c.responsavel IS NULL ORDER BY c.criado_em`).all();
     return json({ responsaveis: results.map(r => linha(r, agora)), pedidos: pedidos.results.map(p => ({ ...p, jaTem: !!p.jaTem })) });
@@ -234,11 +270,14 @@ async function painel(req, env, rota, agora) {
   if (rota === 'cadastrar') {
     const { nome, whatsapp, problema } = lerDados(corpo);
     if (problema) return erro(400, problema);
+    const email = limparEmail(corpo.email);
+    if (corpo.email && !email) return erro(400, 'Confira o e-mail.');
     const paciente = corpo.plano === 'paciente';
     if (!paciente && !Object.hasOwn(PLANOS, corpo.plano)) return erro(400, 'Escolha o plano.');
     const id = await comCodigoNovo(nome, async codigo => (await db.prepare(
       'INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
       .bind(nome, whatsapp, codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora).first()).id);
+    if (email) await gravarEmail(db, id, email);
     return devolver(id);
   }
   if (rota === 'aprovar') {
@@ -249,6 +288,8 @@ async function painel(req, env, rota, agora) {
       db.prepare(`UPDATE aparelhos SET responsavel = ${dono} WHERE ficha IN (SELECT ficha FROM aparelhos WHERE responsavel = -?1
         LIMIT MAX(0, ${MAX_APARELHOS} - (SELECT COUNT(*) FROM aparelhos WHERE responsavel = ${dono})))`).bind(c.id),
       db.prepare('DELETE FROM aparelhos WHERE responsavel = -?1').bind(c.id),
+      db.prepare(`UPDATE OR IGNORE usos SET dono = ${dono} WHERE dono = -?1`).bind(c.id),
+      db.prepare(`UPDATE OR REPLACE contatos SET dono = ${dono} WHERE dono = -?1`).bind(c.id),
     ];
     const DONO = '(SELECT responsavel FROM contas WHERE id = ?1)';
     if (corpo.plano === 'juntar') {
@@ -288,9 +329,21 @@ async function painel(req, env, rota, agora) {
     ]);
     return json({ ok: true });
   }
+  if (rota === 'uso') {
+    const desde = agora - (inteiro(corpo.dias, 365) || 30) * DIA;
+    const { results } = await db.prepare(`SELECT u.dono, COALESCE(r.nome, c.nome) AS nome,
+        CASE WHEN r.id IS NOT NULL THEN r.tipo WHEN c.plano = 'gratuito' THEN 'Gratuita' ELSE 'Esperando' END AS tipo,
+        u.jogo, COUNT(*) AS vezes, SUM(u.segundos) AS segundos, SUM(u.fim = 'concluido') AS concluidos, SUM(u.fim = 'metade') AS metade,
+        SUM(u.acertos) AS acertos, SUM(u.erros) AS erros, MAX(u.inicio) AS ultimo
+      FROM usos u LEFT JOIN responsaveis r ON r.id = u.dono LEFT JOIN contas c ON c.id = -u.dono
+      WHERE u.inicio >= ? AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY u.dono, u.jogo`).bind(desde).all();
+    return json({ linhas: results });
+  }
   if (rota === 'recusar') {
     const id = Number(corpo.id) || 0;
     await db.batch([
+      db.prepare('DELETE FROM contatos WHERE dono = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
+      db.prepare('DELETE FROM usos WHERE dono = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
       db.prepare('DELETE FROM aparelhos WHERE responsavel = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
       db.prepare('DELETE FROM contas WHERE id = ? AND responsavel IS NULL').bind(id),
     ]);
@@ -315,9 +368,17 @@ async function painel(req, env, rota, agora) {
     ]));
   } else if (rota === 'aparelhos') {
     await db.prepare('DELETE FROM aparelhos WHERE responsavel = ?').bind(r.id).run();
+  } else if (rota === 'email') {
+    const email = limparEmail(corpo.email);
+    if (corpo.email && !email) return erro(400, 'Confira o e-mail.');
+    await gravarEmail(db, r.id, email || null);
+  } else if (rota === 'avisado') {
+    await db.prepare('INSERT INTO contatos (dono, avisado_em) VALUES (?1, ?2) ON CONFLICT (dono) DO UPDATE SET avisado_em = ?2').bind(r.id, agora).run();
   } else if (rota === 'excluir') {
     await db.batch([
       db.prepare('DELETE FROM aparelhos WHERE responsavel = ?').bind(r.id),
+      db.prepare('DELETE FROM usos WHERE dono = ?').bind(r.id),
+      db.prepare('DELETE FROM contatos WHERE dono = ?').bind(r.id),
       db.prepare('DELETE FROM contas WHERE responsavel = ?').bind(r.id),
       db.prepare('DELETE FROM responsaveis WHERE id = ?').bind(r.id),
     ]);
@@ -352,10 +413,11 @@ export default {
       if (!leitura) {
         if (req.headers.get('Origin') !== origin) return erro(403, 'Pedido de outro site.');
         if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
-        if (Number(req.headers.get('Content-Length')) > 4096) return erro(413, 'Pedido grande demais.');
+        if (Number(req.headers.get('Content-Length')) > (rota === 'uso' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
+      if (rota === 'uso') return await registrarUso(req, env, agora);
       if (rota === 'conta/criar') return await criarConta(req, env, agora);
       if (rota === 'conta/plano') return await escolherPlano(req, env, agora);
       if (rota === 'conta/entrar') return await entrarConta(req, env, agora);

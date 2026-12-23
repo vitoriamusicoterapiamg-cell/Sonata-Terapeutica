@@ -75,12 +75,13 @@ function contaPronta(dados){
 }
 async function criarConta(ev){
   ev.preventDefault();
-  const nome = acEl('contaNome').value.trim(), whatsapp = soWhats(acEl('contaWhats').value), senha = acEl('contaSenha').value;
+  const nome = acEl('contaNome').value.trim(), whatsapp = soWhats(acEl('contaWhats').value), email = acEl('contaEmail').value.trim(), senha = acEl('contaSenha').value;
   const falta = !nome ? 'Digite seu nome.' : !/^\d{10,11}$/.test(whatsapp) ? 'Digite o WhatsApp com DDD, como 31 90000-0000.'
-    : senha.length < 8 ? 'A senha precisa ter 8 letras ou números, ou mais.' : !acEl('contaPlano').value ? 'Escolha gratuito, mensal ou anual.' : '';
+    : senha.length < 8 ? 'A senha precisa ter 8 letras ou números, ou mais.' : !acEl('contaPlano').value ? 'Escolha gratuito, mensal ou anual.'
+    : acEl('contaPlano').value !== 'gratuito' && !email ? 'Digite seu e-mail.' : '';
   if(falta){ acEl('contaAviso').textContent = falta; return; }
   const plano = acEl('contaPlano');
-  const dados = await enviarForm('contaEnviar', 'contaAviso', '/api/conta/criar', {nome, whatsapp, plano: plano.value}, senha);
+  const dados = await enviarForm('contaEnviar', 'contaAviso', '/api/conta/criar', {nome, whatsapp, email, plano: plano.value}, senha);
   if(!dados) return;
   acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Terapêutica ('
     + plano.selectedOptions[0].textContent + '). Pode liberar meu acesso?');

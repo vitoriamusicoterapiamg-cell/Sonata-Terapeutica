@@ -20,7 +20,7 @@ async function pedir(rota, corpo) {
 }
 function mostrar(dentro) {
   $('login').hidden = dentro; $('dentro').hidden = !dentro; $('sair').hidden = !dentro;
-  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); }
+  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); usos = []; $('usoLista').replaceChildren(); $('usoTotal').textContent = ''; $('vencimentosLista').replaceChildren(); abrirAba('cadastros'); }
 }
 async function carregar() {
   ({ responsaveis: pessoas, pedidos } = await pedir('lista'));
@@ -80,7 +80,7 @@ function cartao(p) {
       pessoas = pessoas.filter(x => x.id !== p.id); desenhar(); avisar('Cadastro apagado.');
     }, 'perigo'));
   c.append(topo, novo('div', 'codigo', p.codigo),
-    novo('p', 'dados', `${p.tipo} · ${p.venceEm ? (p.situacao === 'vencido' ? 'venceu em ' : 'vale até ') + data(p.venceEm) : 'sem prazo'} · ${p.aparelhos} de 2 aparelhos · ${fone(p.whatsapp)}`), botoes);
+    novo('p', 'dados', `${p.tipo} · ${p.venceEm ? (p.situacao === 'vencido' ? 'venceu em ' : 'vale até ') + data(p.venceEm) : 'sem prazo'} · ${p.aparelhos} de 2 aparelhos · ${fone(p.whatsapp)}`), campoEmail(p), botoes);
   return c;
 }
 // Esqueceu a senha: cria uma provisória, que só aparece aqui uma vez.
@@ -96,6 +96,15 @@ async function novaSenha(p, semCadastro) {
   envio.target = '_blank'; envio.rel = 'noopener';
   envio.href = 'https://wa.me/55' + p.whatsapp + '?text=' + encodeURIComponent(`Olá! Sua nova senha do Sonata Terapêutica é ${senha}. Abra ${location.origin} e entre com seu WhatsApp e essa senha.`);
   $('aviso').append(envio); window.scrollTo(0, 0);
+}
+// p.email pode ser mudado aqui; o servidor confere.
+function campoEmail(p) {
+  const f = novo('form', 'email'), i = novo('input'), b = novo('button', '', 'Salvar');
+  i.type = 'email'; i.value = p.email; i.placeholder = 'e-mail'; i.maxLength = 120; i.setAttribute('aria-label', 'E-mail de ' + p.nome);
+  b.hidden = true; i.oninput = () => { b.hidden = i.value.trim() === p.email; };
+  f.append(i, b);
+  enviar(f, async () => { const { responsavel: r } = await pedir('email', { id: p.id, email: i.value.trim() }); trocar(r); avisar(`E-mail de ${r.nome} salvo.`); });
+  return f;
 }
 // Contas sem assinatura: pedido de plano (a Vitória decide) ou conta gratuita.
 function cartaoPedido(p) {
@@ -116,12 +125,13 @@ function cartaoPedido(p) {
     comConfirmacao('Gerar nova senha', 'Trocar a senha?', () => novaSenha(p, true)));
   if (!gratis) botoes.append(botao('Deixar no gratuito', async () => { await pedir('gratuito', { id: p.id }); p.plano = 'gratuito'; desenhar(); avisar(`${p.nome} ficou com a conta gratuita.`); }));
   botoes.append(comConfirmacao('Excluir conta', 'Apagar de vez?', async () => { await pedir('recusar', { id: p.id }); tirar(); desenhar(); avisar('Conta apagada.'); }, 'perigo'));
-  c.append(novo('div', 'nome', p.nome), novo('p', 'dados', `${fone(p.whatsapp)} · ${gratis ? 'conta gratuita desde' : 'pediu em'} ${data(p.criadoEm)}`));
+  c.append(novo('div', 'nome', p.nome), novo('p', 'dados', `${fone(p.whatsapp)} · ${p.email ? p.email + ' · ' : ''}${gratis ? 'conta gratuita desde' : 'pediu em'} ${data(p.criadoEm)}`));
   if (p.jaTem) c.append(novo('p', 'dados', 'Este WhatsApp já tem um cadastro. Juntar mantém a validade que ele já tem.'));
   c.append(plano, botoes);
   return c;
 }
 function desenhar() {
+  desenharVencimentos();
   const b = semAcento($('busca').value.trim());
   const novos = pedidos.filter(p => p.plano !== 'gratuito'), gratuitas = pedidos.filter(p => p.plano === 'gratuito' && semAcento(p.nome).includes(b));
   $('pedidos').hidden = !novos.length;
@@ -145,10 +155,87 @@ enviar($('login'), async () => {
   $('senha').value = ''; await carregar();
 });
 enviar($('cadastro'), async () => {
-  const { responsavel: p } = await pedir('cadastrar', { nome: $('nome').value, whatsapp: $('whatsapp').value, plano: $('plano').value });
+  const { responsavel: p } = await pedir('cadastrar', { nome: $('nome').value, whatsapp: $('whatsapp').value, email: $('email').value.trim(), plano: $('plano').value });
   $('cadastro').reset(); $('cadastro').hidden = true; $('busca').value = '';
   trocar(p); avisar(`Pronto! Código de ${p.nome}: ${p.codigo}`); window.scrollTo(0, 0);
 });
+// ---------- relatório de uso ----------
+let usos = [];
+const tempo = s => s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(Math.round(s / 60) / 60) + ' h ' + Math.round(s / 60) % 60 + ' min';
+const porcento = (a, b) => a + b ? Math.round(100 * a / (a + b)) : null;
+const somar = linhas => linhas.reduce((t, l) => {
+  for (const k of ['vezes', 'segundos', 'concluidos', 'metade', 'acertos', 'erros']) t[k] += l[k] || 0;
+  t.ultimo = Math.max(t.ultimo, l.ultimo); return t;
+}, { vezes: 0, segundos: 0, concluidos: 0, metade: 0, acertos: 0, erros: 0, ultimo: 0 });
+const frase = t => [`${t.vezes} ${t.vezes === 1 ? 'partida' : 'partidas'}`, `${t.concluidos} até o fim`, `${t.metade} pela metade`,
+  ...(porcento(t.acertos, t.erros) === null ? [] : [`${porcento(t.acertos, t.erros)}% de acertos`])].join(' · ');
+const contasDoUso = () => [...new Set(usos.map(l => l.dono))].map(d => usos.filter(l => l.dono === d)).map(linhas => ({ nome: linhas[0].nome, tipo: linhas[0].tipo, linhas: linhas.sort((a, b) => b.segundos - a.segundos), t: somar(linhas) }))
+  .sort((a, b) => b.t.segundos - a.t.segundos);
+async function carregarUso() {
+  usos = (await pedir('uso', { dias: Number($('usoDias').value) })).linhas;
+  const contas = contasDoUso(), t = somar(usos);
+  $('usoTotal').textContent = usos.length ? `${contas.length} ${contas.length === 1 ? 'conta usou' : 'contas usaram'}, ${tempo(t.segundos)} no total. ${frase(t)}.` : 'Ninguém jogou neste período ainda.';
+  $('usoBaixar').hidden = !usos.length;
+  $('usoLista').replaceChildren(...contas.map(c => {
+    const e = novo('div', 'conta-uso'), d = novo('details'), ul = novo('ul');
+    ul.append(...c.linhas.map(l => novo('li', '', `${l.jogo}: ${tempo(l.segundos)} · ${frase(l)}`)));
+    d.append(novo('summary', '', 'Ver por jogo'), ul);
+    e.append(novo('div', 'nome', c.nome), novo('p', 'dados', `${tempo(c.t.segundos)} · ${c.tipo} · último uso em ${data(c.t.ultimo)}`), novo('p', 'dados', frase(c.t)), d);
+    return e;
+  }));
+}
+// Planilha .csv com ponto e vírgula, que o Excel em português abre em colunas.
+function baixarPlanilha() {
+  const celula = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const numeros = l => [(l.segundos / 3600).toFixed(2).replace('.', ','), l.vezes, l.concluidos, l.metade, l.acertos || 0, l.erros || 0,
+    porcento(l.acertos || 0, l.erros || 0) ?? '', data(l.ultimo)];
+  const linhas = [['Responsável', 'Tipo', 'Jogo', 'Horas de uso', 'Partidas', 'Até o fim', 'Pela metade', 'Acertos', 'Erros', '% de acertos', 'Último uso']];
+  for (const c of contasDoUso()) {
+    linhas.push([c.nome, c.tipo, 'TODOS OS JOGOS', ...numeros(c.t)]);
+    for (const l of c.linhas) linhas.push([c.nome, c.tipo, l.jogo, ...numeros(l)]);
+  }
+  const a = novo('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map(celula).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `uso-sonata-${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.csv`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const tentar = fazer => async () => { try { await fazer(); } catch (e) { avisar(e.message, true); window.scrollTo(0, 0); } };
+
+// ---------- vencimentos ----------
+const DIA = 864e5;
+const dono1 = nome => nome.split(' ')[0];
+function mensagemVencimento(p) {
+  const quando = p.situacao === 'vencido' ? `venceu em ${data(p.venceEm)}` : data(p.venceEm) === data(Date.now()) ? 'vence hoje' : `vence em ${data(p.venceEm)}`;
+  return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Terapêutica. Sua assinatura ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser renovar, a conta continua com os jogos gratuitos.`;
+}
+function desenharVencimentos() {
+  const agora = Date.now();
+  const lista = pessoas.filter(p => p.venceEm && p.situacao !== 'bloqueado' && p.venceEm < agora + 7 * DIA && p.venceEm > agora - 30 * DIA).sort((a, b) => a.venceEm - b.venceEm);
+  document.querySelector('[data-aba=vencimentos]').textContent = 'Vencimentos' + (lista.length ? ` (${lista.length})` : '');
+  $('vencimentosLista').replaceChildren(...(lista.length ? lista.map(p => {
+    const e = novo('div', 'conta-uso'), topo = novo('div', 'topo'), botoes = novo('div', 'botoes');
+    topo.append(novo('div', 'nome', p.nome), novo('span', 'selo ' + p.situacao, p.situacao === 'vencido' ? 'Vencido' : 'Acabando'));
+    const link = (texto, href, classe) => {
+      const a = novo('a', 'botao ' + classe, texto); a.href = href; a.rel = 'noopener';
+      a.onclick = () => { pedir('avisado', { id: p.id }).then(r => trocar(r.responsavel)).catch(er => avisar(er.message, true)); };
+      return a;
+    };
+    const texto = mensagemVencimento(p), zap = link('Avisar pelo WhatsApp', `https://wa.me/55${p.whatsapp}?text=${encodeURIComponent(texto)}`, 'cheio');
+    zap.target = '_blank';
+    botoes.append(zap);
+    if (p.email) botoes.append(link('Avisar por e-mail', `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Sua assinatura do Sonata Terapêutica')}&body=${encodeURIComponent(texto)}`, ''));
+    e.append(topo, novo('p', 'dados', `${p.situacao === 'vencido' ? 'venceu' : 'vence'} em ${data(p.venceEm)} · ${p.avisadoEm ? 'aviso aberto em ' + data(p.avisadoEm) : 'ainda sem aviso'}${p.email ? '' : ' · sem e-mail'}`), botoes);
+    botoes.style.marginTop = '10px';
+    return e;
+  }) : [novo('p', 'dados', 'Nenhuma assinatura acabando agora.')]));
+}
+function abrirAba(nome) {
+  for (const b of document.querySelectorAll('[data-aba]')) { const sim = b.dataset.aba === nome; b.setAttribute('aria-pressed', sim); $(b.dataset.aba).hidden = !sim; }
+}
+for (const b of document.querySelectorAll('[data-aba]')) b.onclick = tentar(async () => { abrirAba(b.dataset.aba); if (b.dataset.aba === 'uso') await carregarUso(); });
+$('usoDias').onchange = tentar(carregarUso);
+$('usoBaixar').onclick = tentar(baixarPlanilha);
+
 $('abrirCadastro').onclick = () => { $('cadastro').hidden = !$('cadastro').hidden; if (!$('cadastro').hidden) $('nome').focus(); };
 $('busca').addEventListener('input', desenhar);
 $('sair').onclick = async () => { try { await pedir('sair', {}); } catch (e) { return avisar(e.message, true); } mostrar(false); avisar('Você saiu do painel.'); };
