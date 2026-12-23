@@ -15,6 +15,9 @@ for (const p of palavras) {
   for (const q of palavras) if (q !== p && !p.aceitas.includes(q.palavra)) assert(!vale(q.palavra, p.palavra), `"${q.palavra}" não pode valer como "${p.palavra}"`);
   for (const nada of ['', '...', 'Legendas pela comunidade Amara.org', 'Obrigado.', 'E aí']) assert(!vale(nada, p.palavra), `"${nada}" valeu como ${p.palavra}`);
 }
-for (const [dito, alvo] of [['Xave', 'chave'], ['Maçã.', 'maçã'], ['massã', 'maçã'], ['caza', 'casa'], ['o gatinho', 'gato'], ['abola', 'bola'], ['Cachoro', 'cachorro'], ['Uvas', 'uva'], ['guitarra', 'violão'], ['sou', 'sol'], ['Arco íris.', 'arco-íris'], ['um arco-íris', 'arco-íris'], ['celular', 'telefone'], ['O tênis', 'sapato']]) assert(vale(dito, alvo), dito);
+for (const [dito, alvo] of [['Xave', 'chave'], ['Maçã.', 'maçã'], ['massã', 'maçã'], ['caza', 'casa'], ['o gatinho', 'gato'], ['abola', 'bola'], ['Cachoro', 'cachorro'], ['Uvas', 'uva'], ['guitarra', 'violão'], ['sou', 'sol'], ['Arco íris.', 'arco-íris'], ['um arco-íris', 'arco-íris'], ['celular', 'telefone'], ['O tênis', 'sapato'],
+  // ouvido de verdade em um tablet
+  ['Xavi', 'chave'], ['Tchau. Vê.', 'chave'], ['Boa lá.', 'bola'], ['Bandeiru.', 'pandeiro']]) assert(vale(dito, alvo), dito);
+for (const [dito, alvo] of [['Obrigada.', 'bola'], ['Olá.', 'bola'], ['Tchau, tchau.', 'chapéu'], ['A. V.', 'chave'], ['Tchau.', 'sol'], ['Beijo.', 'sorvete'], ['Boa, dada.', 'porta'], ['Tá.', 'porta'], ['Ó, tá.', 'porta'], ['P.O.', 'pião'], ['pau', 'pão'], ['mau', 'mão'], ['tato', 'gato'], ['tasa', 'casa'], ['a bota', 'bola'], ['boa', 'bola']]) assert(!vale(dito, alvo), `${dito} não é ${alvo}`);
 assert(!vale('gatinho', 'gato', false), 'em Escute e repita vale só a palavra dita');
 console.log('comparação das palavras ok');

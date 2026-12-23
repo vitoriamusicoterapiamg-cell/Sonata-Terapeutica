@@ -218,6 +218,10 @@ try {
     for (const ruim of [{ palavra: '=1+1' }, { modo: 'x' }, { resultado: 'x' }, { quando: 0 }, { chave: 'x' }]) assert.equal((await manda([fala(9, ruim)])).status, 400);
     let l = await ver(); assert.equal(l.length, 2); assert(!/Fulaninho|Joãozinho/.test(JSON.stringify(l)));
     const q = l.find(x => x.palavra === 'chave'); assert.deepEqual([q.vezes, q.reconhecidas, q.outras, q.adulto, q.entendidos.sort()], [3, 0, 2, 1, ['Chaves.', 'meu nome é']]);
+    await manda([fala(6, { crianca: 3, entendido: 'Sob, bitch.' }), fala(7, { crianca: 3, entendido: 'E við þeim.' }), fala(8, { crianca: 3, entendido: 'O cuco, à força.' })]);
+    assert.deepEqual((await ver()).find(x => x.crianca === 3).entendidos.sort(), ['(outra coisa)', 'O cuco, à'], 'palavrão e outra língua não aparecem');
+    sql("UPDATE respostas_fala SET entendido = 'Bitch.' WHERE crianca = 3"); assert.deepEqual((await ver()).find(x => x.crianca === 3).entendidos, ['(outra coisa)'], 'nem o que já estava guardado');
+    await P('fala/apagar', { dono: l[0].dono, crianca: 3 });
     assert.deepEqual([q.crianca, l.find(x => x !== q).crianca], [0, 2]);
     const pedido = (await P('lista')).j.pedidos.find(p => p.nome === 'Resposta Teste'), r = (await P('aprovar', { id: pedido.id, plano: 'mensal' })).j.responsavel;
     l = await ver(); assert.equal(l.length, 2, 'as respostas acompanham a conta aprovada');

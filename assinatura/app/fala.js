@@ -168,6 +168,7 @@ const FALA_CAPTADOR = `registerProcessor('fala-captador', class extends AudioWor
 let falaCaptador = null;
 // Liga o microfone, espera a criança falar e desliga sozinho no silêncio.
 // Devolve as amostras em 16 kHz, ou null se não ouviu nada.
+let falaMicrofone = {};                    // como o aparelho abriu o microfone, para o teste das 100 palavras
 async function falaGravar(aoOuvir){
   let encerrar, cancelado = false, manual = false;
   const fim = new Promise(ok=>{ encerrar = ok; });
@@ -176,7 +177,9 @@ async function falaGravar(aoOuvir){
   try{
     // o toque da criança precisa abrir o áudio antes de qualquer espera (regra do iPhone)
     const ctx = getCtx();
-    fluxo = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+    // sem os filtros de ligação: eles engolem o começo das palavras ("chave", "porta", "sorvete")
+    fluxo = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
+    falaMicrofone = {...fluxo.getAudioTracks()[0].getSettings(), taxa: ctx.sampleRate};
     if(ctx.state !== 'running') await ctx.resume();
     if(!falaCaptador){
       const url = URL.createObjectURL(new Blob([FALA_CAPTADOR], {type: 'text/javascript'}));
@@ -186,7 +189,8 @@ async function falaGravar(aoOuvir){
     await falaCaptador;
     if(cancelado) return null;
     const blocos = [], porBloco = 2048 / ctx.sampleRate, espera = 7 * ajFatorTempo();
-    let tempo = 0, ruido = 1, inicio = -1, ultima = 0, seguidos = 0;
+    const escuta = falaEscuta(porBloco, espera);
+    let ligou = false;
     entrada = ctx.createMediaStreamSource(fluxo);
     no = new AudioWorkletNode(ctx, 'fala-captador', {numberOfOutputs: 0});
     no.port.onmessage = ev=>{
@@ -194,24 +198,15 @@ async function falaGravar(aoOuvir){
       let soma = 0;
       for(const x of b) soma += x * x;
       const forca = Math.sqrt(soma / b.length);
-      blocos.push(b); tempo += porBloco;
-      ruido = Math.min(forca, ruido * 1.02);
-      const voz = forca > Math.max(0.012, ruido * 3);
-      seguidos = voz ? seguidos + 1 : 0;
-      if(voz) ultima = tempo;
-      if(inicio < 0 && seguidos >= 2) inicio = blocos.length - 2;
-      aoOuvir(Math.min(1, forca * 8));
-      if(inicio >= 0 ? tempo - ultima > 1 || (blocos.length - inicio) * porBloco > 4.5 : tempo > espera) encerrar();
+      blocos.push(b);
+      ligou ||= forca > 0 || blocos.length * porBloco > 1;   // só avisa que está ouvindo quando o som chega de verdade
+      if(ligou) aoOuvir(Math.min(1, forca * 8));
+      if(escuta.bloco(forca)) encerrar();
     };
     entrada.connect(no);
-    aoOuvir(0);
     await fim;
-    if(cancelado || (inicio < 0 && !manual)) return null;
-    // sem voz clara, mas alguém tocou para parar: manda o final mesmo assim (fala baixinha)
-    const folga = Math.ceil(0.4 / porBloco), maximo = Math.floor(5.5 / porBloco);
-    const usar = blocos.slice(Math.max(0, inicio < 0 ? blocos.length - maximo : inicio - folga)).slice(0, maximo);
-    if(!usar.length || !usar.some(b=> b.some(x=> Math.abs(x) > 0.004))) return null;
-    return falaReduzir(usar, ctx.sampleRate);
+    const trecho = !cancelado && escuta.trecho(manual);
+    return trecho ? falaReduzir(blocos.slice(...trecho), ctx.sampleRate) : null;
   }finally{
     if(no){ no.port.onmessage = null; no.disconnect(); }
     if(entrada) entrada.disconnect();
@@ -232,13 +227,15 @@ function falaReduzir(blocos, taxa){        // média das amostras vizinhas, para
   return saida16;
 }
 function falaWav(amostras16){              // WAV simples: todo navegador sabe montar, e o servidor confere o tamanho
+  // fala baixinha sobe até um volume bom, no máximo 8 vezes
+  const ganho = Math.min(8, Math.max(1, 0.6 / amostras16.reduce((m, x)=> Math.max(m, Math.abs(x)), 0.001)));
   const v = new DataView(new ArrayBuffer(44 + amostras16.length * 2));
   const letras = (pos, t)=> [...t].forEach((c, i)=> v.setUint8(pos + i, c.charCodeAt(0)));
   letras(0, 'RIFF'); v.setUint32(4, 36 + amostras16.length * 2, true); letras(8, 'WAVEfmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, FALA_TAXA, true); v.setUint32(28, FALA_TAXA * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   letras(36, 'data'); v.setUint32(40, amostras16.length * 2, true);
-  amostras16.forEach((x, i)=> v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  amostras16.forEach((x, i)=> v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * ganho)) * 32767, true));
   return v.buffer;
 }
 async function falaReconhecer(amostras16, endereco = '/api/fala'){

@@ -3,9 +3,10 @@
 const falaSemAcento = t=> t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const falaLimpar = t=> falaSemAcento(String(t || '').toLowerCase().normalize('NFC').replace(/ç/g, 'ss')).replace(/[^a-z\s]/g, ' ').trim().replace(/\s+/g, ' ');
 // Escritas diferentes para o mesmo som: "chave" e "xave", "maçã" e "massa".
-const falaSom = t=> t.replace(/ch/g, 'x').replace(/ss|c(?=[ei])/g, 's').replace(/qu(?=[ei])/g, 'k').replace(/c/g, 'k')
+// No fim da palavra, "e" e "o" fracos soam "i" e "u": "Xavi" é "chave". "ão" fica de fora: "pau" não é "pão".
+const falaSom = t=> t.replace(/t?ch/g, 'x').replace(/ss|c(?=[ei])/g, 's').replace(/qu(?=[ei])/g, 'k').replace(/c/g, 'k')
   .replace(/z/g, 's').replace(/\bh/g, '').replace(/rr/g, 'r').replace(/ll/g, 'l').replace(/w/g, 'v').replace(/y/g, 'i')
-  .replace(/l\b/g, 'u').replace(/(.)\1+/g, '$1');
+  .replace(/(\w[^aeiou\W])e(s?)\b/g, '$1i$2').replace(/([^a\W])o(s?)\b/g, '$1u$2').replace(/l\b/g, 'u').replace(/(.)\1+/g, '$1');
 function falaUmaLetra(a, b){               // no máximo uma letra trocada, a mais ou a menos
   if(Math.abs(a.length - b.length) > 1) return false;
   let i = 0;
@@ -16,11 +17,13 @@ function falaUmaLetra(a, b){               // no máximo uma letra trocada, a ma
 function falaConfere(entendido, palavra, aceitas = [], outras = []){
   const partes = falaLimpar(entendido).split(' ').filter(Boolean);
   // duas partes juntas também contam: "arco íris" e "arco-íris"
-  const ditas = [...partes, ...partes.slice(1).map((x, i)=> partes[i] + x)].map(falaSom);
+  const pares = partes.slice(1).map((x, i)=> falaSom(partes[i] + x)), ditas = [...partes.map(falaSom), ...pares];
   const alvos = [palavra, ...aceitas].map(p=> falaSom(falaLimpar(p).replace(/ /g, '')));
   const proibidas = outras.flatMap(p=>{ const l = falaLimpar(p); return [l.replace(/ /g, ''), ...l.split(' ')]; }).map(falaSom);
   return ditas.some(d=> alvos.some(a=>
     d === a || d === a + 's' || (a.length > 3 && (d === 'o' + a || d === 'a' + a))
     // palavra curta não tem folga: "pato" e "gato", "bola" e "bolo" são palavras diferentes
-    || (a.length >= 5 && !proibidas.includes(d) && falaUmaLetra(d, a))));
+    || (a.length >= 5 && !proibidas.includes(d) && falaUmaLetra(d, a))))
+    // palavra curta ouvida em dois pedaços, com uma letra a mais: "Boa lá" é "bola", "Tchau. Vê" é "chave"
+    || partes.length === 2 && alvos.some(a=> a.length === 4 && pares[0].length === 5 && pares[0][0] === a[0] && falaUmaLetra(pares[0], a));
 }
