@@ -35,11 +35,10 @@ function ftAviso(texto, tipo){ acEl('ftSaida').textContent = texto; acEl('ftSaid
 function ftPalavra(i){
   falaVisita++; falaCalar();
   ftVez = i; ftSom = null;
-  const p = FT_LISTA[i], feito = ftFeito[p.palavra], img = new Image();
+  const p = FT_LISTA[i], feito = ftFeito[p.palavra];
   acEl('ftInicio').hidden = acEl('ftResultado').hidden = true; acEl('ftTeste').hidden = false;
   acEl('ftConta').textContent = `${p.tema} · ${i + 1} de ${FT_LISTA.length}`;
-  img.alt = ''; img.src = 'figuras/' + falaArquivo(p.palavra) + '.webp';
-  acEl('ftDesenho').replaceChildren(img);
+  falaPorFigura(acEl('ftDesenho'), p, ()=> p === FT_LISTA[ftVez], FT_LISTA[i + 1]);
   acEl('ftNome').textContent = p.palavra;
   acEl('ftSeguir').textContent = i + 1 < FT_LISTA.length ? 'Próxima palavra →' : 'Ver o resultado →';
   ftAviso(feito ? ftFrase(feito) : 'Fale a palavra uma vez. Se não reconhecer, pode seguir.', feito && feito.r);

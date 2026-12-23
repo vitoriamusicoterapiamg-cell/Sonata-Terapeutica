@@ -45,7 +45,7 @@ function escRodada(){
   for(let i = 0; i < 20 && escPecas.every((x, n)=> x.letra === escCertas[n]); i++) escPecas = shuffle(escPecas);
   falaDesenharPassos(acEl('escPassos'), escLista, escVez);
   acEl('escFigura').classList.remove('bom');
-  falaPorFigura(acEl('escDesenho'), p, ()=> p === escAgora());
+  falaPorFigura(acEl('escDesenho'), p, ()=> p === escAgora(), escLista[escVez + 1]);
   acEl('escDesenho').setAttribute('aria-label', 'Figura para escrever o nome');
   escModelo(false);
   acEl('escProxima').hidden = true; acEl('escAjuda').hidden = false; acEl('escLetras').hidden = false;

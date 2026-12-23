@@ -281,20 +281,24 @@ function falaDesenharPassos(caixa, lista, vez){
   caixa.replaceChildren(...lista.map((x, i)=> peloTexto('span', i < vez ? 'feito' : i === vez ? 'atual' : '', '')));
   caixa.setAttribute('aria-label', `Palavra ${vez + 1} de ${lista.length}`);
 }
-function falaPorFigura(caixa, p, aindaVale){
-  const figura = FALA_FIGURAS.find(f=> f.split('.')[0] === falaArquivo(p.palavra));
-  caixa.textContent = p.desenho;
-  if(!figura) return;
+const falaFigura = p=>{ const f = FALA_FIGURAS.find(x=> x.split('.')[0] === falaArquivo(p.palavra)); return f && 'figuras/' + f; };
+// Enquanto a figura carrega, o lugar dela fica vazio. O emoji só aparece se não houver figura ou se ela falhar.
+// proxima: a palavra seguinte, para a figura dela já ficar pronta.
+function falaPorFigura(caixa, p, aindaVale, proxima){
+  const figura = falaFigura(p);
+  if(!figura){ caixa.textContent = p.desenho; return; }
   const img = new Image();
-  img.alt = ''; img.onload = ()=>{ if(aindaVale()) caixa.replaceChildren(img); };   // se falhar, fica o emoji
-  img.src = 'figuras/' + figura;
+  img.alt = ''; img.onerror = ()=>{ if(aindaVale()) caixa.textContent = p.desenho; };
+  img.src = figura;
+  caixa.replaceChildren(img);
+  if(proxima && falaFigura(proxima)) new Image().src = falaFigura(proxima);
 }
 function falaRodada(){
   const p = falaAgora();
   falaErros = 0;
   falaDesenharPassos(acEl('falaPassos'), falaLista, falaVez);
   acEl('falaFigura').classList.remove('bom');
-  falaPorFigura(acEl('falaDesenho'), p, ()=> p === falaAgora());
+  falaPorFigura(acEl('falaDesenho'), p, ()=> p === falaAgora(), falaLista[falaVez + 1]);
   acEl('falaDesenho').setAttribute('aria-label', falaModo === 'olhe' ? 'Figura para dizer o nome' : p.palavra);
   falaMostrarPalavra(falaModo === 'escute' && ajustes.mudo);   // sem som, a palavra aparece escrita
   acEl('falaMic').hidden = false; acEl('falaProxima').hidden = true;
