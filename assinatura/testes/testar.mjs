@@ -90,6 +90,21 @@ try {
     assert.equal(await abre(), 401); assert.equal((await entrar(m.codigo)).status, 401); assert.equal((await entrar(n.codigo)).status, 200);
     await P('excluir', { id: m.id }); assert.equal((await entrar(n.codigo)).status, 401);
   });
+  await teste('teste grátis: abre tudo por 7 dias, vence sozinho e vira assinatura na mesma conta', async () => {
+    const t = await nova('teste'), c = (await entrar(t.codigo)).cookie, abre = async () => (await pedir('/pago/jogos.js', { cookie: c })).status;
+    assert.equal(t.tipo, 'Teste'); assert(dias(t.venceEm) >= 7 && dias(t.venceEm) < 8, dias(t.venceEm));
+    assert.equal(await abre(), 200); assert.equal((await pedir('/api/acesso', { cookie: c })).j.teste, true);
+    await P('avisado', { id: t.id });
+    sql(`UPDATE responsaveis SET vence_em = 1000 WHERE id = ${t.id}`);
+    assert.equal(await abre(), 403); assert.match((await entrar(t.codigo)).j.mensagem, /teste grátis terminou/);
+    const a = (await pedir('/api/acesso', { cookie: c })).j; assert.equal(a.situacao, 'vencido'); assert.equal(a.teste, true);
+    const d = (await P('renovar', { id: t.id, plano: 'mensal', venceEm: 1000 })).j.responsavel;
+    assert.equal(d.tipo, 'Assinante'); assert.equal(d.avisadoEm, null); assert(dias(d.venceEm) >= 30 && dias(d.venceEm) < 31);
+    assert.equal(await abre(), 200); assert.equal((await pedir('/api/acesso', { cookie: c })).j.teste, false);
+    // a família não consegue pedir o teste sozinha, e ele não serve para renovar
+    assert.equal((await P('renovar', { id: t.id, plano: 'teste', venceEm: d.venceEm })).status, 400);
+    assert.equal((await pedir('/api/conta/criar', { corpo: { nome: 'Bia Lima', whatsapp: '31988887777', email: 'bia@exemplo.com', plano: 'teste', senha: 'ab'.repeat(32) } })).status, 400);
+  });
   await teste('vence sozinho; renovar soma os dias e não duplica em toque duplo', async () => {
     const m = await nova(), c = (await entrar(m.codigo)).cookie;
     const r = await Promise.all([1, 2].map(() => P('renovar', { id: m.id, plano: 'mensal', venceEm: m.venceEm })));

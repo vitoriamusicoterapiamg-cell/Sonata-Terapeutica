@@ -46,7 +46,7 @@ button:disabled{opacity:.5;}
 .selo.ativo{background:var(--esmeralda);color:#fff;} .selo.vencido{background:#F5CF72;color:#4A3500;} .selo.bloqueado{background:var(--ruim);color:#fff;}
 .codigo{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:var(--floresta);margin:8px 0 4px;}
 .dados{margin:0 0 12px;font-size:15px;}
-.pedido{background:#FFF8E3;border-color:#E3C566;} #pedidos{margin-bottom:18px;} summary{font-weight:700;padding:14px 0;cursor:pointer;} #pedidos h2{margin-bottom:10px;} .pedido select{margin-bottom:10px;}
+.pedido{background:#FFF8E3;border-color:#E3C566;} #pedidos{margin-bottom:18px;} summary{font-weight:700;padding:14px 0;cursor:pointer;} #pedidos h2{margin-bottom:10px;} article>select{margin-bottom:10px;}
 .email{display:flex;gap:8px;margin:0 0 12px;} .email input{flex:1;min-width:0;}
 .conta-uso{background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;margin-bottom:10px;} .conta-uso .dados{margin:4px 0 0;} .conta-uso summary{padding:10px 0 4px;font-size:15px;} .conta-uso li{margin:6px 0;font-size:14.5px;} .conta-uso ul{margin:0;padding-left:18px;}
 .botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
@@ -115,7 +115,7 @@ button:disabled{opacity:.5;}
     </div>
     <section id="vencimentos" class="caixa" hidden>
       <h2>Vencimentos</h2>
-      <p class="dados" style="margin-top:8px">Quem vence nos próximos 7 dias ou venceu nos últimos 30. O botão abre a mensagem pronta: é só conferir e enviar.</p>
+      <p class="dados" style="margin-top:8px">Quem vence nos próximos 7 dias (no teste grátis, 2 dias) ou venceu nos últimos 30. O botão abre a mensagem pronta: é só conferir e enviar.</p>
       <div id="vencimentosLista"></div>
     </section>
     <section id="uso" class="caixa" hidden>
@@ -155,13 +155,14 @@ button:disabled{opacity:.5;}
       <select id="plano">
         <option value="mensal">Assinante mensal: R$ 20, 30 dias</option>
         <option value="anual">Assinante anual: R$ 120, 365 dias</option>
+        <option value="teste">Teste grátis: todos os jogos, 7 dias</option>
         <option value="paciente">Cortesia: todos os jogos, sem prazo</option>
       </select>
       <button class="cheio largo">Cadastrar e criar código</button>
     </form>
     <div class="procura">
       <div><label for="busca">Buscar por nome</label><input id="busca" type="search" autocomplete="off"></div>
-      <div><label for="filtro">Mostrar</label><select id="filtro"><option value="">Todos</option><option value="ativo">Ativos</option><option value="vencido">Vencidos</option><option value="bloqueado">Bloqueados</option><option value="semAparelho">Sem aparelho conectado</option><option value="semEmail">Sem e-mail</option></select></div>
+      <div><label for="filtro">Mostrar</label><select id="filtro"><option value="">Todos</option><option value="ativo">Ativos</option><option value="vencido">Vencidos</option><option value="teste">Teste grátis</option><option value="bloqueado">Bloqueados</option><option value="semAparelho">Sem aparelho conectado</option><option value="semEmail">Sem e-mail</option></select></div>
     </div>
     <p id="total"></p>
     <div id="lista"></div>

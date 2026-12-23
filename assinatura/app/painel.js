@@ -57,20 +57,22 @@ function comConfirmacao(texto, pergunta, fazer, classe) {
   }, classe);
   return b;
 }
+const nomeTipo = t => t === 'Teste' ? 'Teste grátis' : t;
 function cartao(p) {
+  const teste = p.tipo === 'Teste';
   const c = novo('article', 'caixa'), topo = novo('div', 'topo');
   topo.append(novo('div', 'nome', p.nome), novo('span', 'selo ' + p.situacao, { ativo: 'Ativo', vencido: 'Vencido', bloqueado: 'Bloqueado' }[p.situacao]));
   const botoes = novo('div', 'botoes');
   const envio = novo('a', 'botao cheio', 'Enviar pelo WhatsApp');
   envio.target = '_blank'; envio.rel = 'noopener';
   envio.href = 'https://wa.me/55' + p.whatsapp + '?text=' + encodeURIComponent(
-    (p.temConta ? 'Olá! Seu acesso ao Sonata Play está liberado. ' : `Olá! Seu código do Sonata Play é ${p.codigo}. `) + (p.venceEm ? `Vale até ${data(p.venceEm)}. ` : '') +
+    (p.temConta ? `Olá! Seu ${teste ? 'teste grátis do' : 'acesso ao'} Sonata Play está liberado. ` : `Olá! Seu código ${teste ? 'do teste grátis ' : ''}do Sonata Play é ${p.codigo}. `) + (p.venceEm ? `Vale até ${data(p.venceEm)}. ` : '') +
     (p.temConta ? `Abra ${location.origin} e entre com seu WhatsApp e a senha que você criou. Funciona em até 2 aparelhos.`
       : `Abra ${location.origin}, toque em "Criar conta ou entrar" e digite o código em "Já tenho um código". Funciona em até 2 aparelhos.`));
   botoes.append(envio);
-  if (p.tipo === 'Assinante') botoes.append(
-    comConfirmacao('Renovar 30 dias', 'Confirmar R$ 20?', acao('renovar', p, { plano: 'mensal', venceEm: p.venceEm }, r => `${r.nome}: renovado até ${data(r.venceEm)}.`)),
-    comConfirmacao('Renovar 365 dias', 'Confirmar R$ 120?', acao('renovar', p, { plano: 'anual', venceEm: p.venceEm }, r => `${r.nome}: renovado até ${data(r.venceEm)}.`)));
+  if (p.tipo === 'Assinante' || teste) botoes.append(
+    comConfirmacao(teste ? 'Assinar 30 dias' : 'Renovar 30 dias', 'Confirmar R$ 20?', acao('renovar', p, { plano: 'mensal', venceEm: p.venceEm }, r => `${r.nome}: ${teste ? 'assinatura' : 'renovado'} até ${data(r.venceEm)}.`)),
+    comConfirmacao(teste ? 'Assinar 365 dias' : 'Renovar 365 dias', 'Confirmar R$ 120?', acao('renovar', p, { plano: 'anual', venceEm: p.venceEm }, r => `${r.nome}: ${teste ? 'assinatura' : 'renovado'} até ${data(r.venceEm)}.`)));
   if (p.temConta) botoes.append(comConfirmacao('Gerar nova senha', 'Trocar a senha?', () => novaSenha(p)));
   botoes.append(
     comConfirmacao('Gerar novo código', 'Cancelar o antigo?', acao('codigo', p, {}, r => `Novo código de ${r.nome}: ${r.codigo}`)),
@@ -82,7 +84,7 @@ function cartao(p) {
       pessoas = pessoas.filter(x => x.id !== p.id); desenhar(); avisar('Cadastro apagado.');
     }, 'perigo'));
   c.append(topo, novo('div', 'codigo', p.codigo),
-    novo('p', 'dados', `${p.tipo} · ${p.venceEm ? (p.situacao === 'vencido' ? 'venceu em ' : 'vale até ') + data(p.venceEm) : 'sem prazo'} · ${p.aparelhos} de 2 aparelhos · ${fone(p.whatsapp)}`), campoEmail(p), botoes);
+    novo('p', 'dados', `${nomeTipo(p.tipo)} · ${p.venceEm ? (p.situacao === 'vencido' ? 'venceu em ' : 'vale até ') + data(p.venceEm) : 'sem prazo'} · ${p.aparelhos} de 2 aparelhos · ${fone(p.whatsapp)}`), campoEmail(p), botoes);
   return c;
 }
 // Esqueceu a senha: cria uma provisória, que só aparece aqui uma vez.
@@ -112,7 +114,7 @@ function campoEmail(p) {
 function cartaoPedido(p) {
   const gratis = p.plano === 'gratuito', c = novo('article', gratis ? 'caixa' : 'caixa pedido'), plano = novo('select'), botoes = novo('div', 'botoes');
   plano.setAttribute('aria-label', 'Tipo de acesso');
-  [['mensal', 'Mensal: R$ 20, 30 dias'], ['anual', 'Anual: R$ 120, 365 dias'], ['paciente', 'Cortesia: todos os jogos, sem prazo'],
+  [['mensal', 'Mensal: R$ 20, 30 dias'], ['anual', 'Anual: R$ 120, 365 dias'], ['teste', 'Teste grátis: todos os jogos, 7 dias'], ['paciente', 'Cortesia: todos os jogos, sem prazo'],
     ...(p.jaTem ? [['juntar', 'Juntar ao cadastro que já existe']] : [])]
     .forEach(([v, t]) => plano.append(new Option(t, v, false, v === (p.jaTem ? 'juntar' : p.plano))));
   const tirar = () => { pedidos = pedidos.filter(x => x.id !== p.id); };
@@ -135,6 +137,7 @@ function cartaoPedido(p) {
 // Usado pelo filtro dos cadastros e pelas pendências da tela inicial.
 const FILTROS = {
   ativo: p => p.situacao === 'ativo', vencido: p => p.situacao === 'vencido', bloqueado: p => p.situacao === 'bloqueado',
+  teste: p => p.tipo === 'Teste',
   semAparelho: p => p.situacao === 'ativo' && !p.aparelhos, semEmail: p => p.situacao !== 'bloqueado' && !p.email,
 };
 function contador(id, n) { $(id).hidden = !n; $(id).textContent = n; }
@@ -179,7 +182,7 @@ const somar = linhas => linhas.reduce((t, l) => {
 }, { vezes: 0, segundos: 0, concluidos: 0, metade: 0, acertos: 0, erros: 0, ultimo: 0 });
 const frase = t => [`${t.vezes} ${t.vezes === 1 ? 'partida' : 'partidas'}`, `${t.concluidos} até o fim`, `${t.metade} pela metade`,
   ...(porcento(t.acertos, t.erros) === null ? [] : [`${porcento(t.acertos, t.erros)}% de acertos`])].join(' · ');
-const contasDoUso = () => [...new Set(usos.map(l => l.dono))].map(d => usos.filter(l => l.dono === d)).map(linhas => ({ nome: linhas[0].nome, tipo: linhas[0].tipo, linhas: linhas.sort((a, b) => b.segundos - a.segundos), t: somar(linhas) }))
+const contasDoUso = () => [...new Set(usos.map(l => l.dono))].map(d => usos.filter(l => l.dono === d)).map(linhas => ({ nome: linhas[0].nome, tipo: nomeTipo(linhas[0].tipo), linhas: linhas.sort((a, b) => b.segundos - a.segundos), t: somar(linhas) }))
   .sort((a, b) => b.t.segundos - a.t.segundos);
 async function carregarUso() {
   usos = (await pedir('uso', { dias: Number($('usoDias').value) })).linhas;
@@ -219,11 +222,12 @@ const DIA = 864e5;
 const dono1 = nome => nome.split(' ')[0];
 function mensagemVencimento(p) {
   const quando = p.situacao === 'vencido' ? `venceu em ${data(p.venceEm)}` : data(p.venceEm) === data(Date.now()) ? 'vence hoje' : `vence em ${data(p.venceEm)}`;
-  return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Play. Sua assinatura ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser renovar, a conta continua com os jogos gratuitos.`;
+  return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Play. ${p.tipo === 'Teste' ? 'Seu teste grátis' : 'Sua assinatura'} ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser ${p.tipo === 'Teste' ? 'assinar' : 'renovar'}, a conta continua com os jogos gratuitos.`;
 }
+// O teste dura só 7 dias: entra na lista quando faltam 2, para não aparecer logo no começo.
 function acabando() {
   const agora = Date.now();
-  return pessoas.filter(p => p.venceEm && p.situacao !== 'bloqueado' && p.venceEm < agora + 7 * DIA && p.venceEm > agora - 30 * DIA).sort((a, b) => a.venceEm - b.venceEm);
+  return pessoas.filter(p => p.venceEm && p.situacao !== 'bloqueado' && p.venceEm < agora + (p.tipo === 'Teste' ? 2 : 7) * DIA && p.venceEm > agora - 30 * DIA).sort((a, b) => a.venceEm - b.venceEm);
 }
 function desenharVencimentos() {
   const lista = acabando();
@@ -239,11 +243,11 @@ function desenharVencimentos() {
     const texto = mensagemVencimento(p), zap = link('Avisar pelo WhatsApp', `https://wa.me/55${p.whatsapp}?text=${encodeURIComponent(texto)}`, 'cheio');
     zap.target = '_blank';
     botoes.append(zap);
-    if (p.email) botoes.append(link('Avisar por e-mail', `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Sua assinatura do Sonata Play')}&body=${encodeURIComponent(texto)}`, ''));
+    if (p.email) botoes.append(link('Avisar por e-mail', `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent((p.tipo === 'Teste' ? 'Seu teste grátis' : 'Sua assinatura') + ' do Sonata Play')}&body=${encodeURIComponent(texto)}`, ''));
     e.append(topo, novo('p', 'dados', `${p.situacao === 'vencido' ? 'venceu' : 'vence'} em ${data(p.venceEm)} · ${p.avisadoEm ? 'aviso aberto em ' + data(p.avisadoEm) : 'ainda sem aviso'}${p.email ? '' : ' · sem e-mail'}`), botoes);
     botoes.style.marginTop = '10px';
     return e;
-  }) : [novo('p', 'dados', 'Nenhuma assinatura acabando agora.')]));
+  }) : [novo('p', 'dados', 'Nenhuma assinatura ou teste acabando agora.')]));
 }
 // ---------- fala e escrita ----------
 let falas = [];
