@@ -457,7 +457,6 @@ document.addEventListener('visibilitychange', ()=>{
   if(document.hidden && document.body.dataset.tela === 'falajogo'){ falaCalar(); if(falaGravacao) falaGravacao.cancelar(); }
 });
 acEl('falaCartao').hidden = !FALA_TESTE;
-document.body.classList.toggle('com-fala', FALA_TESTE);   // o número da criança só interessa a quem vê a atividade
 acEl('falaCartao').addEventListener('click', ()=>{
   if(!perfilAtual){ showScreen('perfis'); avisoPerfil('Crie ou escolha um perfil para começar.'); return; }
   document.documentElement.style.setProperty('--cat', '#A9B4E0');

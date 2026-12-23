@@ -192,10 +192,15 @@ for (const nome of ['jogos', 'castelo']) {
   writeFileSync(join(saida, 'pago', nome + '.telas.html'), telasPagas[nome].map(t => telas[t]).join('\n'));
 }
 
+// temas pagos da escrita; o pacote não tem telas próprias
+writeFileSync(join(saida, 'pago', 'escrita.js'), app('escrita.pago.js'));
+writeFileSync(join(saida, 'pago', 'escrita.telas.html'), '<!-- sem telas -->');
+
 // ---------- 7. confere: nada pago na parte aberta ----------
 for (const f of new Set(iniciosPagos)) {
   if (iniciosLivres.includes(f)) continue;
   if (new RegExp('function ' + f + '\\b').test(site)) parar('jogo pago ficou na página aberta: ' + f);
 }
 for (const t of [...telasPagas.jogos, ...telasPagas.castelo]) if (site.includes(`id="screen-${t}"`)) parar('tela paga na página aberta: ' + t);
+if (site.includes('escLiberarTemas({')) parar('temas pagos da escrita na página aberta');
 console.log(`${iniciosLivres.length} jogos livres, ${totalPagos} pagos. Telas livres: ${[...telasLivres].join(', ')}`);

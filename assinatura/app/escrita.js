@@ -1,12 +1,18 @@
 // ---------- escreva com a Tia Vitória ----------
 // A criança vê a figura e escreve o nome tocando nas letras. Usa as palavras, as figuras e a voz de fala.js.
 // O que ela escreveu vai para o painel da profissional e não aparece para a família.
-// EM TESTE: o cartão só aparece no endereço com ?escrita. Para liberar a todos, tire esta condição.
-const ESCRITA_TESTE = new URLSearchParams(location.search).has('escrita');
 const ESCRITA_MODOS = {monte: 'Monte a palavra', escreva: 'Escreva o nome'};
 const ESCRITA_ICONES = {monte: '🧩', escreva: '✏️'};
 const ESCRITA_ALFABETO = [...'ABCÇDEFGHIJKLMNOPQRSTUVWXYZ'];   // teclado da tela: o do celular corrigiria a palavra sozinho
 const ESCRITA_AUTORIZADO = 'sonata_escrita_autorizado', ESCRITA_FILA = 'sonata_escrita_fila', ESCRITA_TENTATIVAS = 2;
+// Animais é livre. Os outros nove temas são para assinantes (decisão da Vitória, 23/12/2026): as palavras deles
+// ficam em escrita.pago.js, que o servidor só entrega com assinatura ativa e que chama escLiberarTemas.
+const ESCRITA_LIVRE = 'Animais';
+const ESCRITA_TEMAS = {Animais: 'gato', Comidas: 'banana', Natureza: 'sol', Casa: 'casa', Brinquedos: 'bola',
+  Transportes: 'carro', Corpo: 'mão', Roupas: 'camisa', Música: 'tambor', Escola: 'livro'};   // tema: figura do cartão
+const escPalavras = {Animais: 'gato cachorro pato sapo vaca peixe leão macaco coelho elefante'};
+function escLiberarTemas(temas){ Object.assign(escPalavras, temas); }
+let escTema = ESCRITA_LIVRE;
 let escModo = 'monte', escLista = [], escVez = 0, escGanhas = 0;
 let escCertas = [];                        // letras da palavra, sem o hífen
 let escPostas = [];                        // uma por casa: null ou {letra, peca, certa}
@@ -17,19 +23,20 @@ const escBase = l=> falaSemAcento(l).toUpperCase();
 // No teclado não há acentos: A vale por Ã, e a palavra pronta mostra o acento. O Ç existe, mas C também é aceito.
 const escServe = (letra, certa)=> letra === certa || (escModo === 'escreva' && letra === escBase(certa));
 
-// duas palavras curtas, duas médias e uma comprida, nesta ordem
+// cinco palavras do tema, da mais curta para a mais comprida
 function escSortear(){
-  const tamanho = p=> p.palavra.replace('-', '').length;
-  const tirar = (de, ate, n)=> shuffle(FALA_PALAVRAS.filter(p=> tamanho(p) >= de && tamanho(p) <= ate)).slice(0, n);
-  return [...tirar(1, 4, 2), ...tirar(5, 6, 2), ...tirar(7, 99, 1)];
+  const palavras = escPalavras[escTema].split(' ').map(x=> FALA_PALAVRAS.find(p=> p.palavra === x));
+  return shuffle(palavras).slice(0, FALA_RODADAS).sort((a, b)=> a.palavra.length - b.palavra.length);
 }
-function escComecar(modo){
-  escModo = modo;
+// Tema pago: abrirPago confere a assinatura no servidor a cada vez, busca as palavras e só então começa.
+const escAbrir = (modo, tema)=> tema === ESCRITA_LIVRE ? escComecar(modo, tema) : abrirPago('escrita', 'escComecar', modo, tema);
+function escComecar(modo, tema){
+  escModo = modo; escTema = tema;
   escLista = escSortear();
   escVez = 0; escGanhas = 0;
-  ultimoJogo = ()=> escComecar(modo);
-  ultimoJogo.nomeUso = 'Escreva com a Tia Vitória: ' + ESCRITA_MODOS[modo];
-  ultimoJogo.volta = 'escrita';
+  ultimoJogo = ()=> escAbrir(modo, tema);
+  ultimoJogo.nomeUso = 'Escreva com a Tia Vitória: ' + ESCRITA_MODOS[modo] + ', ' + tema;
+  ultimoJogo.volta = 'escritatemas';
   acEl('escTitulo').textContent = ESCRITA_MODOS[modo];
   showScreen('escritajogo');
   window.scrollTo(0, 0);
@@ -172,6 +179,27 @@ function escAbertura(){
   acEl('escSouAdulto').checked = false; acEl('escAutorizar').disabled = true;
   falaDesenharColecao(acEl('escColecao'), acEl('escColecaoTexto'), 'Escreva uma palavra para ganhar a primeira nota.');
 }
+// ----- escolha do tema -----
+function escDesenharTemas(){
+  acEl('escTemasTitulo').textContent = ESCRITA_MODOS[escModo];
+  const ativo = acesso.situacao === 'ativo';
+  acEl('escTemas').replaceChildren(...Object.entries(ESCRITA_TEMAS).map(([tema, palavra])=>{
+    const tranca = tema !== ESCRITA_LIVRE && !ativo, b = peloTexto('button', 'esc-tema' + (tranca ? ' trancado' : ''), ''), desenho = peloTexto('span', 'desenho', '');
+    b.type = 'button';
+    falaPorFigura(desenho, FALA_PALAVRAS.find(p=> p.palavra === palavra), ()=> true);
+    desenho.setAttribute('aria-hidden', 'true');
+    b.append(desenho, peloTexto('b', '', tema));
+    if(!ativo) b.append(peloTexto('span', 'esc-estado', tranca ? '🔒 assinantes' : 'livre'));
+    // trancado: vai direto para a assinatura, sem o aviso "Agora vamos jogar"
+    b.addEventListener('click', ()=> tranca ? escAbrir(escModo, tema) : ajAntes(ESCRITA_ICONES[escModo], ESCRITA_MODOS[escModo] + ': ' + tema, ()=> escAbrir(escModo, tema)));
+    return b;
+  }));
+}
+const _aplicarAcessoSemEscrita = aplicarAcesso;
+aplicarAcesso = function(novo){
+  _aplicarAcessoSemEscrita(novo);
+  if(document.body.dataset.tela === 'escritatemas') escDesenharTemas();
+};
 function escResponder(sim){
   guardar(ESCRITA_AUTORIZADO, JSON.stringify(sim));
   escAbertura(); window.scrollTo(0, 0);
@@ -181,6 +209,7 @@ showScreen = function(id){
   if(document.body.dataset.tela === 'escritajogo') falaCalar();
   _showScreenSemEscrita(id);
   if(document.body.dataset.tela === 'escrita') escAbertura();
+  if(document.body.dataset.tela === 'escritatemas') escDesenharTemas();
 };
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && document.body.dataset.tela === 'escritajogo') falaCalar(); });
 document.addEventListener('keydown', ev=>{   // teclado do computador
@@ -195,16 +224,14 @@ document.addEventListener('keydown', ev=>{   // teclado do computador
     if(peca) escPor(peca.letra, peca);
   }
 });
-acEl('escCartao').hidden = !ESCRITA_TESTE;
-if(ESCRITA_TESTE) document.body.classList.add('com-fala');   // mostra o número da criança nos perfis
 acEl('escCartao').addEventListener('click', ()=>{
   if(!perfilAtual){ showScreen('perfis'); avisoPerfil('Crie ou escolha um perfil para começar.'); return; }
   document.documentElement.style.setProperty('--cat', '#A9B4E0');
   showScreen('escrita'); window.scrollTo(0, 0);
 });
 document.querySelectorAll('[data-escrita]').forEach(b=> b.addEventListener('click', ()=>{
-  const modo = b.dataset.escrita;
-  ajAntes(ESCRITA_ICONES[modo], ESCRITA_MODOS[modo], ()=> escComecar(modo));
+  escModo = b.dataset.escrita;
+  showScreen('escritatemas'); window.scrollTo(0, 0);
 }));
 acEl('escSouAdulto').addEventListener('change', ev=>{ acEl('escAutorizar').disabled = !ev.target.checked; });
 acEl('escAutorizar').addEventListener('click', ()=> escResponder(true));

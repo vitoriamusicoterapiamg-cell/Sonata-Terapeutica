@@ -15,3 +15,8 @@
 .esc-letra{border:none;border-radius:12px;background:var(--ceu);color:var(--ink);font-weight:700;font-size:21px;height:46px;padding:0;touch-action:manipulation;}
 .esc-letras.monte .esc-letra{width:56px;height:56px;font-size:25px;background:var(--sol);}
 .esc-letra:disabled{opacity:.25;} .esc-letra.apagar{background:var(--clarinho);border:1.5px solid var(--line);}
+.esc-temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+.esc-tema{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:18px;background:var(--clarinho);color:var(--ink);padding:12px 8px;min-height:150px;}
+.esc-tema .desenho{font-size:64px;line-height:1.2;height:88px;} .esc-tema .desenho img{display:block;width:84px;height:84px;object-fit:contain;}
+.esc-tema b{font-size:17px;} .esc-estado{font-size:13.5px;font-weight:600;color:var(--floresta);}
+.esc-tema.trancado{background:none;border-style:dashed;} .esc-tema.trancado .desenho{opacity:.5;}
