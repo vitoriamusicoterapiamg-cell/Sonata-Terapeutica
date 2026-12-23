@@ -33,7 +33,13 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await foto(adm, 'painel', true);
 
   const p = await celular();
-  await p.goto(URL_); await p.waitForSelector('#perfisLista .mais');
+  await p.goto(URL_);
+  // primeira vez: a conta vem antes de tudo
+  await p.waitForSelector('#screen-boasvindas:not([hidden])'); await foto(p, 'boas-vindas');
+  await p.click('#bvCodigo'); assert(await p.isVisible('#codigoCampo'));
+  await p.reload(); await p.click('#bvCriar'); assert(await p.isVisible('#contaNome'));
+  await p.reload(); await p.click('#bvLivres'); await p.waitForSelector('#perfisLista .mais');
+  await p.reload(); await p.waitForSelector('#perfisLista .mais');
   const cat = async n => { await p.evaluate(() => showScreen('home')); await p.click(`#homeGrid .cat:has-text("${n}")`); };
   // sem perfil, pede para criar
   await p.click('#homeGrid .cat >> nth=0'); await p.click('.gamerow >> nth=0');
@@ -50,8 +56,15 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await cat('Jogos Musicais'); await foto(p, 'cadeados');
   assert.equal(await p.locator('.gamerow.trancado').count(), 4);
   await p.click('.gamerow.trancado >> nth=0'); await p.waitForSelector('#screen-assinar:not([hidden])'); await foto(p, 'assinar', true);
-  await p.fill('#codigoCampo', 'ZZZ-0000'); await p.click('#codigoBotao'); await p.waitForSelector('.assinar-aviso.erro');
-  await p.fill('#codigoCampo', codigo); await p.click('#codigoBotao'); await p.waitForSelector('.assinar-aviso.bom'); await foto(p, 'liberado');
+  // criar conta: a família pede, o painel aprova
+  await p.click('#contaAbrir'); await p.fill('#contaNome', 'Exemplo Mãe Teste'); await p.fill('#contaWhats', '31 90000-0000'); await foto(p, 'criar-conta', true);
+  await p.click('#contaEnviar'); await p.waitForSelector('#contaPronta:not([hidden])'); await foto(p, 'conta-enviada');
+  assert(decodeURIComponent(await p.getAttribute('#contaAvisar', 'href')).includes('Sou Exemplo Mãe Teste'));
+  await adm.reload(); await adm.waitForSelector('.pedido'); await foto(adm, 'painel-pedido');
+  await adm.click('.pedido >> text=Aprovar'); await adm.waitForFunction(() => /Aprovado! Código/.test(document.querySelector('#aviso').textContent));
+  assert.equal(await adm.locator('.pedido').count(), 0); await foto(adm, 'painel-aprovado');
+  await p.fill('#codigoCampo', 'ZZZ-0000'); await p.click('#codigoBotao'); await p.waitForSelector('#assinarAviso.erro');
+  await p.fill('#codigoCampo', codigo); await p.click('#codigoBotao'); await p.waitForSelector('#assinarAviso.bom'); await foto(p, 'liberado');
   if (await p.locator('text=Quero mais jogos').count()) { await p.evaluate(() => showScreen('home')); await p.click('text=Quero mais jogos'); assert(await p.isVisible('#screen-assinar')); }
 
   // abre cada um dos jogos

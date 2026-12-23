@@ -4,6 +4,8 @@ const MIN = 60e3, DIA = 864e5;
 const ESPERA = 15 * MIN, MAX_ERROS = 5, MAX_APARELHOS = 2;
 const SESSAO_PAINEL = 12 * 60 * MIN;
 const PLANOS = { mensal: 30, anual: 365 };
+const PLANOS_PEDIDO = ['mensal', 'anual', 'paciente'];
+const MAX_PEDIDOS = 200, GUARDAR_PEDIDO = 60 * DIA;
 
 const TABELAS = [
   `CREATE TABLE IF NOT EXISTS responsaveis (
@@ -13,6 +15,9 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS aparelhos (
     ficha TEXT PRIMARY KEY, responsavel INTEGER NOT NULL, criado_em INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS aparelhos_responsavel ON aparelhos (responsavel)`,
+  `CREATE TABLE IF NOT EXISTS pedidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, whatsapp TEXT NOT NULL UNIQUE,
+    plano TEXT NOT NULL, criado_em INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
@@ -96,6 +101,33 @@ async function entrar(req, env, agora) {
   return json(pronto, 200, { 'Set-Cookie': cookie('sonata', nova, 400 * 86400, 'Lax') });
 }
 
+// Nome e WhatsApp da responsável, já conferidos; ou { problema } com o texto para a tela.
+const nomeLimpo = t => String(t || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+function lerDados(corpo) {
+  const nome = nomeLimpo(corpo.nome);
+  const whatsapp = String(corpo.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (!iniciais(nome)) return { problema: 'Digite o nome da pessoa responsável.' };
+  if (!/^\d{10,11}$/.test(whatsapp)) return { problema: 'Digite o WhatsApp com DDD, como 31 90000-0000.' };
+  return { nome, whatsapp };
+}
+
+// ---------- criar conta: a família pede, a Vitória aprova no painel ----------
+async function pedirConta(req, env, agora) {
+  const db = env.BANCO, corpo = await req.json();
+  const { nome, whatsapp, problema } = lerDados(corpo);
+  if (problema) return erro(400, problema);
+  if (!PLANOS_PEDIDO.includes(corpo.plano)) return erro(400, 'Escolha uma opção.');
+  const t = await contar(db, await chaveRede(req, env, 'pedido'), agora);
+  if (!t.liberado) return erro(429, `Foram muitos pedidos. Espere ${t.minutos} minuto${t.minutos > 1 ? 's' : ''} ou fale com a Vitória pelo WhatsApp.`);
+  await db.prepare('DELETE FROM pedidos WHERE criado_em < ?').bind(agora - GUARDAR_PEDIDO).run();
+  // o mesmo WhatsApp de novo atualiza o pedido, em vez de criar outro
+  const g = await db.prepare(`INSERT INTO pedidos (nome, whatsapp, plano, criado_em) SELECT ?1, ?2, ?3, ?4
+    WHERE (SELECT COUNT(*) FROM pedidos) < ${MAX_PEDIDOS} OR EXISTS (SELECT 1 FROM pedidos WHERE whatsapp = ?2)
+    ON CONFLICT (whatsapp) DO UPDATE SET nome = ?1, plano = ?3, criado_em = ?4`).bind(nome, whatsapp, corpo.plano, agora).run();
+  if (!g.meta.changes) return erro(503, 'Não consegui guardar o pedido agora. Fale com a Vitória pelo WhatsApp.');
+  return json({ ok: true });
+}
+
 // ---------- painel ----------
 const PREPOSICOES = new Set(['DE', 'DA', 'DO', 'DAS', 'DOS', 'E']);
 const iniciais = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/)
@@ -152,22 +184,42 @@ async function painel(req, env, rota, agora) {
   }
   if (rota === 'lista') {
     const { results } = await db.prepare(LISTA + ' ORDER BY r.nome COLLATE NOCASE').all();
-    return json({ responsaveis: results.map(r => linha(r, agora)) });
+    const pedidos = await db.prepare(`SELECT p.id, p.nome, p.whatsapp, p.plano, p.criado_em AS criadoEm,
+      EXISTS (SELECT 1 FROM responsaveis r WHERE r.whatsapp = p.whatsapp) AS jaTem FROM pedidos p WHERE p.criado_em >= ? ORDER BY p.criado_em`)
+      .bind(agora - GUARDAR_PEDIDO).all();
+    return json({ responsaveis: results.map(r => linha(r, agora)), pedidos: pedidos.results.map(p => ({ ...p, jaTem: !!p.jaTem })) });
   }
 
   const corpo = await req.json();
   const devolver = async id => json({ responsavel: linha(await db.prepare(LISTA + ' WHERE r.id = ?').bind(id).first(), agora) });
   if (rota === 'cadastrar') {
-    const nome = String(corpo.nome || '').trim().replace(/\s+/g, ' ').slice(0, 80);
-    const whatsapp = String(corpo.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-    if (!iniciais(nome)) return erro(400, 'Digite o nome da responsável.');
-    if (!/^\d{10,11}$/.test(whatsapp)) return erro(400, 'Digite o WhatsApp com DDD, como 31 98111-9454.');
+    const { nome, whatsapp, problema } = lerDados(corpo);
+    if (problema) return erro(400, problema);
     const paciente = corpo.plano === 'paciente';
     if (!paciente && !Object.hasOwn(PLANOS, corpo.plano)) return erro(400, 'Escolha o plano.');
     const id = await comCodigoNovo(nome, async codigo => (await db.prepare(
       'INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
       .bind(nome, whatsapp, codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora).first()).id);
     return devolver(id);
+  }
+  if (rota === 'aprovar') {
+    const p = await db.prepare('SELECT * FROM pedidos WHERE id = ?').bind(Number(corpo.id) || 0).first();
+    if (!p) return erro(409, 'Este pedido já foi resolvido.');
+    if (!PLANOS_PEDIDO.includes(corpo.plano)) return erro(400, 'Escolha o plano.');
+    const paciente = corpo.plano === 'paciente';
+    // cadastra e tira da lista num passo só: toque duplo não cria dois cadastros
+    const [novo] = await comCodigoNovo(p.nome, codigo => db.batch([
+      db.prepare(`INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em)
+        SELECT nome, whatsapp, ?1, ?2, ?3, ?4 FROM pedidos WHERE id = ?5 RETURNING id`)
+        .bind(codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora, p.id),
+      db.prepare('DELETE FROM pedidos WHERE id = ?').bind(p.id),
+    ]));
+    if (!novo.results.length) return erro(409, 'Este pedido já foi resolvido.');
+    return devolver(novo.results[0].id);
+  }
+  if (rota === 'recusar') {
+    await db.prepare('DELETE FROM pedidos WHERE id = ?').bind(Number(corpo.id) || 0).run();
+    return json({ ok: true });
   }
 
   const r = await db.prepare('SELECT * FROM responsaveis WHERE id = ?').bind(Number(corpo.id) || 0).first();
@@ -228,6 +280,7 @@ export default {
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
+      if (rota === 'pedir') return await pedirConta(req, env, agora);
       if (rota === 'acesso') {
         const r = await donoDoAparelho(req, env.BANCO);
         return json(r ? { situacao: situacaoDe(r, agora), venceEm: r.vence_em } : { situacao: 'sem' });

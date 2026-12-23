@@ -102,6 +102,27 @@ try {
     const d = (await P('renovar', { id: m.id, plano: 'anual', venceEm: 1000 })).j.responsavel; assert(dias(d.venceEm) >= 365 && dias(d.venceEm) < 366);
     assert.equal((await pedir('/pago/jogos.js', { cookie: c })).status, 200, 'o aparelho volta sem digitar de novo');
   });
+  await teste('criar conta: vira pedido, e só a aprovação gera código', async () => {
+    const pedido = (mais, op) => pedir('/api/pedir', { corpo: { nome: 'Ana Maria de Souza', whatsapp: '(31) 90000-0001', plano: 'mensal', ...mais }, ...op });
+    const lista = async () => (await P('lista')).j;
+    const antes = (await lista()).responsaveis.length;
+    const r = await pedido(); assert.equal(r.status, 200); assert.equal(r.cookie, undefined); assert.deepEqual(r.j, { ok: true });
+    await pedido({ plano: 'anual' });
+    let l = await lista(); assert.equal(l.pedidos.length, 1, 'mesmo WhatsApp não duplica'); assert.equal(l.pedidos[0].plano, 'anual');
+    assert.equal(l.responsaveis.length, antes, 'pedido não libera nada');
+    assert.equal((await pedido({ nome: '' })).status, 400); assert.equal((await pedido({ whatsapp: '12' })).status, 400); assert.equal((await pedido({ plano: 'gratis' })).status, 400);
+    assert.equal((await pedido({}, { origem: 'https://outro.com' })).status, 403);
+    assert.equal((await pedir('/api/painel/aprovar', { corpo: { id: l.pedidos[0].id, plano: 'anual' } })).status, 401);
+    const a = await Promise.all([1, 2].map(() => P('aprovar', { id: l.pedidos[0].id, plano: 'mensal' })));
+    assert.deepEqual(a.map(x => x.status).sort(), [200, 409], 'toque duplo cria um só');
+    const p = a.find(x => x.status === 200).j.responsavel; assert.match(p.codigo, /^AMS-\d{4}$/); assert(dias(p.venceEm) < 31);
+    assert.equal((await entrar(p.codigo)).status, 200);
+    l = await lista(); assert.equal(l.pedidos.length, 0); assert.equal(l.responsaveis.length, antes + 1);
+    await pedido(); l = await lista(); assert.equal(l.pedidos[0].jaTem, true);
+    await P('recusar', { id: l.pedidos[0].id }); assert.equal((await lista()).pedidos.length, 0);
+    ip++; const muitos = []; for (let i = 0; i < 7; i++) muitos.push((await pedido({ whatsapp: '3190000100' + i })).status);
+    assert.deepEqual(muitos, [200, 200, 200, 200, 200, 429, 429]);
+  });
   await teste('sair do painel encerra a sessão', async () => {
     await P('sair', {}); assert.equal((await P('lista')).status, 401);
   });

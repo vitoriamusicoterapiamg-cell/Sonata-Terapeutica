@@ -1,6 +1,6 @@
 // Painel da Vitória. Todo texto entra por textContent, nunca como HTML.
 const $ = id => document.getElementById(id);
-let pessoas = [];
+let pessoas = [], pedidos = [];
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const data = ms => new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const fone = n => n.replace(/^(\d\d)(\d+)(\d{4})$/, '($1) $2-$3');
@@ -20,10 +20,10 @@ async function pedir(rota, corpo) {
 }
 function mostrar(dentro) {
   $('login').hidden = dentro; $('dentro').hidden = !dentro; $('sair').hidden = !dentro;
-  if (!dentro) { pessoas = []; $('lista').replaceChildren(); }
+  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); }
 }
 async function carregar() {
-  pessoas = (await pedir('lista')).responsaveis;
+  ({ responsaveis: pessoas, pedidos } = await pedir('lista'));
   mostrar(true); desenhar();
 }
 function trocar(p) {
@@ -81,7 +81,31 @@ function cartao(p) {
     novo('p', 'dados', `${p.tipo} · ${p.venceEm ? (p.situacao === 'vencido' ? 'venceu em ' : 'vale até ') + data(p.venceEm) : 'sem prazo'} · ${p.aparelhos} de 2 aparelhos · ${fone(p.whatsapp)}`), botoes);
   return c;
 }
+// Pedidos de "Criar conta": a família preencheu, a Vitória decide.
+function cartaoPedido(p) {
+  const c = novo('article', 'caixa pedido'), plano = novo('select'), botoes = novo('div', 'botoes');
+  plano.setAttribute('aria-label', 'Tipo de acesso');
+  [['mensal', 'Mensal: R$ 20, 30 dias'], ['anual', 'Anual: R$ 120, 365 dias'], ['paciente', 'Paciente: cortesia, sem prazo']]
+    .forEach(([v, t]) => plano.append(new Option(t, v, false, v === p.plano)));
+  const tirar = () => { pedidos = pedidos.filter(x => x.id !== p.id); };
+  const conversa = novo('a', 'botao', 'Abrir conversa');
+  conversa.target = '_blank'; conversa.rel = 'noopener'; conversa.href = 'https://wa.me/55' + p.whatsapp;
+  botoes.append(
+    botao('Aprovar', async () => {
+      const { responsavel: r } = await pedir('aprovar', { id: p.id, plano: plano.value });
+      tirar(); trocar(r); avisar(`Aprovado! Código de ${r.nome}: ${r.codigo}. Agora toque em "Enviar pelo WhatsApp" no cadastro.`); window.scrollTo(0, 0);
+    }, 'cheio'),
+    conversa,
+    comConfirmacao('Recusar', 'Apagar o pedido?', async () => { await pedir('recusar', { id: p.id }); tirar(); desenhar(); avisar('Pedido apagado.'); }, 'perigo'));
+  c.append(novo('div', 'nome', p.nome), novo('p', 'dados', `${fone(p.whatsapp)} · pediu em ${data(p.criadoEm)}`));
+  if (p.jaTem) c.append(novo('p', 'dados', 'Atenção: este WhatsApp já tem um cadastro. Talvez seja melhor renovar.'));
+  c.append(plano, botoes);
+  return c;
+}
 function desenhar() {
+  $('pedidos').hidden = !pedidos.length;
+  $('pedidosTitulo').textContent = pedidos.length === 1 ? '1 pedido novo' : pedidos.length + ' pedidos novos';
+  $('pedidosLista').replaceChildren(...pedidos.map(cartaoPedido));
   const b = semAcento($('busca').value.trim());
   const vistas = pessoas.filter(p => semAcento(p.nome).includes(b));
   $('total').textContent = pessoas.length ? `${vistas.length} de ${pessoas.length} cadastros` : 'Nenhuma responsável cadastrada ainda.';

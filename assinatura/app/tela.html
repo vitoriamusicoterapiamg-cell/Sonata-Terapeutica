@@ -10,7 +10,29 @@
         <div class="plano"><h3>Mensal</h3><div class="valor">R$ 20</div><p>por mês<br>vale 30 dias</p></div>
         <div class="plano"><h3>Anual</h3><div class="valor">R$ 120</div><p>à vista, sai a R$ 10 por mês<br>vale 365 dias</p></div>
       </div>
-      <a class="btn primary" id="assinarWhats" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Assinar pelo WhatsApp</a>
+      <button type="button" class="btn primary" id="contaAbrir" aria-expanded="false" aria-controls="contaForm">Criar conta</button>
+      <form class="codigo-caixa" id="contaForm" hidden>
+        <p class="assinar-nota">Para a pessoa adulta responsável. Não escreva nada sobre a criança.</p>
+        <label for="contaNome">Seu nome completo</label>
+        <input id="contaNome" class="texto" maxlength="80" autocomplete="name">
+        <label for="contaWhats">Seu WhatsApp com DDD</label>
+        <input id="contaWhats" class="texto" type="tel" autocomplete="tel-national" placeholder="31 90000-0000">
+        <label for="contaPlano">O que você quer?</label>
+        <select id="contaPlano">
+          <option value="mensal">Plano mensal, R$ 20</option>
+          <option value="anual">Plano anual, R$ 120</option>
+          <option value="paciente">Já sou paciente da Vitória</option>
+        </select>
+        <button class="btn primary" id="contaEnviar">Enviar pedido</button>
+        <p class="assinar-aviso erro" id="contaAviso" role="alert"></p>
+        <p class="assinar-nota">A Vitória usa seu nome e WhatsApp só para liberar e cuidar do seu acesso. Para apagar seus dados, é só pedir a ela.</p>
+      </form>
+      <div class="codigo-caixa" id="contaPronta" tabindex="-1" hidden>
+        <p class="assinar-aviso bom">Pedido enviado!</p>
+        <p class="assinar-nota">Agora avise a Vitória pelo WhatsApp. Ela confere o pedido e manda o seu código por lá. Depois, digite o código aqui embaixo.</p>
+        <a class="btn primary" id="contaAvisar" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Avisar a Vitória</a>
+      </div>
+      <a class="btn ghost" id="assinarWhats" target="_blank" rel="noopener" href="https://wa.me/5531981119454">Falar com a Vitória</a>
     </div>
     <p class="assinar-aviso" id="assinarAviso" role="status"></p>
     <form class="codigo-caixa" id="codigoForm">

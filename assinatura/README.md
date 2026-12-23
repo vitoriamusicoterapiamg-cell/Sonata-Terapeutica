@@ -23,6 +23,8 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 ## Regras
 
 - 30 dias (mensal), 365 dias (anual) ou sem prazo (Paciente). Vence no fim do dia, horário de Brasília. Renovar soma ao que resta.
+- "Criar conta": a pessoa responsável envia nome, WhatsApp e plano; o pedido aparece no painel e só vira código quando a Vitória aprova.
+  Pedidos sem resposta somem depois de 60 dias.
 - 2 aparelhos por código. 5 erros: espera de 15 minutos, contada por rede de internet.
 - O servidor guarda só nome e WhatsApp da responsável, código, tipo, validade, situação e aparelhos.
   Nunca enviar dados da criança: apelido, desenho e pontos ficam no `localStorage`.

@@ -165,7 +165,7 @@ if (site.includes('Quero mais jogos')) {
   if (site === antes) parar('não consegui ligar o botão "Quero mais jogos" à assinatura');
 }
 const resultado = site.match(/[ \t]*<section id="screen-result"/)[0];
-trocar(resultado, app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + resultado);
+trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + resultado);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
 site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n</script>\n' + site.slice(fimCorpo);

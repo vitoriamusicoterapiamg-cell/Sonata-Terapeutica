@@ -13,7 +13,7 @@ function aplicarAcesso(novo){
   acesso = novo;
   const ativo = acesso.situacao === 'ativo', vencido = acesso.situacao === 'vencido';
   acEl('assinarCartao').textContent = ativo ? 'Assinatura ativa: todos os jogos liberados'
-    : vencido ? 'Assinatura vencida: toque para renovar' : 'Assinatura: liberar todos os jogos';
+    : vencido ? 'Assinatura vencida: toque para renovar' : 'Criar conta ou usar meu código';
   acEl('assinarTitulo').textContent = ativo ? '✅ Todos os jogos liberados' : vencido ? '🔑 Sua assinatura venceu' : '🔑 Libere todos os jogos';
   acEl('assinarSub').textContent = ativo
     ? (acesso.venceEm ? 'Vale até ' + dataCurta(acesso.venceEm) + '.' : 'Acesso de paciente, sem prazo.')
@@ -22,11 +22,39 @@ function aplicarAcesso(novo){
   acEl('codigoForm').hidden = ativo;
   acEl('assinarSair').hidden = !ativo;
   const renovar = ativo || vencido;
-  acEl('assinarWhats').textContent = renovar ? 'Renovar' : 'Assinar pelo WhatsApp';
+  acEl('contaAbrir').hidden = renovar || !acEl('contaPronta').hidden;
+  if(renovar){ abrirConta(false); acEl('contaPronta').hidden = true; }
+  acEl('assinarWhats').textContent = renovar ? 'Renovar' : 'Falar com a Vitória';
+  acEl('assinarWhats').className = 'btn ' + (renovar ? 'primary' : 'ghost');
   acEl('assinarWhats').href = ASSINAR_WHATS + encodeURIComponent(renovar
     ? 'Olá, Vitória! Quero renovar minha assinatura do Sonata Terapêutica.'
-    : 'Olá, Vitória! Quero assinar o Sonata Terapêutica.');
+    : 'Olá, Vitória! Tenho uma dúvida sobre a assinatura do Sonata Terapêutica.');
   if(categoriaAberta) marcarCadeados();
+}
+
+// ----- criar conta: o pedido vai para o painel da Vitória -----
+function abrirConta(abrir){
+  acEl('contaForm').hidden = !abrir;
+  acEl('contaAbrir').setAttribute('aria-expanded', abrir);
+}
+async function enviarConta(ev){
+  ev.preventDefault();
+  const nome = acEl('contaNome').value.trim(), aviso = acEl('contaAviso');
+  aviso.textContent = '';
+  acEl('contaEnviar').disabled = true;
+  try{
+    const r = await pedir('/api/pedir', {nome, whatsapp: acEl('contaWhats').value, plano: acEl('contaPlano').value});
+    if(r.ok){
+      acEl('contaAvisar').href = ASSINAR_WHATS + encodeURIComponent('Olá, Vitória! Sou ' + nome + ' e acabei de criar minha conta no Sonata Terapêutica ('
+        + acEl('contaPlano').selectedOptions[0].textContent + '). Pode liberar meu código?');
+      acEl('contaForm').reset();
+      abrirConta(false);
+      acEl('contaAbrir').hidden = true;
+      acEl('contaPronta').hidden = false;
+      acEl('contaPronta').focus();
+    }else aviso.textContent = r.dados.mensagem || 'Não consegui enviar agora. Tente de novo daqui a pouco.';
+  }catch(e){ aviso.textContent = 'Sem internet agora. Tente de novo daqui a pouco.'; }
+  acEl('contaEnviar').disabled = false;
 }
 
 async function pedir(caminho, corpo){
@@ -127,6 +155,9 @@ async function abrirPago(pacote, funcao, ...args){
     if(categoriaAberta) marcarCadeados();
   }
 }
+
+acEl('contaAbrir').addEventListener('click', ()=> abrirConta(acEl('contaForm').hidden));
+acEl('contaForm').addEventListener('submit', enviarConta);
 
 // ----- código -----
 acEl('codigoForm').addEventListener('submit', async ev=>{
