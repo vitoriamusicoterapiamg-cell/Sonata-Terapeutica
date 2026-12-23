@@ -241,10 +241,10 @@ function falaWav(amostras16){              // WAV simples: todo navegador sabe m
   amostras16.forEach((x, i)=> v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
   return v.buffer;
 }
-async function falaReconhecer(amostras16){
+async function falaReconhecer(amostras16, endereco = '/api/fala'){
   const corte = new AbortController(), relogio = _setTimeout(()=> corte.abort(), 20000);
   try{
-    const r = await fetch('/api/fala', {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'audio/wav'}, body: falaWav(amostras16), signal: corte.signal});
+    const r = await fetch(endereco, {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'audio/wav'}, body: falaWav(amostras16), signal: corte.signal});
     const dados = await r.json().catch(()=> ({}));
     if(!r.ok){ const e = new Error('fala'); e.mensagem = dados.mensagem; throw e; }
     return String(dados.texto || '');

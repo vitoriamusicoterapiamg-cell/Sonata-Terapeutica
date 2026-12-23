@@ -53,3 +53,39 @@
       <button type="button" id="falaPular">Pular esta palavra</button>
     </div>
   </section>
+
+  <!-- FALE COM A TIA VITÓRIA: teste das 100 palavras, aberto pelo painel -->
+  <section id="screen-falateste" hidden>
+    <a class="back ft-painel" href="/painel">← painel</a>
+    <div class="game-head"><h2>Teste das 100 palavras</h2></div>
+    <div id="ftInicio" class="fala-permissao">
+      <p>Este teste é só para você. As 100 palavras aparecem em ordem, separadas por tema.</p>
+      <p>Fale cada palavra uma vez. Se o sistema não reconhecer, é só seguir. Dá para parar e continuar depois, neste mesmo aparelho.</p>
+      <p>O microfone só liga quando você toca no botão, e a tela mostra quando está ouvindo. A gravação não é guardada.</p>
+      <button type="button" class="btn primary" id="ftComecar">Começar o teste</button>
+      <button type="button" class="btn ghost" id="ftVer" hidden>Ver o resultado</button>
+      <button type="button" class="btn ghost" id="ftZerar" hidden>Começar do zero</button>
+    </div>
+    <div id="ftTeste" hidden>
+      <p class="ft-conta" id="ftConta"></p>
+      <div class="fala-figura"><span class="desenho" id="ftDesenho"></span><span class="palavra" id="ftNome"></span></div>
+      <p class="ft-saida" id="ftSaida" role="status"></p>
+      <button type="button" class="fala-mic" id="ftMic"><span class="icone" id="ftMicIcone" aria-hidden="true">🎤</span><span id="ftMicTexto">Toque e fale</span></button>
+      <button type="button" class="btn primary fala-proxima ft-seguir" id="ftSeguir">Próxima palavra →</button>
+      <div class="fala-ouvir">
+        <button type="button" id="ftVoltar">← Anterior</button>
+        <button type="button" id="ftOuvir">🔊 Ouvir a palavra</button>
+      </div>
+      <div class="fala-ajuda"><button type="button" id="ftParar">Parar e ver o resultado</button></div>
+    </div>
+    <div id="ftResultado" hidden>
+      <div class="fala-permissao">
+        <p id="ftResumo"></p>
+        <button type="button" class="btn primary" id="ftContinuar">Continuar o teste</button>
+        <button type="button" class="btn ghost" id="ftCopiar">Copiar o resultado</button>
+        <p id="ftCopiado" role="status"></p>
+      </div>
+      <p>Toque em uma palavra para testar de novo.</p>
+      <div id="ftLista"></div>
+    </div>
+  </section>
