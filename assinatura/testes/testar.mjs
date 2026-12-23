@@ -32,7 +32,7 @@ try {
   const dias = ms => (ms - Date.now()) / 864e5;
 
   await teste('jogos pagos fechados sem código, por qualquer endereço', async () => {
-    for (const u of ['/pago/jogos.js', '/pago/castelo.js', '/pago/castelo.telas.html', '/pago/castelo.telas', '/PAGO/jogos.js', '/pago//jogos.js', '/%70ago/jogos.js', '/pago%2Fjogos.js']) {
+    for (const u of ['/pago/jogos.js', '/pago/escrita.js', '/pago/castelo.js', '/pago/castelo.telas.html', '/pago/castelo.telas', '/PAGO/jogos.js', '/pago//jogos.js', '/%70ago/jogos.js', '/pago%2Fjogos.js']) {
       let r = await pedir(u);
       assert.notEqual(r.status, 200, u); assert(!r.texto.includes('function start'), u);
       const seguido = await fetch(URL_ + u); assert(!seguido.ok, 'seguindo ' + u);

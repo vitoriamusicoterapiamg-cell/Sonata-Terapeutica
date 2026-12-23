@@ -57,6 +57,8 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 
 - O cartão só aparece abrindo o site com `?escrita` no fim do endereço. Para liberar a todos, tire `ESCRITA_TESTE` de `app/escrita.js`.
 - Usa as palavras, as figuras, a voz e a coleção de notas da atividade de fala (`app/fala.js`).
+- O tema Animais é livre. Os outros nove são para assinantes: as palavras deles ficam em `app/escrita.pago.js`, entregue em `/pago/escrita.js` só com assinatura ativa.
+  As figuras e a voz dos dez temas são públicas, porque a atividade de fala também usa.
 - Dois modos: "Monte a palavra" (só as letras da palavra, fora de ordem) e "Escreva o nome" (alfabeto inteiro na tela).
 - A tela nunca diz "errado": a letra certa fica no lugar. Depois de duas tentativas a palavra aparece para copiar.
 - As respostas vão para `/api/fala/resposta`, só com autorização, e aparecem no painel em "Fala e escrita". Sem apelido, guardadas por 1 ano.
