@@ -1,8 +1,6 @@
 // ---------- escreva com a Tia Vitória ----------
 // A criança vê a figura e escreve o nome tocando nas letras. Usa as palavras, as figuras e a voz de fala.js.
 // O que ela escreveu vai para o painel da profissional e não aparece para a família.
-// EM TESTE: o cartão só aparece no endereço com ?escrita. Para liberar a todos, tire esta condição.
-const ESCRITA_TESTE = new URLSearchParams(location.search).has('escrita');
 const ESCRITA_MODOS = {monte: 'Monte a palavra', escreva: 'Escreva o nome'};
 const ESCRITA_ICONES = {monte: '🧩', escreva: '✏️'};
 const ESCRITA_ALFABETO = [...'ABCÇDEFGHIJKLMNOPQRSTUVWXYZ'];   // teclado da tela: o do celular corrigiria a palavra sozinho
@@ -226,8 +224,6 @@ document.addEventListener('keydown', ev=>{   // teclado do computador
     if(peca) escPor(peca.letra, peca);
   }
 });
-acEl('escCartao').hidden = !ESCRITA_TESTE;
-if(ESCRITA_TESTE) document.body.classList.add('com-fala');   // mostra o número da criança nos perfis
 acEl('escCartao').addEventListener('click', ()=>{
   if(!perfilAtual){ showScreen('perfis'); avisoPerfil('Crie ou escolha um perfil para começar.'); return; }
   document.documentElement.style.setProperty('--cat', '#A9B4E0');

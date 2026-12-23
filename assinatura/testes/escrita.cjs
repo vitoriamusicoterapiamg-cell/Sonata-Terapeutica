@@ -15,10 +15,10 @@ const URL_ = process.env.SITE || 'http://localhost:8787', fotos = process.argv[2
   };
   const p = await abrir();
   const foto = async (n, pagina = p) => { if (fotos) { await pagina.waitForTimeout(400); await pagina.screenshot({ path: path.join(fotos, n + '.png'), fullPage: true }); } };
-  await p.goto(URL_ + '/?escrita');
+  await p.goto(URL_);
   await p.click('#bvCriar'); await p.fill('#contaNome', 'Exemplo Escrita'); await p.fill('#contaWhats', '31 9' + String(Date.now()).slice(-8)); await p.fill('#contaSenha', 'senha-de-teste');
   await p.selectOption('#contaPlano', 'gratuito'); await p.click('#contaEnviar'); await p.waitForSelector('#escCartao:visible');
-  assert(await p.isHidden('#falaCartao'), '?escrita não mostra a fala');
+  assert(await p.isHidden('#falaCartao'), 'a fala continua escondida');
   await p.click('#escCartao'); await p.fill('#perfilApelido', 'Estrelinha'); await p.click('#perfilSalvar'); await foto('0-inicio');
   await p.click('#escCartao'); assert(await p.isHidden('#escModos')); assert(await p.isDisabled('#escAutorizar'));
   await p.check('#escSouAdulto'); await foto('1-autorizacao'); await p.click('#escAutorizar'); await foto('2-modos');
@@ -76,7 +76,7 @@ const URL_ = process.env.SITE || 'http://localhost:8787', fotos = process.argv[2
   let enviou = 0; p.on('request', r => { if (/fala\/resposta/.test(r.url())) enviou++; });
   await abrirTema('monte'); await palavra('sol'); await tocar('SOL'); assert(await p.isVisible('#escProxima')); await p.waitForTimeout(500);
   assert.equal(enviou, 0); assert.equal(await p.evaluate(() => localStorage.getItem(ESCRITA_FILA)), null);
-  await p.goto(URL_); await p.waitForSelector('#screen-home:not([hidden])'); assert(await p.isHidden('#escCartao'), 'o cartão está escondido de todos');
+  await p.goto(URL_); await p.waitForSelector('#screen-home:not([hidden])'); assert(await p.isVisible('#escCartao'), 'o cartão aparece para todos');
   assert.deepEqual(p.erros, []);
 
   // 5. painel
@@ -92,7 +92,7 @@ const URL_ = process.env.SITE || 'http://localhost:8787', fotos = process.argv[2
   await q.click('[data-aba=cadastros]'); await q.click('#abrirCadastro'); await q.fill('#nome', 'Exemplo Assinante'); await q.fill('#whatsapp', '31 90000-0000'); await q.selectOption('#plano', 'mensal'); await q.click('#cadastro button');
   await q.waitForFunction(() => /Exemplo Assinante/.test(document.querySelector('#aviso').textContent)); const codigo = (await q.textContent('#aviso')).match(/[A-Z]+-\d{4}/)[0];
   assert.deepEqual(q.erros, []);
-  await p.goto(URL_ + '/?escrita'); await p.click('#escCartao'); await p.click('[data-escrita=monte]'); await p.click('.esc-tema:has-text("Escola")'); await p.waitForSelector('#screen-assinar:not([hidden])');
+  await p.goto(URL_); await p.click('#escCartao'); await p.click('[data-escrita=monte]'); await p.click('.esc-tema:has-text("Escola")'); await p.waitForSelector('#screen-assinar:not([hidden])');
   await p.fill('#codigoCampo', codigo); await p.click('#codigoBotao'); await p.waitForSelector('#assinarAviso.bom');
   await p.evaluate(() => showScreen('escritatemas')); assert.equal(await p.locator('.esc-tema.trancado').count(), 0); await foto('2d-temas-assinante');
   for (const tema of await p.evaluate(() => Object.keys(ESCRITA_TEMAS))) {
@@ -109,7 +109,7 @@ const URL_ = process.env.SITE || 'http://localhost:8787', fotos = process.argv[2
     const t = await abrir({ viewport });
     await t.addInitScript(() => { localStorage.setItem('sonata_ja_entrou', 'true'); localStorage.setItem('sonata_escrita_autorizado', 'false'); localStorage.setItem('sonata_perfis', '[{"id":"a","apelido":"Teste","desenho":"🦁"}]'); localStorage.setItem('sonata_perfil_atual', '"a"'); });
     await t.route('**/api/acesso', r => r.fulfill({ json: { situacao: 'gratis' } }));
-    await t.goto(URL_ + '/?escrita'); await t.click('#escCartao'); await t.click('[data-escrita=escreva]'); await foto('12-temas-' + nome, t); await t.click('.esc-tema:has-text("Animais")'); assert(await t.isVisible('.esc-letra >> nth=27')); await foto('11-' + nome, t); assert.deepEqual(t.erros, []);
+    await t.goto(URL_); await t.click('#escCartao'); await t.click('[data-escrita=escreva]'); await foto('12-temas-' + nome, t); await t.click('.esc-tema:has-text("Animais")'); assert(await t.isVisible('.esc-letra >> nth=27')); await foto('11-' + nome, t); assert.deepEqual(t.erros, []);
   }
   await nav.close(); console.log('Escreva com a Tia Vitória ok');
 })().catch(e => { console.error('FALHOU:', e); process.exit(1); });

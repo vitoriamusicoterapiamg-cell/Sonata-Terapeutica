@@ -51,12 +51,11 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   // número de cada criança: em ordem, dá para trocar, e o de quem saiu não volta sozinho
   const numeros = () => p.evaluate(() => perfis.map(x => x.apelido + x.numero).join());
   assert.equal(await numeros(), 'Estrelinha1,Leãozinho2');
-  await p.evaluate(() => showScreen('perfis')); assert(await p.isHidden('#perfilNumero'), 'o número só aparece com a atividade de fala');
-  await p.evaluate(() => document.body.classList.add('com-fala')); await foto(p, 'perfis-numeros', true);
+  await p.evaluate(() => showScreen('perfis')); assert(await p.isVisible('#perfilNumero')); await foto(p, 'perfis-numeros', true);
   await p.click('.perfil-linha:has-text("Leãozinho") >> text=Editar'); await p.selectOption('#perfilNumero', '1'); await p.click('#perfilSalvar'); assert.equal(await numeros(), 'Estrelinha2,Leãozinho1');
   await p.evaluate(() => { perfis.forEach((x, i) => x.numero = i + 1); guardar(PERFIS_CHAVE, JSON.stringify(perfis)); });
   await criar('Foguetinho', '🚀'); await p.evaluate(() => { apagarPerfil(perfis[2]); showScreen('perfis'); }); assert.equal(await p.inputValue('#perfilNumero'), '4');
-  await p.evaluate(() => { document.body.classList.remove('com-fala'); showScreen('home'); escolherPerfil(perfis[1]); });
+  await p.evaluate(() => { showScreen('home'); escolherPerfil(perfis[1]); });
   await foto(p, 'inicio'); await foto(p, 'inicio-completo', true);
   // cada criança com seus pontos
   await p.evaluate(() => saveEntry('sonata_scores', { name: 'x', points: 5 }));
