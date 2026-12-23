@@ -54,7 +54,6 @@ const percepcaoAuditiva = [
 const percepcaoVisual = [
   {icon:'🔍', name:'Encontre a Nota Perdida', playable:true, start:()=>startLostNote()},
   {icon:'❓', name:'Qual é Diferente?', playable:true, start:()=>startQualDiferente()},
-  {icon:'🧠', name:'Memória Musical', playable:true, start:()=>startMemory()},
   {icon:'🖼️', name:'Complete o Desenho', playable:true, start:()=>startDrawing()},
   {icon:'〰️', name:'Siga a Pauta', playable:true, start:()=>startPath()},
   {icon:'🎷', name:'Instrumento Escondido', playable:true, start:()=>startEscondido()},
@@ -116,16 +115,16 @@ const jogosGerais = [
 ];
 
 const categories = [
-  {emoji:'🎵', name:'Jogos Musicais', state:'active', games: jogosMusicais},
-  {emoji:'🧠', name:'Memória e Atenção', state:'active', games: memoriaAtencao},
-  {emoji:'👂', name:'Percepção Auditiva', state:'active', games: percepcaoAuditiva},
-  {emoji:'👀', name:'Percepção Visual', state:'active', games: percepcaoVisual},
-  {emoji:'🥁', name:'Ritmo e Coordenação', state:'active', games: ritmoCoordenacao},
-  {emoji:'😊', name:'Emoções', state:'active', games: emocoes},
-  {emoji:'🔤', name:'Linguagem', state:'active', games: linguagem},
-  {emoji:'🔢', name:'Matemática', state:'active', games: matematica},
-  {emoji:'🎨', name:'Atividades Criativas', state:'active', games: atividadesCriativas},
-  {emoji:'🎮', name:'Jogos', state:'active', games: jogosGerais},
+  {emoji:'🎵', name:'Jogos Musicais', cor:'#F5CF72', state:'active', games: jogosMusicais},
+  {emoji:'🧠', name:'Memória e Atenção', cor:'#F5D0B8', state:'active', games: memoriaAtencao},
+  {emoji:'👂', name:'Percepção Auditiva', cor:'#F6B77E', state:'active', games: percepcaoAuditiva},
+  {emoji:'👀', name:'Percepção Visual', cor:'#F2A184', state:'active', games: percepcaoVisual},
+  {emoji:'🥁', name:'Ritmo e Coordenação', cor:'#E9A6B2', state:'active', games: ritmoCoordenacao},
+  {emoji:'😊', name:'Emoções', cor:'#B9A3D5', state:'active', games: emocoes},
+  {emoji:'🔤', name:'Linguagem', cor:'#A9B4E0', state:'active', games: linguagem},
+  {emoji:'🔢', name:'Matemática', cor:'#8CB9D4', state:'active', games: matematica},
+  {emoji:'🎨', name:'Atividades Criativas', cor:'#93D0C3', state:'active', games: atividadesCriativas},
+  {emoji:'🎮', name:'Jogos', cor:'#A8C7A8', state:'active', games: jogosGerais},
 ];
 
 const instruments = [
@@ -361,6 +360,7 @@ const homeGrid = document.getElementById('homeGrid');
 categories.forEach(c=>{
   const el = document.createElement('button');
   el.className = 'cat' + (c.state==='active' ? ' active' : ' soon');
+  if(c.cor) el.style.setProperty('--cat-cor', c.cor);   // cor da categoria (paleta oficial)
   el.innerHTML = `<div class="emoji">${c.emoji}</div><div class="name">${c.name}</div>` + (c.state==='soon' ? '<div class="tag">em breve</div>' : '');
   if(c.state === 'active'){
     el.addEventListener('click', ()=> openCategory(c));
@@ -371,6 +371,7 @@ categories.forEach(c=>{
 // ---------- render category (dynamic per category) ----------
 const categoryList = document.getElementById('categoryList');
 function openCategory(c){
+  if(c.cor) document.documentElement.style.setProperty('--cat', c.cor);   // os jogos da categoria usam a cor dela
   document.getElementById('catTitle').textContent = c.emoji + ' ' + c.name;
   document.getElementById('catSubtitle').textContent = 'Escolha uma atividade';
   categoryList.innerHTML = '';

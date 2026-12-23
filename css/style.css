@@ -1,13 +1,21 @@
 :root{
-  --paper:#F7F1E3;
-  --ink:#221A33;
-  --coral:#E14E2A;
-  --teal:#137566;
-  --gold:#E3A23A;
-  --card:#FFFDF7;
-  --line:rgba(34,26,51,0.14);
-  --good:#1E7A4C;
+  /* paleta oficial da Sonata (dez/2026) */
+  --floresta:#245B45;   /* identidade, cabeçalhos e menus */
+  --esmeralda:#39765A;  /* botões principais e destaques */
+  --menta:#A8C7A8;      /* cenários e fundos */
+  --clarinho:#E5F0E5;   /* cartões e áreas de jogos */
+  --sol:#F5CF72; --coral-ludico:#F2A184; --ceu:#8CB9D4; --lilas:#B9A3D5; --rosa:#E9A6B2; --pessego:#F5D0B8;
+
+  --paper:#F7F6F0;
+  --ink:#1F2E27;
+  --coral:#F2A184;
+  --teal:#39765A;
+  --gold:#F5CF72;
+  --card:#E5F0E5;
+  --line:rgba(36,91,69,0.18);
+  --good:#2F7D50;
   --bad:#C23B2E;
+  --cat:#A8C7A8;        /* cor da categoria aberta (muda pelo core.js) */
 }
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px);}
 html{scroll-padding-top:env(safe-area-inset-top, 0px);}
@@ -213,6 +221,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 .mem-card.matched{background:var(--teal);border-color:var(--teal);}
 .mem-card.wrong-flash{background:var(--bad);border-color:var(--bad);}
 .mem-card:disabled{cursor:default;color:var(--ink);}
+.mem-card.bingo-cell{font-size:12px;min-width:0;}
 
 /* result */
 .result{text-align:center;padding:30px 0;}
@@ -220,7 +229,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 .result h2{font-size:26px;margin:0 0 6px;}
 .result p{font-size:15px;opacity:0.7;margin:0 0 6px;}
 .result .rank{font-size:14px;font-weight:600;color:var(--teal);margin:0 0 26px;}
-.result-btns{display:flex;gap:10px;justify-content:center;}
+.result-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
 .btn{border:none;border-radius:10px;padding:12px 20px;font-size:14.5px;font-weight:600;}
 .btn.primary{background:var(--coral);color:#FFF6EE;}
 .btn.ghost{background:none;border:1.5px solid var(--line);color:var(--ink);}
@@ -314,7 +323,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 
 /* espelho de movimentos */
 .mov-destaque{
-  text-align:center;font-size:72px;height:100px;line-height:100px;margin:6px 0;transition:transform .12s;
+  text-align:center;font-size:72px;height:100px;line-height:100px;margin:6px auto;width:fit-content;min-width:100px;transition:transform .12s;
 }
 .mov-destaque.pulso{transform:scale(1.2);}
 .search-cell:disabled, .espelho-cel:disabled{color:var(--ink);}
@@ -337,7 +346,7 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 #cmCanvas[hidden]{display:none;}
 .cm-aviso{
   position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:90%;
-  background:rgba(34,26,51,0.85);color:var(--paper);font-size:13.5px;font-weight:600;
+  background:rgba(36,91,69,0.92);color:var(--paper);font-size:13.5px;font-weight:600;
   padding:7px 14px;border-radius:20px;text-align:center;pointer-events:none;
 }
 .cm-intro{
@@ -427,6 +436,86 @@ body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{max-width:640
   #screen-castelo:has(#cmIntro:not([hidden])) .cm-controles{display:none;}
 }
 
+/* ===== Castelo no celular (dez/2026): durante o jogo a tela toda é do jogo ===== */
+#screen-castelo.cm-jogando{
+  position:fixed;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;
+  padding:max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  box-sizing:border-box;overflow:hidden;
+}
+html:has(#screen-castelo.cm-jogando:not([hidden])), body:has(#screen-castelo.cm-jogando:not([hidden])){overflow:hidden;}
+body:has(#screen-castelo.cm-jogando:not([hidden])) .aj-flutuante{display:none;}
+#screen-castelo.cm-jogando > .back, #screen-castelo.cm-jogando .game-head,
+#screen-castelo.cm-jogando .cm-placar, #screen-castelo.cm-jogando .cm-controles, #screen-castelo.cm-jogando .cm-palco{width:100%;max-width:none;}
+#screen-castelo.cm-jogando .cm-topo{display:flex;align-items:center;gap:10px;}
+#screen-castelo.cm-jogando > .back{padding:4px 0;margin:0;text-align:left;width:auto;}
+#screen-castelo.cm-jogando .game-head{margin:0 0 4px;}
+#screen-castelo.cm-jogando .game-head h2{font-size:20px;margin:0;}
+#screen-castelo.cm-jogando .cm-placar{flex-wrap:nowrap;gap:6px;margin-bottom:6px;font-size:13px;}
+#screen-castelo.cm-jogando .cm-instr{font-size:15px;gap:1px;min-width:0;}
+#screen-castelo.cm-jogando .cm-vol input{width:64px;}
+#screen-castelo.cm-jogando .cm-vidas{font-size:14px;letter-spacing:0;white-space:nowrap;}
+#screen-castelo.cm-jogando .cm-palco{
+  flex:1 1 auto;min-height:0;min-width:0;margin:0;border:none;border-radius:0;background:transparent;
+  display:flex;justify-content:center;align-items:flex-start;
+}
+#screen-castelo.cm-jogando #cmCanvas{border-radius:16px;border:1.5px solid var(--line);box-sizing:border-box;}
+#screen-castelo.cm-jogando .cm-controles{margin-top:10px;}
+/* botões na paleta da Sonata: setas em verde esmeralda, pular em amarelo sol */
+.cm-botao{background:var(--esmeralda, #39765A);color:#F7F6F0;box-shadow:0 4px 0 var(--floresta, #245B45);}
+.cm-botao svg{display:block;}
+.cm-botao.apertado{background:var(--floresta, #245B45);transform:translateY(3px);box-shadow:0 1px 0 var(--floresta, #245B45);}
+#screen-castelo .cm-pulo{background:var(--sol, #F5CF72);color:var(--floresta, #245B45);box-shadow:0 4px 0 #D9AE48;font-size:28px;font-weight:700;}
+#screen-castelo .cm-pulo.apertado{background:#EDBF55;box-shadow:0 1px 0 #D9AE48;}
+@media (orientation: portrait){
+  #screen-castelo.cm-jogando .cm-botao{width:80px;height:80px;}
+  #screen-castelo.cm-jogando .cm-pulo{width:96px;height:96px;}
+}
+@media (orientation: landscape){
+  /* deitado: só uma linha em cima (voltar + placar) e os botões nos cantos, ao lado do jogo */
+  #screen-castelo.cm-jogando .game-head{display:none;}
+  #screen-castelo.cm-jogando > .back{position:absolute;top:max(6px, env(safe-area-inset-top));left:max(10px, env(safe-area-inset-left));z-index:6;}
+  #screen-castelo.cm-jogando .cm-placar{padding-left:84px;}
+  #screen-castelo.cm-jogando .cm-controles{
+    left:max(10px, env(safe-area-inset-left));right:max(10px, env(safe-area-inset-right));bottom:max(10px, env(safe-area-inset-bottom));margin:0 !important;
+  }
+  #screen-castelo.cm-jogando .cm-controles .cm-botao{opacity:0.95;width:64px;height:64px;}
+  #screen-castelo.cm-jogando .cm-controles .cm-pulo{width:78px;height:78px;}
+  #screen-castelo.cm-jogando .cm-controles > div{gap:10px;}
+  #screen-castelo.cm-jogando .cm-palco{padding:0 148px;box-sizing:border-box;}
+}
+
+/* ===== botões por cima do jogo e botão Jogar (dez/2026) ===== */
+.cm-tela{position:relative;display:block;}
+.cm-tela:has(#cmCanvas[hidden]){display:none;}
+#screen-castelo.cm-jogando .cm-palco{align-items:center;padding:0 !important;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles{
+  position:absolute !important;left:10px !important;right:10px !important;bottom:10px !important;top:auto !important;
+  width:auto !important;margin:0 !important;pointer-events:none;z-index:5;
+}
+#screen-castelo.cm-jogando .cm-tela .cm-controles .cm-botao{pointer-events:auto;opacity:0.82;width:62px;height:62px;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles .cm-pulo{width:74px;height:74px;font-size:24px;}
+#screen-castelo.cm-jogando .cm-tela .cm-controles > div{gap:10px;}
+#screen-castelo.cm-jogando .cm-tela .cm-botao svg{width:26px;height:26px;}
+.cm-tela:has(#cmPlay:not([hidden])) .cm-controles{display:none !important;}
+.cm-play{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;
+  width:120px;height:120px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--esmeralda, #39765A);color:#F7F6F0;box-shadow:0 6px 0 var(--floresta, #245B45), 0 0 0 10px rgba(247,246,240,0.55);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 15px 'Work Sans',sans-serif;
+  animation:cmPlayPulso 1.6s ease-in-out infinite;
+}
+.cm-play svg{margin-left:6px;}
+.cm-play:active{transform:translate(-50%,-46%);box-shadow:0 2px 0 var(--floresta, #245B45), 0 0 0 10px rgba(247,246,240,0.55);}
+@keyframes cmPlayPulso{50%{box-shadow:0 6px 0 var(--floresta, #245B45), 0 0 0 18px rgba(247,246,240,0.35);}}
+@media (prefers-reduced-motion: reduce){.cm-play{animation:none;}}
+@media (orientation: landscape){
+  #screen-castelo.cm-jogando .cm-tela .cm-controles{bottom:6px !important;left:8px !important;right:8px !important;}
+  #screen-castelo.cm-jogando .cm-tela .cm-controles .cm-botao{width:52px;height:52px;opacity:0.78;}
+  #screen-castelo.cm-jogando .cm-tela .cm-controles .cm-pulo{width:62px;height:62px;font-size:20px;}
+  #screen-castelo.cm-jogando .cm-tela .cm-botao svg{width:22px;height:22px;}
+  .cm-play{width:96px;height:96px;}
+}
+
 /* ---------- ajustes ---------- */
 .ajustes-card{background:var(--teal);margin-bottom:12px;}
 .aj-bloco, .aj-opcao{display:block;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
@@ -454,3 +543,38 @@ body[data-tela="castelo"] header, body[data-tela="castelo"] .staff{max-width:640
 .cm-vol{display:flex;align-items:center;gap:4px;font-size:15px;}
 .cm-vol input{width:84px;accent-color:var(--teal);height:24px;}
 @media (max-width:420px){ .cm-vol input{width:46px;} .cm-instr{font-size:15px;gap:1px;} .cm-placar{gap:4px;font-size:12.5px;} }
+
+
+/* ---------- paleta oficial: verde de assinatura + cores lúdicas por categoria ---------- */
+h1,h2,h3{color:var(--floresta);}
+.wordmark, .wordmark span{color:var(--floresta);}
+.wordmark span{font-weight:700;}
+.name-field input:focus{border-color:var(--esmeralda);}
+.cat.active{background:var(--cat-cor, var(--menta));border-color:transparent;}
+.cat.active .name{color:var(--floresta);}
+.cat-head{background:var(--cat);border-radius:18px;padding:16px 18px;}
+.cat-head h2{color:var(--floresta);}
+.cat-head p{opacity:0.8;}
+.gamerow.playable{border-color:var(--esmeralda);}
+.gamerow .gicon{background:var(--cat);border-radius:10px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sound-stage{background:var(--cat);}
+.sound-stage p{color:var(--floresta);font-weight:600;}
+.play-btn{background:var(--esmeralda);color:#fff;}
+.next-btn, .btn.primary{background:var(--esmeralda);color:#fff;}
+.pad-coral{background:var(--coral-ludico);}
+.pad-teal{background:var(--ceu);}
+.pad-gold{background:var(--sol);}
+.cm-pulo{background:var(--coral-ludico);color:var(--floresta);}
+.cm-fases .cm-chip.escolhido{background:var(--esmeralda);border-color:var(--esmeralda);}
+.ajustes-card{background:var(--esmeralda);}
+.pad-ink{background:var(--lilas);}
+
+/* ---------- cartão para pais, mães e responsáveis (só na tela inicial) ---------- */
+.pais{background:var(--clarinho);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:28px;text-align:center;}
+.pais h2{font-size:21px;line-height:1.2;margin:0 0 6px;}
+.pais p{font-size:15px;line-height:1.5;margin:0 0 16px;}
+.pais .btn{display:block;padding:14px 16px;margin-bottom:10px;font-size:16px;text-decoration:none;}
+.pais .btn.ghost{border-color:var(--esmeralda);color:var(--floresta);background:var(--paper);}
+.pais-insta{display:block;padding:12px 0;margin-bottom:8px;font-size:15px;font-weight:600;color:var(--floresta);}
+.pais .pais-aviso{font-size:14px;margin-bottom:10px;}
+.pais .pais-direitos{font-size:12.5px;margin:0;opacity:0.8;}

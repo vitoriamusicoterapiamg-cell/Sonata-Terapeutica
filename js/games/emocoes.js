@@ -411,7 +411,7 @@ function startSoundDiary(){
     b.innerHTML = `<div class="emoji">${inst.icon}</div><div class="name">${inst.name}</div>`;
     b.addEventListener('click', ()=>{
       playInstrument(inst.name);
-      document.getElementById('diFeedback').textContent = 'Você escolheu o ' + inst.name + ' pra representar como está se sentindo hoje 🎵';
+      document.getElementById('diFeedback').textContent = 'Você escolheu ' + (inst.name === 'Flauta' ? 'a ' : 'o ') + inst.name + ' pra representar como está se sentindo hoje 🎵';
     });
     grid.appendChild(b);
   });
