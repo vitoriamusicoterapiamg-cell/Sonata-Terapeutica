@@ -1,0 +1,92 @@
+// Abre todos os jogos em tela de celular, com perfil e código. Precisa do servidor local:
+//   npm run local   (com .dev.vars)   e depois   node testes/telas.cjs [pasta das fotos]
+const { chromium, devices } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const URL_ = process.env.SITE || 'http://localhost:8787', fotos = process.argv[2];
+const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.vars'), 'utf8').trim().split('\n').map(l => l.split('=')));
+(async () => {
+  const nav = await chromium.launch();
+  const celular = async () => {
+    const ctx = await nav.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined });
+    await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
+    const p = await ctx.newPage(); p.erros = []; p.pedidos = [];
+    p.on('pageerror', e => p.erros.push(e.message));
+    p.on('request', r => p.pedidos.push(r.url() + ' ' + (r.postData() || '')));
+    return p;
+  };
+  const foto = (p, n, tudo) => fotos && p.screenshot({ path: path.join(fotos, n + '.png'), fullPage: !!tudo });
+
+  // painel: cadastra
+  const adm = await celular();
+  await adm.goto(URL_ + '/painel'); await adm.fill('#usuario', vars.PAINEL_LOGIN); await adm.fill('#senha', vars.PAINEL_SENHA);
+  await adm.click('#login button'); await adm.waitForSelector('#dentro:not([hidden])');
+  const cadastrar = async (nome, plano) => {
+    await adm.click('#abrirCadastro'); await adm.fill('#nome', nome); await adm.fill('#whatsapp', '31 90000-0000'); await adm.selectOption('#plano', plano);
+    if (plano === 'anual') await foto(adm, 'painel-cadastro');
+    await adm.click('#cadastro button'); await adm.waitForFunction(n => document.querySelector('#aviso').textContent.includes(n), nome);
+    return (await adm.textContent('#aviso')).match(/[A-Z]+-\d{4}/)[0];
+  };
+  await cadastrar('Exemplo Paciente Teste', 'paciente');
+  await cadastrar('Exemplo Mensal Teste', 'mensal');
+  const codigo = await cadastrar('Exemplo Anual Teste', 'anual');
+  await foto(adm, 'painel', true);
+
+  const p = await celular();
+  await p.goto(URL_); await p.waitForSelector('#perfisLista .mais');
+  const cat = async n => { await p.evaluate(() => showScreen('home')); await p.click(`#homeGrid .cat:has-text("${n}")`); };
+  // sem perfil, pede para criar
+  await p.click('#homeGrid .cat >> nth=0'); await p.click('.gamerow >> nth=0');
+  assert(await p.isVisible('#perfilForm'));
+  const criar = async (a, d) => { await p.evaluate(() => showScreen('perfis')); await p.fill('#perfilApelido', a); await p.click(`#perfilDesenhos button:has-text("${d}")`); if (d === '🦁') await foto(p, 'perfil-novo'); await p.click('#perfilSalvar'); };
+  await criar('Estrelinha', '🦋'); await criar('Leãozinho', '🦁');
+  await foto(p, 'inicio'); await foto(p, 'inicio-completo', true);
+  // cada criança com seus pontos
+  await p.evaluate(() => saveEntry('sonata_scores', { name: 'x', points: 5 }));
+  assert.equal(await p.evaluate(() => getList('sonata_scores').length), 1);
+  await p.click('.perfil:has-text("Estrelinha")');
+  assert.equal(await p.evaluate(() => getList('sonata_scores').length), 0);
+  // cadeados
+  await cat('Jogos Musicais'); await foto(p, 'cadeados');
+  assert.equal(await p.locator('.gamerow.trancado').count(), 4);
+  await p.click('.gamerow.trancado >> nth=0'); await p.waitForSelector('#screen-assinar:not([hidden])'); await foto(p, 'assinar', true);
+  await p.fill('#codigoCampo', 'ZZZ-0000'); await p.click('#codigoBotao'); await p.waitForSelector('.assinar-aviso.erro');
+  await p.fill('#codigoCampo', codigo); await p.click('#codigoBotao'); await p.waitForSelector('.assinar-aviso.bom'); await foto(p, 'liberado');
+  if (await p.locator('text=Quero mais jogos').count()) { await p.evaluate(() => showScreen('home')); await p.click('text=Quero mais jogos'); assert(await p.isVisible('#screen-assinar')); }
+
+  // abre cada um dos jogos
+  const jogos = await p.evaluate(() => categories.flatMap((c, i) => c.games.map((g, j) => [i, j, g.name, !!g.pago])));
+  let abertos = 0;
+  for (const [i, j, nome, pago] of jogos) {
+    await p.evaluate(i => { showScreen('home'); openCategory(categories[i]); }, i);
+    const antes = p.erros.length;
+    await p.click(`.gamerow >> nth=${j}`);
+    await p.waitForFunction(() => !['category', 'home', 'assinar', 'perfis'].includes(document.body.dataset.tela), null, { timeout: 15000 })
+      .catch(() => { throw new Error('não abriu: ' + nome); });
+    await p.waitForTimeout(150);
+    // toca nos botões visíveis do jogo para exercitar o código
+    if (nome !== 'Castelo da Música') await p.evaluate(() => {
+      const s = document.querySelector('#screen-' + document.body.dataset.tela);
+      [...s.querySelectorAll('button:not(.back):not([data-nav])')].filter(b => b.offsetParent && !b.disabled).slice(0, 6).forEach(b => b.click());
+    });
+    await p.waitForTimeout(150);
+    assert.equal(p.erros.length, antes, nome + ': ' + p.erros.slice(antes).join(' | '));
+    if (nome === 'Castelo da Música') { await p.waitForTimeout(500); await foto(p, 'castelo'); await p.click('#cmComecar'); await p.waitForTimeout(2500); await foto(p, 'castelo-jogando'); assert.equal(p.erros.length, antes, p.erros.join('|')); }
+    abertos++;
+  }
+  // trocar de criança depois do Castelo recarrega e mantém o acesso
+  await p.evaluate(() => { cmFase = 2; localStorage.setItem('sonata_castelo_fase', '2'); showScreen('home'); });
+  await Promise.all([p.waitForNavigation(), p.click('.perfil:has-text("Leãozinho")')]);
+  await p.waitForSelector('.perfil.escolhido:has-text("Leãozinho")');
+  assert.equal(await p.evaluate(() => localStorage.getItem('sonata_castelo_fase')), null);
+  await p.click('.perfil:has-text("Estrelinha")'); assert.equal(await p.evaluate(() => localStorage.getItem('sonata_castelo_fase')), '2');
+  await p.evaluate(() => showScreen('leaderboard')); await foto(p, 'pontos');
+  assert.equal(p.erros.length, 0, p.erros.join('|'));
+  assert(!p.pedidos.some(x => /Estrelinha|Le%C3%A3ozinho|Leãozinho/i.test(x)), 'apelido saiu do aparelho');
+  // bloqueio: fecha de novo
+  await adm.locator('.caixa:has-text("Exemplo Anual") >> text=Bloquear').click(); await adm.waitForSelector('.selo.bloqueado');
+  await cat('Jogos Musicais'); await p.click('.gamerow >> text=Complete a música'); await p.waitForSelector('#screen-assinar:not([hidden])');
+  assert.equal(adm.erros.length, 0);
+  console.log(`${abertos} jogos abertos sem erro, ${jogos.filter(j => j[3]).length} pagos. Perfis, código e painel ok.`);
+  await nav.close();
+})().catch(e => { console.error('FALHOU:', e); process.exit(1); });

@@ -1,0 +1,19 @@
+/* ---------- assinatura ---------- */
+.gamerow.trancado{border-color:var(--line);}
+.gamerow.trancado .gstate{color:var(--floresta);}
+.assinar-card{background:var(--floresta);}
+.planos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0;}
+.plano{background:var(--clarinho);border:1.5px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;}
+.plano h3{font-size:17px;margin:0 0 6px;}
+.plano .valor{font-size:26px;font-weight:700;font-family:'Fraunces',serif;color:var(--floresta);}
+.plano p{font-size:13.5px;line-height:1.4;margin:6px 0 0;}
+#screen-assinar .btn{display:block;width:100%;text-align:center;text-decoration:none;font-size:16px;padding:14px 16px;margin:0 0 10px;}
+#screen-assinar .btn.ghost{border-color:var(--esmeralda);color:var(--floresta);}
+.codigo-caixa{background:var(--clarinho);border:1.5px solid var(--line);border-radius:16px;padding:18px 16px;margin:18px 0;}
+.codigo-caixa label{display:block;font-weight:600;font-size:15px;margin-bottom:8px;}
+.codigo-caixa input{width:100%;font:600 20px 'Work Sans',sans-serif;letter-spacing:.06em;text-align:center;text-transform:uppercase;padding:13px;border-radius:12px;border:1.5px solid var(--esmeralda);background:var(--paper);color:var(--ink);margin-bottom:10px;}
+.assinar-aviso{font-size:15px;line-height:1.45;min-height:22px;margin:8px 0 0;font-weight:600;}
+.assinar-aviso.erro{color:var(--bad);} .assinar-aviso.bom{color:var(--good);}
+.assinar-nota{font-size:13.5px;line-height:1.5;}
+.pais button.btn{width:100%;}
+[hidden]{display:none !important;}

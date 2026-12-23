@@ -1,0 +1,18 @@
+  <!-- PERFIS DAS CRIANÇAS -->
+  <section id="screen-perfis" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="cat-head">
+      <h2>Quem vai jogar?</h2>
+      <p>Um adulto cria um perfil para cada criança.</p>
+    </div>
+    <div id="perfisGerir"></div>
+    <form class="codigo-caixa" id="perfilForm">
+      <label for="perfilApelido" id="perfilRotulo">Novo perfil: apelido</label>
+      <input id="perfilApelido" class="perfil-apelido" maxlength="12" autocomplete="off" placeholder="Ex.: Estrelinha">
+      <div class="perfil-desenhos" id="perfilDesenhos" role="radiogroup" aria-label="Escolha um desenho"></div>
+      <button class="btn primary" id="perfilSalvar">Criar perfil</button>
+      <button type="button" class="btn ghost" id="perfilCancelar" hidden>Cancelar</button>
+    </form>
+    <p class="assinar-aviso" id="perfilAviso" role="status"></p>
+    <p class="assinar-nota">Use só um apelido. Os perfis e os pontos ficam guardados neste aparelho e não vão para a internet. Em outro aparelho, ou se os dados do navegador forem apagados, tudo recomeça.</p>
+  </section>

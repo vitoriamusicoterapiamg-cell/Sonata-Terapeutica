@@ -1,0 +1,19 @@
+/* ---------- perfis das crianças ---------- */
+.perfis{margin-bottom:22px;}
+.perfis-topo{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;margin-bottom:8px;}
+.perfis-topo button{border:none;background:none;color:var(--floresta);font-weight:600;font-size:14px;padding:10px 0 10px 16px;text-decoration:underline;}
+.perfis-lista{display:flex;flex-wrap:wrap;gap:10px;}
+.perfil{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:92px;min-height:92px;padding:8px 4px;border-radius:18px;border:2px solid var(--line);background:var(--clarinho);color:var(--ink);font-weight:600;font-size:13px;}
+.perfil .desenho{font-size:34px;line-height:1.1;}
+.perfil.escolhido{border-color:var(--esmeralda);box-shadow:0 0 0 2px var(--esmeralda);}
+.perfil.mais{background:none;border-style:dashed;border-color:var(--esmeralda);}
+.perfil-linha{display:flex;align-items:center;gap:10px;background:var(--clarinho);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+.perfil-linha .desenho{font-size:28px;} .perfil-linha .quem{flex:1;font-weight:600;overflow-wrap:anywhere;}
+.perfil-linha button{border:1.5px solid var(--esmeralda);background:none;color:var(--floresta);border-radius:10px;padding:11px 12px;font-weight:600;font-size:14px;}
+.perfil-linha button.apagar{border-color:var(--bad);color:var(--bad);}
+.codigo-caixa input.perfil-apelido{text-transform:none;letter-spacing:0;}
+.perfil-desenhos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px;}
+.perfil-desenhos button{font-size:25px;padding:7px 0;border-radius:12px;border:2px solid transparent;background:var(--paper);}
+.perfil-desenhos button[aria-checked="true"]{border-color:var(--esmeralda);}
+#screen-perfis .btn{display:block;width:100%;margin:0 0 10px;font-size:16px;padding:14px 16px;}
+#screen-leaderboard .lb-rank{display:none;}

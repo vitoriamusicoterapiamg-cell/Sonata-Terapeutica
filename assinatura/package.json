@@ -1,0 +1,16 @@
+{
+  "name": "sonata-assinatura",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "montar": "node montar.mjs",
+    "local": "npm run montar && wrangler dev",
+    "publicar": "wrangler deploy",
+    "testar": "npm run montar && node testes/testar.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "acorn-walk": "^8.3.4",
+    "wrangler": "4.177.0"
+  }
+}
