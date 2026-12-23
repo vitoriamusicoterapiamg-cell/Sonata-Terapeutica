@@ -1,7 +1,7 @@
 # Sonata Terapêutica
 
 Jogos musicais terapêuticos para crianças, que trabalham memória, ritmo, linguagem, percepção e emoções.
-São 10 categorias e 60 atividades, incluindo o jogo de plataforma "Castelo da Música", com a Tia Vitória.
+São 10 categorias e 59 atividades, incluindo o jogo de plataforma "Castelo da Música", com a Tia Vitória.
 
 ## Como abrir
 
@@ -17,7 +17,7 @@ O nome da criança fica salvo no próprio navegador. O quadro de pontos funciona
 ## Organização
 
 ```
-index.html              telas do jogo (só a estrutura)
+index.html              página publicada: as telas do jogo, já com o css/ e o js/ embutidos
 css/style.css           visual
 js/sons-dados.js        gravações dos instrumentos (gerado, não editar à mão)
 js/audio.js             motor de som: toca as gravações, com som sintetizado de reserva
@@ -37,8 +37,17 @@ js/games/
   jogos.js              🎮 Jogos
   castelo.js            🏰 Castelo da Música (jogo de plataforma; as fases são mapas de texto em CM_FASES)
 docs/wireframe-home.html  wireframe original da tela inicial
+tools/montar_index.py   copia o css/ e o js/ para dentro do index.html
 tools/gerar_sons.py     baixa e prepara as gravações dos instrumentos
 ```
+
+O `index.html` publicado traz dentro dele uma cópia de cada arquivo de `css/` e `js/`. Depois de mudar
+qualquer um desses arquivos, rode `python3 tools/montar_index.py`, para os dois ficarem iguais
+(`--conferir` só verifica). A página antiga, `versao-anterior.html`, usa as cópias guardadas em
+`versao-anterior/` nos arquivos que mudaram desde então.
+
+Na tela inicial, depois das categorias, fica o cartão "Para pais, mães e responsáveis" (WhatsApp,
+Instagram e avisos). Ele está dentro da `screen-home`, por isso não aparece durante os jogos.
 
 Para colocar um jogo novo numa categoria, adicione uma linha na lista da categoria em `js/core.js`
 (`{icon, name, playable:true, start:()=>minhaFuncao()}`), crie a tela `<section id="screen-...">`

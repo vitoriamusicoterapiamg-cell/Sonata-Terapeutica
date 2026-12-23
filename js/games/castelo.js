@@ -80,9 +80,9 @@ const CM_FASES = [
     '                                                                                                                                    ',
     '                                                                                                                                    ',
     '                                             Q                                         o D                                          ',
-    '                    Q          ooD     ooo  ===             o o o o                 o    =        oo                                ',
-    '            ooo     =                  ===          oo      =======        oo    v    =  =                  v   Q                   ',
-    '     ooo           ==  oo      mmmm                                                =  =  =        mm   oooo      ooo                ',
+    '                    Q          ooD     oo   ===             o o o                   o    =        oo                                ',
+    '             oo     =                  ===          oo      =======        oo    v    =  =                  v   Q                   ',
+    '     oo            ==  oo      mmmm                                                =  =  =        mm    oo       oo                 ',
     '  @      e        ===     e                e    ec  mm    e    D     e    mmmm     =  =  =  e  c         e    e     e       C       ',
     '############   ###############      ###############    ##################      ##################    ###############################',
     '############   ###############      ###############    ##################      ##################    ###############################',
@@ -101,7 +101,7 @@ const CM_FASES = [
     '         o                    V                   o                   o o                  ooo                                          ',
     '                             ===    oo      ooo                            o o             ===            o                             ',
     '              ooo   v                       ===            o        v      ====   oo                                                    ',
-    '     ooo                            mmmm                                                                 mmm   ooo     oo               ',
+    '     oooo                           mmmm                                                                 mmm   ooo     oo               ',
     '  @      b              e  b     e               b  e  c  mmm    e     b     e   mmmm    b      e   e  c           b  e  e      C       ',
     '##############   ##################      #################    ###################     ###################    ###########################',
     '##############   ##################      #################    ###################     ###################    ###########################',
@@ -186,6 +186,17 @@ function cmEscolherFase(i){
   cm = cmNovaPartida();
   cmAtualizarPlacar();
   document.querySelectorAll('#cmFases button').forEach((b, k)=> b.classList.toggle('escolhido', k === cmFase));
+  cmTextoAbertura();
+}
+// Texto da abertura de acordo com a fase (instrumentos ou delícias mineiras) e com o ajuste "Castelo tranquilo".
+function cmTextoAbertura(){
+  const f = CM_FASES[cmFase];
+  const total = CM_MAPA.join('').split('').filter(ch=> f.itens ? f.itens[ch] : CM_INSTRUMENTOS[ch]).length;
+  const coisas = f.itens ? ('as ' + total + ' ' + f.termo[1]) : ('os ' + total + ' instrumentos');
+  document.getElementById('cmIntroTexto').innerHTML = 'Pegue as notas 🎵, encontre ' + coisas + ' e chegue ao <b>Castelo da Música</b>. ' +
+    (ajustes.casteloTranquilo
+      ? 'Modo tranquilo: não há Desafinados e ninguém perde coração. Se cair num buraco, é só tentar de novo!'
+      : 'Pule em cima dos Desafinados para afiná-los! Você tem <b>3 corações</b>: esbarrar num Desafinado ou cair num buraco tira um.');
 }
 // botões de escolha de fase na abertura
 CM_FASES.forEach((f, i)=>{
@@ -202,6 +213,8 @@ function startCastelo(){
   cmEscolherFase(cmFase);
   cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   document.getElementById('cmIntro').hidden = false;
+  document.getElementById('cmPlay').hidden = true;
+  document.getElementById('screen-castelo').classList.remove('cm-jogando');
   document.getElementById('cmCanvas').hidden = true;
   document.getElementById('cmAviso').hidden = true;
   cmAtualizarPlacar();
@@ -221,7 +234,17 @@ document.getElementById('cmComecar').addEventListener('click', async ()=>{
   if(document.getElementById('screen-castelo').hidden) return;   // saiu enquanto preparava
   document.getElementById('cmIntro').hidden = true;
   document.getElementById('cmCanvas').hidden = false;
+  document.getElementById('screen-castelo').classList.add('cm-jogando');
+  window.scrollTo(0, 0);
   cmAjustarCanvas();
+  cmDesenhar();
+  document.getElementById('cmPlay').hidden = false;
+});
+document.getElementById('cmPlay').addEventListener('click', ()=>{
+  if(!cm || document.getElementById('screen-castelo').hidden) return;
+  try{ getCtx(); }catch(e){}
+  document.getElementById('cmPlay').hidden = true;
+  cmTeclas.esq = cmTeclas.dir = cmTeclas.pulo = false;
   cm.inicio = performance.now();
   cmIniciarLoop();
 });
@@ -231,17 +254,35 @@ function cmAjustarCanvas(){
   const canvas = document.getElementById('cmCanvas');
   const palco = document.querySelector('#screen-castelo .cm-palco');
   // celular em pé: mostra um trecho menor da fase (tudo aparece maior); senão, o trecho normal
+  const jogando = document.getElementById('screen-castelo').classList.contains('cm-jogando');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if(jogando){
+    // durante o jogo: o jogo ocupa todo o espaço que sobra (em pé, mostra um trecho mais curto e tudo fica maior)
+    const r = palco.getBoundingClientRect(), est = getComputedStyle(palco);
+    const aw = Math.max(200, r.width - parseFloat(est.paddingLeft) - parseFloat(est.paddingRight));
+    const ah = Math.max(150, r.height - parseFloat(est.paddingTop) - parseFloat(est.paddingBottom));
+    cmVW = Math.round(Math.max(300, Math.min(640, CM_H * aw / ah)));
+    const largura = Math.floor(Math.min(aw, ah * cmVW / CM_H));
+    canvas.style.aspectRatio = 'auto';
+    canvas.style.width = largura + 'px';
+    canvas.style.height = Math.floor(largura * CM_H / cmVW) + 'px';
+    canvas.width = Math.round(largura * dpr);
+    canvas.height = Math.round(largura * dpr * CM_H / cmVW);
+    return;
+  }
+  canvas.style.width = canvas.style.height = '';
   cmVW = Math.min(window.innerWidth, window.innerHeight * 1.9) < 600 ? 480 : 640;
   document.getElementById('screen-castelo').style.setProperty('--cm-aspecto', String(cmVW / CM_H));
   canvas.style.aspectRatio = cmVW + ' / ' + CM_H;
   // desenha na resolução real da tela (o jogo fica nítido mesmo bem grande)
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const largura = Math.max(320, palco.clientWidth || 640);
   canvas.width = Math.round(largura * dpr);
   canvas.height = Math.round(largura * dpr * CM_H / cmVW);
 }
 document.querySelector('#screen-castelo .cm-palco').addEventListener('contextmenu', ev=> ev.preventDefault());
+document.getElementById('cmTela').appendChild(document.querySelector('#screen-castelo .cm-controles'));   // botões por cima do jogo
 window.addEventListener('resize', ()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } });
+window.addEventListener('orientationchange', ()=> setTimeout(()=>{ if(cm && !document.getElementById('screen-castelo').hidden){ cmAjustarCanvas(); cmDesenhar(); } }, 350));
 
 const CM_MAPA_TECLAS = {ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir', ArrowUp:'pulo', KeyW:'pulo', Space:'pulo'};
 window.addEventListener('keydown', ev=>{
@@ -856,7 +897,7 @@ const CM_CORES = {
   calca:  [['#24345A', 'Jeans'], ['#2B2B2E', 'Preta'], ['#7A5230', 'Marrom'], ['#5A7D3A', 'Verde'], ['#C9B48A', 'Bege']],
 };
 // Tia Vitória: o desenho original
-const TIA_VITORIA = {modelo: 'tia-vitoria', pele: null, cabelo: null, roupa: null, calca: null};
+const TIA_VITORIA = {modelo: 'tia-vitoria', pele: null, cabelo: null, roupa: '#245B45', calca: null};   // uniforme no verde floresta da Sonata
 const CM_PERSONAGEM_PADRAO = {modelo: 'jade', pele: null, cabelo: null, roupa: null, calca: null};
 
 // Escolha salva neste aparelho: {usar:'vitoria'|'meu', meu:{modelo, pele, cabelo, roupa, calca}}

@@ -163,6 +163,7 @@ function finishDrumRow(){
 }
 
 // ---------- corrida de ritmo ----------
+let temFimJanela = 0, temTocouFora = false;
 let temInterval = 700, temBeats = 0, temMisses = 0, temResponded = false, temActive = false, temRunning = false;
 
 function playTemBeat(){
@@ -183,7 +184,7 @@ function startTempoRace(){
     return;
   }
   lastGame = 'tempo';
-  temInterval = ajustes.semPressa ? 1100 : 700; temBeats = 0; temMisses = 0; temRunning = true;
+  temInterval = ajustes.semPressa ? 1100 : 700; temBeats = 0; temMisses = 0; temRunning = true; temTocouFora = false;
   document.getElementById('temBeats').textContent = 0;
   document.getElementById('temStatus').textContent = 'Toque no ritmo do metrônomo';
   showScreen('tempo');
@@ -197,14 +198,17 @@ function runTemBeat(){
   playTemBeat();
   document.getElementById('temIcon').textContent = '🥁';
 
-  const winMs = Math.min(500 * ajFatorTempo(), temInterval);
+  // a janela para acertar ocupa no máximo 60% da batida: assim tocar sem parar não vale
+  const winMs = Math.min(500 * ajFatorTempo(), temInterval * 0.6);
   setTimeout(()=>{
     temActive = false;
-    if(temResponded){
+    temFimJanela = performance.now();
+    const tocouFora = temTocouFora; temTocouFora = false;
+    if(temResponded && !tocouFora){
       temBeats++;
       temMisses = 0;
       document.getElementById('temBeats').textContent = temBeats;
-      if(temBeats % 4 === 0 && !ajustes.semPressa) temInterval = Math.max(250, temInterval - 30);   // sem pressa: não acelera
+      if(temBeats % 4 === 0 && !ajustes.semPressa) temInterval = Math.max(400, temInterval - 30);   // sem pressa: não acelera
     } else {
       temMisses++;
     }
@@ -217,9 +221,14 @@ function runTemBeat(){
 }
 
 document.getElementById('temTapBtn').addEventListener('click', ()=>{
+  if(!temRunning) return;
   if(temActive && !temResponded){
     temResponded = true;
     document.getElementById('temIcon').textContent = '✅';
+  } else if(!temActive && performance.now() - temFimJanela > 200){
+    // tocou antes da batida: a próxima batida não vale (antes, tocar sem parar sempre acertava)
+    temTocouFora = true;
+    document.getElementById('temIcon').textContent = '⏳';
   }
 });
 

@@ -206,12 +206,17 @@ function loadPathRound(){
   const stage = document.getElementById('pathStage');
   stage.innerHTML = '';
   const numbers = shuffle(Array.from({length:PATH_DOTS}, (_,i)=> i+1));
-  numbers.forEach(num=>{
+  // Cada bolinha fica numa casa diferente de uma grade invisível 3×3, com um pequeno
+  // deslocamento aleatório dentro da casa: assim uma nunca cobre a outra, nem no celular.
+  const COLS = 3, LINS = 3;
+  const casas = shuffle(Array.from({length: COLS*LINS}, (_, i)=> i));
+  numbers.forEach((num, k)=>{
     const b = document.createElement('button');
     b.className = 'dot';
     b.textContent = num;
-    const left = 12 + Math.random()*76; // % dentro do palco
-    const top = 12 + Math.random()*76;
+    const casa = casas[k];
+    const left = ((casa % COLS) + 0.3 + Math.random()*0.4) / COLS * 100; // % dentro do palco
+    const top = (Math.floor(casa / COLS) + 0.3 + Math.random()*0.4) / LINS * 100;
     b.style.left = left + '%';
     b.style.top = top + '%';
     b.addEventListener('click', ()=> handlePathClick(num, b));
