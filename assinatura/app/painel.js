@@ -20,7 +20,7 @@ async function pedir(rota, corpo) {
 }
 function mostrar(dentro) {
   $('login').hidden = dentro; $('dentro').hidden = $('menu').hidden = $('sair').hidden = !dentro;
-  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); usos = []; $('usoLista').replaceChildren(); $('usoTotal').textContent = ''; usoSemana = null; $('busca').value = $('filtro').value = ''; desenhar(); abrirAba('inicio'); }
+  if (!dentro) { pessoas = []; pedidos = []; $('lista').replaceChildren(); $('pedidosLista').replaceChildren(); $('gratuitasLista').replaceChildren(); usos = []; $('usoLista').replaceChildren(); falas = []; $('falaLista').replaceChildren(); $('falaFolha').replaceChildren(); $('falaBotoes').replaceChildren(); $('usoTotal').textContent = ''; usoSemana = null; $('busca').value = $('filtro').value = ''; desenhar(); abrirAba('inicio'); }
 }
 async function carregar() {
   ({ responsaveis: pessoas, pedidos } = await pedir('lista'));
@@ -242,6 +242,44 @@ function desenharVencimentos() {
     return e;
   }) : [novo('p', 'dados', 'Nenhuma assinatura acabando agora.')]));
 }
+// ---------- fala ----------
+let falas = [];
+const totalFala = linhas => ['vezes', 'reconhecidas', 'outras', 'adulto'].map(k => linhas.reduce((t, l) => t + l[k], 0));
+function fraseFala(linhas) {
+  const [, sim, nao, adulto] = totalFala(linhas);
+  return `${linhas.length} ${linhas.length === 1 ? 'palavra' : 'palavras'}. O sistema reconheceu ${sim} de ${sim + nao} falas` + (adulto ? ` e um adulto confirmou ${adulto}.` : '.');
+}
+const ouviu = l => l.entendidos.map(t => t ? `“${t}”` : 'nada').join(', ');
+async function carregarFala() {
+  falas = (await pedir('fala', { dias: Number($('falaDias').value) })).linhas;
+  $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false;
+  const donos = [...new Set(falas.map(l => l.dono))].map(d => falas.filter(l => l.dono === d)).sort((a, b) => a[0].nome.localeCompare(b[0].nome, 'pt-BR'));
+  $('falaLista').replaceChildren(...(donos.length ? donos.map(linhas => {
+    const e = novo('div', 'conta-uso'), b = novo('div', 'botoes'), dono = linhas[0].dono;
+    b.style.marginTop = '10px';
+    b.append(botao('Ver o resumo', async () => abrirFala(linhas), 'cheio'),
+      comConfirmacao('Apagar respostas', 'Apagar de vez?', async () => { await pedir('fala/apagar', { dono }); await carregarFala(); avisar('Respostas apagadas.'); }, 'perigo'));
+    e.append(novo('div', 'nome', linhas[0].nome), novo('p', 'dados', fraseFala(linhas) + ` Última em ${data(Math.max(...linhas.map(l => l.ultimo)))}.`), b);
+    return e;
+  }) : [novo('p', 'dados', 'Nenhuma fala neste período ainda.')]));
+}
+// O resumo vai para outra profissional: não leva o nome da família. A criança é identificada à mão.
+function abrirFala(linhas) {
+  linhas = [...linhas].sort((a, b) => b.outras - a.outras || a.palavra.localeCompare(b.palavra, 'pt-BR'));
+  const periodo = $('falaDias').selectedOptions[0].text.toLowerCase(), nota = 'O reconhecimento automático mostra o que o sistema entendeu. Ele não avalia a articulação e também erra: ruído e fala baixa atrapalham.';
+  const t = novo('table', 'tabela'), th = novo('tr'), corpo = novo('tbody'), cabeca = novo('thead');
+  th.append(...['Palavra', 'Reconhecidas', 'Quando não reconheceu, entendeu'].map(x => novo('th', '', x))); cabeca.append(th);
+  corpo.append(...linhas.map(l => { const tr = novo('tr'); tr.append(...[l.palavra, `${l.reconhecidas} de ${l.reconhecidas + l.outras}`, [ouviu(l), l.adulto ? `(adulto confirmou ${l.adulto})` : ''].filter(Boolean).join(' ') || '-'].map(x => novo('td', '', String(x)))); return tr; }));
+  t.append(cabeca, corpo);
+  $('falaFolha').replaceChildren(novo('h2', '', 'Resumo da atividade de fala'), novo('p', '', `Sonata Terapêutica · ${data(Date.now())} · ${periodo}`),
+    novo('p', '', 'Criança: ______________________________'), novo('p', '', fraseFala(linhas)), t, novo('p', '', nota), novo('p', '', 'Observações: ______________________________'));
+  const texto = [`Resumo da atividade de fala (${periodo})`, fraseFala(linhas), '',
+    ...linhas.map(l => `${l.palavra}: ${l.reconhecidas} de ${l.reconhecidas + l.outras} reconhecidas` + (l.adulto ? `, adulto confirmou ${l.adulto}` : '') + (ouviu(l) ? `, entendeu ${ouviu(l)}` : '')), '', nota].join('\n');
+  $('falaBotoes').replaceChildren(botao('Imprimir ou salvar em PDF', async () => window.print(), 'cheio'),
+    botao('Copiar o texto', async () => { await navigator.clipboard.writeText(texto).catch(() => { throw new Error('Não consegui copiar. Use o botão de imprimir.'); }); avisar('Resumo copiado. É só colar na conversa com a fono.'); }),
+    botao('Voltar', async () => { $('falaFolha').hidden = $('falaBotoes').hidden = true; $('falaLista').hidden = false; }));
+  $('falaLista').hidden = true; $('falaFolha').hidden = $('falaBotoes').hidden = false;
+}
 // ---------- tela inicial ----------
 let usoSemana = null;   // null: carregando; 'erro': não deu
 const fila = (...partes) => { const e = novo('div', 'fila'); e.append(...partes); return e; };
@@ -280,12 +318,13 @@ function desenharInicio() {
 function abrirAba(nome) {
   for (const b of document.querySelectorAll('[data-aba]')) { const sim = b.dataset.aba === nome; b.setAttribute('aria-pressed', sim); $(b.dataset.aba).hidden = !sim; }
 }
-const irPara = tentar(async nome => { avisar(''); abrirAba(nome); window.scrollTo(0, 0); if (nome === 'uso') await carregarUso(); });
+const irPara = tentar(async nome => { avisar(''); abrirAba(nome); window.scrollTo(0, 0); if (nome === 'uso') await carregarUso(); if (nome === 'fala') await carregarFala(); });
 for (const b of document.querySelectorAll('[data-aba],[data-ir]')) b.onclick = () => irPara(b.dataset.aba || b.dataset.ir);
 $('atalhoCadastrar').onclick = () => { irPara('cadastros'); $('cadastro').hidden = false; $('nome').focus(); };
 $('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Este é o aplicativo Sonata Play, com jogos musicais para crianças. Abra ${location.origin} e toque em "Criar conta". Dá para começar pelos jogos gratuitos.`);
 $('filtro').onchange = desenhar;
 $('usoDias').onchange = tentar(carregarUso);
+$('falaDias').onchange = tentar(carregarFala);
 $('usoBaixar').onclick = tentar(baixarPlanilha);
 
 $('abrirCadastro').onclick = () => { $('cadastro').hidden = !$('cadastro').hidden; if (!$('cadastro').hidden) $('nome').focus(); };

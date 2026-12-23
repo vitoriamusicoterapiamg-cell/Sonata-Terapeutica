@@ -65,7 +65,8 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   await p.click('#screen-result [data-nav=category]'); assert(await p.isVisible('#falaModos'), 'escolher outro jogo volta para a atividade');
   await p.evaluate(() => showScreen('result')); await p.click('[data-action=replay]'); assert(await p.isVisible('#falaMic'), 'jogar de novo');
   await p.click('#screen-falajogo .back'); assert(/5 notas/.test(await p.textContent('#falaColecaoTexto')));
-  await p.click('.fala-adulto summary'); assert(/4 de 5 falas/.test(await p.textContent('#falaMedida'))); await foto('7-colecao');
+  assert(!/reconhec|entendeu/i.test(await p.textContent('#screen-fala #falaModos')), 'a família não vê o que o sistema entendeu'); await foto('7-colecao');
+  await p.waitForFunction(() => lerGuardado(FALA_FILA, []).length === 0);   // já chegaram ao servidor
   // 4. escute e repita; limite do dia; sair no meio desliga o microfone
   await p.click('[data-fala=escute]'); await foto('8-escute-e-repita');
   await ctx.unroute('**/api/fala'); await ctx.route('**/api/fala', r => r.fulfill({ status: 429, json: { mensagem: 'Por hoje já falamos bastante! Um adulto pode confirmar sua fala.' } }));
@@ -80,7 +81,7 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
 
   // 6. microfone bloqueado: explica e continua pelo adulto
   const b = await abrir(false, ['--deny-permission-prompts']);
-  await b.ctx.addInitScript(() => { localStorage.setItem('sonata_ja_entrou', 'true'); localStorage.setItem('sonata_fala_autorizado', 'true'); localStorage.setItem('sonata_perfis', '[{"id":"a","apelido":"Teste","desenho":"🦁"}]'); localStorage.setItem('sonata_perfil_atual', '"a"'); });
+  await b.ctx.addInitScript(() => { localStorage.setItem('sonata_ja_entrou', 'true'); localStorage.setItem('sonata_fala_autorizado_2', 'true'); localStorage.setItem('sonata_perfis', '[{"id":"a","apelido":"Teste","desenho":"🦁"}]'); localStorage.setItem('sonata_perfil_atual', '"a"'); });
   await b.ctx.route('**/api/acesso', r => r.fulfill({ json: { situacao: 'gratis' } }));
   await b.p.goto(URL_ + '/?fala'); await b.p.click('#falaCartao'); await b.p.click('[data-fala=olhe]'); await b.p.click('#falaMic');
   await b.p.waitForFunction(() => /bloqueado/.test(document.querySelector('#falaBalao').textContent)); assert(await b.p.isVisible('#falaConfirmar'));
