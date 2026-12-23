@@ -168,7 +168,7 @@ const resultado = site.match(/[ \t]*<section id="screen-result"/)[0];
 trocar(resultado, app('boasvindas.html') + '\n' + app('tela.html') + '\n' + app('perfis.tela.html') + '\n' + resultado);
 const fimCorpo = site.indexOf('</body>');
 if (fimCorpo < 0) parar('não achei o fim da página');
-site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n</script>\n' + site.slice(fimCorpo);
+site = site.slice(0, fimCorpo) + '<script>\n' + juntar(livre) + '\n</script>\n<script>\n' + app('senha.js') + '\n' + app('assinatura.js') + '\n' + app('perfis.js') + '\n' + app('uso.js') + '\n</script>\n' + site.slice(fimCorpo);
 trocar('Digite o nome da criança na tela inicial para guardar', 'Escolha quem vai jogar na tela inicial para guardar');
 
 rmSync(saida, { recursive: true, force: true });

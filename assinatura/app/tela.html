@@ -18,6 +18,8 @@
           <input id="contaNome" class="texto" maxlength="80" autocomplete="name">
           <label for="contaWhats">Seu WhatsApp com DDD</label>
           <input id="contaWhats" class="texto" type="tel" autocomplete="username" placeholder="31 90000-0000">
+          <label for="contaEmail">Seu e-mail (para avisar quando a assinatura estiver acabando)</label>
+          <input id="contaEmail" class="texto" type="email" autocomplete="email" maxlength="120">
           <label for="contaSenha">Crie uma senha (8 letras ou números, ou mais)</label>
           <input id="contaSenha" class="texto" type="password" autocomplete="new-password" maxlength="100">
           <label class="ver-senha"><input type="checkbox" data-ver="contaSenha"> Mostrar a senha</label>
@@ -30,7 +32,7 @@
           </select>
           <button class="btn primary" id="contaEnviar">Criar minha conta</button>
           <p class="assinar-aviso erro" id="contaAviso" role="alert"></p>
-          <p class="assinar-nota">A Vitória usa seu nome e WhatsApp só para liberar e cuidar do seu acesso. Para apagar seus dados, é só pedir a ela.</p>
+          <p class="assinar-nota">A Vitória usa seu nome, WhatsApp e e-mail só para liberar e cuidar do seu acesso. Ela também vê o uso da conta: tempo, jogos abertos, terminados e acertos, sem o nome nem o apelido da criança. Para apagar seus dados, é só pedir a ela.</p>
         </form>
         <button type="button" class="btn ghost" id="entrarAbrir" aria-expanded="false" aria-controls="entrarForm">Já tenho conta</button>
         <form class="codigo-caixa" id="entrarForm" hidden>
@@ -64,4 +66,5 @@
     </form>
     <button class="btn ghost" id="assinarSair" hidden>Sair deste aparelho</button>
     <p class="assinar-nota">Cada conta funciona em até 2 aparelhos. Você pode desistir em até 7 dias após a compra e receber o dinheiro de volta.</p>
+    <p class="assinar-nota">Para acompanhar o uso, a Vitória vê o tempo, os jogos abertos, terminados e os acertos de cada conta. O apelido da criança não sai deste aparelho.</p>
   </section>

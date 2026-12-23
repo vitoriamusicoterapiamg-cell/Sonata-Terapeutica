@@ -104,7 +104,7 @@ try {
   });
   await teste('conta com senha: nasce esperando e só a aprovação abre os jogos', async () => {
     const senha = 'ab'.repeat(32), whats = '31900000001';
-    const criar = (mais, op) => { ip++; return pedir('/api/conta/criar', { corpo: { nome: 'Ana Maria de Souza', whatsapp: '(31) 90000-0001', plano: 'mensal', senha, ...mais }, ...op }); };
+    const criar = (mais, op) => { ip++; return pedir('/api/conta/criar', { corpo: { nome: 'Ana Maria de Souza', whatsapp: '(31) 90000-0001', plano: 'mensal', email: 'ana@exemplo.com', senha, ...mais }, ...op }); };
     const entra = (mais, op) => pedir('/api/conta/entrar', { corpo: { whatsapp: whats, senha, ...mais }, ...op });
     const lista = async () => (await P('lista')).j, abre = async cookie => (await pedir('/pago/jogos.js', { cookie })).status;
     const situacao = async cookie => (await pedir('/api/acesso', { cookie })).j.situacao;
@@ -112,7 +112,7 @@ try {
     const a = await criar(); assert.equal(a.status, 200); assert.equal(a.j.situacao, 'aguardando');
     assert.equal(await situacao(a.cookie), 'aguardando'); assert.equal(await abre(a.cookie), 401, 'esperando não abre jogo pago');
     assert.equal((await criar({ senha: 'cd'.repeat(32) })).status, 409, 'não troca a senha de quem já tem conta');
-    for (const mais of [{ nome: '' }, { whatsapp: '12' }, { plano: 'paciente' }, { senha: 'curta' }]) assert.equal((await criar(mais)).status, 400);
+    for (const mais of [{ nome: '' }, { whatsapp: '12' }, { plano: 'paciente' }, { senha: 'curta' }, { email: '' }, { email: 'a@b' }, { email: 'x@y.com?bcc=z@w.com' }]) assert.equal((await criar(mais)).status, 400);
     assert.equal((await criar({}, { origem: 'https://outro.com' })).status, 403);
     ip++; const b = await entra({ whatsapp: '+55 31 90000-0001' }); assert.equal(b.j.situacao, 'aguardando');
     assert.equal((await entra()).status, 403, 'terceiro aparelho');
@@ -120,7 +120,10 @@ try {
     assert.equal((await pedir('/api/painel/aprovar', { corpo: { id: l.pedidos[0].id, plano: 'mensal' } })).status, 401);
     const ap = await Promise.all([1, 2].map(() => P('aprovar', { id: l.pedidos[0].id, plano: 'mensal' })));
     assert.deepEqual(ap.map(x => x.status).sort(), [200, 409], 'toque duplo cria um só');
-    const p = ap.find(x => x.status === 200).j.responsavel; assert.equal(p.temConta, true); assert.equal(p.aparelhos, 2); assert(dias(p.venceEm) < 31);
+    const p = ap.find(x => x.status === 200).j.responsavel; assert.equal(p.email, 'ana@exemplo.com', 'o e-mail acompanha a aprovação');
+    assert.equal((await P('email', { id: p.id, email: 'nova@exemplo.com' })).j.responsavel.email, 'nova@exemplo.com'); assert.equal((await P('email', { id: p.id, email: 'x' })).status, 400);
+    const av = (await P('avisado', { id: p.id })).j.responsavel; assert(av.avisadoEm > 0); assert.equal(av.email, 'nova@exemplo.com');
+    assert.equal(p.temConta, true); assert.equal(p.aparelhos, 2); assert(dias(p.venceEm) < 31);
     assert.equal(await abre(a.cookie), 200, 'abre sem entrar de novo'); assert.equal(await abre(b.cookie), 200);
     l = await lista(); assert.equal(l.pedidos.length, 0); assert.equal(l.responsaveis.length, antes + 1);
     // gratuita: entra na hora, jogo pago continua fechado; depois pode pedir um plano
@@ -139,7 +142,7 @@ try {
     await P('excluir', { id: p.id }); assert.equal(await abre(c.cookie), 401); assert.equal((await entra({ senha: outra })).status, 401);
   });
   await teste('conta: juntar a cadastro que já existe, recusar e limites de erro', async () => {
-    const senha = '12'.repeat(32), criar = whatsapp => pedir('/api/conta/criar', { corpo: { nome: 'Bia Lima', whatsapp, plano: 'anual', senha } });
+    const senha = '12'.repeat(32), criar = whatsapp => pedir('/api/conta/criar', { corpo: { nome: 'Bia Lima', whatsapp, email: 'bia@exemplo.com', plano: 'anual', senha } });
     const entra = (whatsapp, s) => pedir('/api/conta/entrar', { corpo: { whatsapp, senha: s } });
     const velho = (await P('cadastrar', { nome: 'Bia Lima', whatsapp: '31900000002', plano: 'mensal' })).j.responsavel;
     ip++; await entrar(velho.codigo); ip++; const a = await criar('31900000002'); const b = await entra('31900000002', senha); assert.equal(b.status, 200);
@@ -154,6 +157,27 @@ try {
     const st = []; for (let i = 0; i < 18; i++) { ip++; st.push((await entra('31900000002', '00'.repeat(32))).status); }
     assert.equal(st.at(-1), 429); ip++; assert.equal((await entra('31900000009', senha)).status, 401);
     ip++; const novas = []; for (let i = 0; i < 6; i++) novas.push((await criar('3190000100' + i)).status); assert.deepEqual(novas, [200, 200, 200, 200, 200, 429]);
+  });
+  await teste('registro de uso: por conta, sem apelido, acompanha a aprovação e some com a conta', async () => {
+    ip++; const senha = '34'.repeat(32);
+    const { cookie } = await pedir('/api/conta/criar', { corpo: { nome: 'Uso Teste', whatsapp: '31900000050', email: 'uso@exemplo.com', plano: 'mensal', senha } });
+    const chave = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0'), agora = Date.now();
+    const uso = (n, mais) => ({ chave: chave(n), jogo: 'Qual é Diferente?', inicio: agora - 60000, segundos: 60, fim: 'metade', acertos: 2, erros: 1, ...mais });
+    const manda = (usos, c = cookie) => pedir('/api/uso', { corpo: { usos }, cookie: c });
+    const ver = async () => (await P('uso', { dias: 30 })).j.linhas.filter(l => l.nome === 'Uso Teste');
+    assert.equal((await manda([uso(1)], null)).status, 401);
+    assert.equal((await pedir('/api/painel/uso', { corpo: { dias: 30 } })).status, 401);
+    assert.equal((await manda([uso(1, { apelido: 'Fulaninho' })])).status, 200);
+    await manda([uso(1, { segundos: 120, fim: 'concluido', acertos: 8, erros: 2 })]);   // a mesma partida, mais tarde
+    await manda([uso(1, { segundos: 30 })]);                                             // atrasada: não volta o tempo
+    await manda([uso(2, { jogo: 'Pinte o Som', fim: 'livre', acertos: null, erros: null })]);
+    for (const ruim of [{ jogo: '=HIPERLINK(1)' }, { fim: 'x' }, { chave: 'x' }, { inicio: 0 }]) assert.equal((await manda([uso(3, ruim)])).status, 400);
+    let l = await ver(); assert.equal(l.length, 2); assert(!JSON.stringify(l).includes('Fulaninho'));
+    const q = l.find(x => x.jogo === 'Qual é Diferente?'); assert.deepEqual([q.vezes, q.segundos, q.concluidos, q.metade, q.acertos, q.erros, q.tipo], [1, 120, 1, 0, 8, 2, 'Esperando']);
+    const pedido = (await P('lista')).j.pedidos.find(p => p.nome === 'Uso Teste');
+    const r = (await P('aprovar', { id: pedido.id, plano: 'mensal' })).j.responsavel;
+    l = await ver(); assert.equal(l.length, 2, 'o uso acompanha a conta aprovada'); assert.equal(l[0].tipo, 'Assinante');
+    await P('excluir', { id: r.id }); assert.equal((await ver()).length, 0);
   });
   await teste('sair do painel encerra a sessão', async () => {
     await P('sair', {}); assert.equal((await P('lista')).status, 401);

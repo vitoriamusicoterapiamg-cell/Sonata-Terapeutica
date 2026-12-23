@@ -60,7 +60,7 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   await p.click('.gamerow.trancado >> nth=0'); await p.waitForSelector('#screen-assinar:not([hidden])'); await foto(p, 'assinar', true);
   // criar conta com senha: a família cria, o painel aprova, os jogos abrem
   const q = await celular(); await q.goto(URL_); await q.click('#bvCriar');
-  await q.fill('#contaNome', 'Exemplo Mãe Teste'); await q.fill('#contaWhats', '31 90000-0009'); await q.fill('#contaSenha', 'curta'); await q.click('#contaEnviar');
+  await q.fill('#contaNome', 'Exemplo Mãe Teste'); await q.fill('#contaWhats', '31 90000-0009'); await q.fill('#contaEmail', 'exemplo@exemplo.com'); await q.fill('#contaSenha', 'curta'); await q.click('#contaEnviar');
   assert(/8 letras/.test(await q.textContent('#contaAviso')));
   await q.fill('#contaSenha', 'senha-de-teste'); await q.selectOption('#contaPlano', 'mensal'); await foto(q, 'criar-conta', true);
   await q.click('#contaEnviar'); await q.waitForSelector('#contaPronta:not([hidden])'); await q.evaluate(() => window.scrollTo(0, 0)); await foto(q, 'conta-enviada', true);
@@ -105,6 +105,21 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
     if (nome === 'Castelo da Música') { await p.waitForTimeout(500); await foto(p, 'castelo'); await p.click('#cmComecar'); await p.waitForTimeout(2500); await foto(p, 'castelo-jogando'); assert.equal(p.erros.length, antes, p.erros.join('|')); }
     abertos++;
   }
+  // vencimentos: adianta o relógio do painel para faltar pouco
+  const venc = await adm.context().newPage(); venc.setDefaultTimeout(10000);
+  await venc.addInitScript(() => { const d = Date.now.bind(Date); Date.now = () => d() + 26 * 864e5; });
+  await venc.goto(URL_ + '/painel'); await venc.click('[data-aba=vencimentos]'); await venc.waitForSelector('#vencimentosLista .conta-uso'); await foto(venc, 'vencimentos', true);
+  const cx = venc.locator('#vencimentosLista .conta-uso', { hasText: 'Exemplo Mãe Teste' });
+  assert(decodeURIComponent(await cx.locator('text=Avisar pelo WhatsApp').getAttribute('href')).includes('Olá, Exemplo! Aqui é a Vitória'));
+  assert((await cx.locator('text=Avisar por e-mail').getAttribute('href')).startsWith('mailto:exemplo%40exemplo.com?')); await venc.close();
+  // relatório de uso: responde um jogo inteiro e deixa outro pela metade
+  await p.evaluate(() => { showScreen('home'); ultimoJogo = categories[0].games[0].start; ultimoJogo(); });
+  for (let k = 0; k < 40 && await p.evaluate(() => document.body.dataset.tela) !== 'result'; k++) { await p.evaluate(() => { const s = document.querySelector('#screen-game'); const o = [...s.querySelectorAll('.option:not(:disabled)')][0]; if (o) o.click(); [...s.querySelectorAll('button:not(.option):not(.back)')].filter(b => b.offsetParent && !b.disabled).forEach(b => b.click()); }); await p.waitForTimeout(120); }
+  assert.equal(await p.evaluate(() => document.body.dataset.tela), 'result', 'o jogo não chegou ao fim ' + await p.evaluate(() => JSON.stringify([round]))+ p.erros.slice(0, 3).join('|'));
+  await p.waitForFunction(() => !JSON.parse(localStorage.getItem('sonata_uso_fila') || '[]').length);
+  await adm.reload(); await adm.click('[data-aba=uso]'); await adm.waitForSelector('.conta-uso'); await adm.locator('.conta-uso summary').first().click(); await foto(adm, 'relatorio', true);
+  const doJogo = await adm.locator('.conta-uso li', { hasText: 'Qual instrumento está tocando?' }).first().textContent(); console.log(doJogo); assert(/[1-9]\d* até o fim/.test(doJogo) && /% de acertos/.test(doJogo));
+  const [baixa] = await Promise.all([adm.waitForEvent('download'), adm.click('#usoBaixar')]); const csv = fs.readFileSync(await baixa.path(), 'utf8'); console.log(csv.split('\r\n').slice(0, 4).join('\n')); assert(csv.startsWith('\ufeff"Responsável";'));
   // trocar de criança depois do Castelo recarrega e mantém o acesso
   await p.evaluate(() => { cmFase = 2; localStorage.setItem('sonata_castelo_fase', '2'); showScreen('home'); });
   await Promise.all([p.waitForNavigation(), p.click('.perfil:has-text("Leãozinho")')]);
@@ -115,7 +130,8 @@ const vars = Object.fromEntries(fs.readFileSync(path.join(__dirname, '../.dev.va
   assert.equal(p.erros.length, 0, p.erros.join('|'));
   assert(!p.pedidos.some(x => /Estrelinha|Le%C3%A3ozinho|Leãozinho/i.test(x)), 'apelido saiu do aparelho');
   // bloqueio: fecha de novo
-  await adm.locator('.caixa:has-text("Exemplo Anual") >> text=Bloquear').click(); await adm.waitForSelector('.selo.bloqueado');
+  await adm.click('[data-aba=cadastros]');
+  await adm.locator('#lista .caixa:has-text("Exemplo Anual") >> text=Bloquear').click(); await adm.waitForSelector('.selo.bloqueado');
   await cat('Jogos Musicais'); await p.click('.gamerow >> text=Complete a música'); await p.waitForSelector('#screen-assinar:not([hidden])');
   assert.equal(adm.erros.length, 0);
   console.log(`${abertos} jogos abertos sem erro, ${jogos.filter(j => j[3]).length} pagos. Perfis, código e painel ok.`);
