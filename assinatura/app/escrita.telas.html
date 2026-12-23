@@ -1,0 +1,56 @@
+  <!-- ESCREVA COM A TIA VITÓRIA: escolha do modo -->
+  <section id="screen-escrita" hidden>
+    <button class="back" data-nav="home">← início</button>
+    <div class="fala-abertura">
+      <img src="img/tia-vitoria.webp" width="400" height="400" alt="Tia Vitória com o ukulele">
+      <h2>Escreva com a Tia Vitória</h2>
+      <p>Veja a imagem e escreva o nome</p>
+    </div>
+    <div class="fala-permissao" id="escPermissao">
+      <h3>Para a pessoa adulta responsável</h3>
+      <p>Nesta atividade a criança vê uma figura e escreve o nome dela, tocando nas letras. O microfone não é usado.</p>
+      <p>Se você autorizar, a Vitória recebe as palavras treinadas e o que a criança escreveu, para acompanhar a atividade. Esse resumo pode ser mostrado a outra profissional que atende a criança. O apelido não é enviado, só o número do perfil (Criança 1, Criança 2). Para ver ou apagar esses dados, fale com a Vitória.</p>
+      <label><input type="checkbox" id="escSouAdulto"> Sou a pessoa adulta responsável e autorizo o envio desse resumo.</label>
+      <button type="button" class="btn primary" id="escAutorizar" disabled>Autorizar e começar</button>
+      <button type="button" class="btn ghost" id="escSemResumo">Começar sem enviar o resumo</button>
+    </div>
+    <div id="escModos">
+      <div class="fala-modos">
+        <button type="button" data-escrita="monte"><span class="emoji">🧩</span><b>Monte a palavra</b><span>Coloque as letras da palavra em ordem.</span></button>
+        <button type="button" data-escrita="escreva"><span class="emoji">✏️</span><b>Escreva o nome</b><span>Escolha as letras no alfabeto inteiro.</span></button>
+      </div>
+      <div class="fala-colecao">
+        <h3>Minhas notas musicais</h3>
+        <div class="fala-notas" id="escColecao"></div>
+        <p id="escColecaoTexto"></p>
+      </div>
+      <button type="button" class="btn ghost fala-retirar" id="escMudar">Mudar a autorização do resumo</button>
+    </div>
+  </section>
+
+  <!-- ESCREVA COM A TIA VITÓRIA: atividade -->
+  <section id="screen-escritajogo" hidden>
+    <button class="back" data-nav="escrita">← Tia Vitória</button>
+    <div class="game-head"><h2 id="escTitulo">Monte a palavra</h2></div>
+    <div class="fala-passos" id="escPassos" role="img"></div>
+    <div class="fala-balao">
+      <img src="img/tia-vitoria.webp" width="400" height="400" alt="">
+      <p id="escBalao" role="status"></p>
+    </div>
+    <div class="fala-figura" id="escFigura">
+      <span class="desenho" id="escDesenho" role="img"></span>
+      <span class="palavra" id="escPalavra" hidden></span>
+      <span class="silabas" id="escSilabas" hidden></span>
+    </div>
+    <div class="esc-casas" id="escCasas" role="group" aria-label="Palavra"></div>
+    <div class="esc-letras" id="escLetras" role="group" aria-label="Letras"></div>
+    <button type="button" class="btn primary fala-proxima" id="escProxima" hidden>Continuar →</button>
+    <div class="fala-ouvir">
+      <button type="button" id="escOuvir">🔊 Ouvir a palavra</button>
+      <button type="button" id="escDevagar">🐢 Bem devagar</button>
+    </div>
+    <div class="fala-ajuda" id="escAjuda">
+      <button type="button" id="escUmaLetra">💡 Mostrar uma letra</button>
+      <button type="button" id="escPular">Pular esta palavra</button>
+    </div>
+  </section>

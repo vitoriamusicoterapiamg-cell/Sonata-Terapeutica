@@ -64,7 +64,7 @@ button:disabled{opacity:.5;}
     <button data-aba="cadastros" aria-pressed="false">Cadastros<span class="conta-aba" id="contaPedidos" hidden></span></button>
     <button data-aba="vencimentos" aria-pressed="false">Vencimentos<span class="conta-aba" id="contaVencimentos" hidden></span></button>
     <button data-aba="uso" aria-pressed="false">Uso</button>
-    <button data-aba="fala" aria-pressed="false">Fala</button>
+    <button data-aba="fala" aria-pressed="false">Fala e escrita</button>
   </nav>
   <button id="sair" hidden>Sair</button>
 </div></header>
@@ -128,10 +128,13 @@ button:disabled{opacity:.5;}
       <p class="dados">O tempo para de contar depois de 2 minutos sem toque. "Pela metade" é quando saíram antes do fim. Jogos de criar, como Pinte o Som, não têm fim. Acertos só existem nos jogos de pergunta.</p>
     </section>
     <section id="fala" class="caixa" hidden>
-      <h2>Fale com a Tia Vitória</h2>
-      <p class="dados" style="margin-top:8px">Só você vê estas respostas. Elas mostram o que o sistema entendeu, e não se a criança articulou bem.</p>
+      <h2>Fala e escrita</h2>
+      <label for="falaAtividade">Atividade</label>
+      <select id="falaAtividade"><option value="fala" selected>Fale com a Tia Vitória</option><option value="escrita">Escreva com a Tia Vitória</option></select>
+      <p class="dados" style="margin-top:12px" id="escritaSobre" hidden>Só você vê estas respostas. Elas mostram o que a criança escreveu e quando precisou de ajuda.</p>
+      <p class="dados" style="margin-top:12px" id="falaSobre">Só você vê estas respostas. Elas mostram o que o sistema entendeu, e não se a criança articulou bem.</p>
       <p class="dados">Cada criança aparece como um número. A família vê o número em "Quem vai jogar?", no botão Editar, e conta para você quem é quem. O nome não fica guardado aqui.</p>
-      <a class="cheio largo" href="/?fala=100" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px;margin:0 0 12px">Testar as 100 palavras</a>
+      <a id="falaTeste100" class="cheio largo" href="/?fala=100" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px;margin:0 0 12px">Testar as 100 palavras</a>
       <label for="falaDias">Período</label>
       <select id="falaDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="365">Último ano</option></select>
       <button id="falaBaixar" class="cheio largo" hidden>Baixar planilha</button>
