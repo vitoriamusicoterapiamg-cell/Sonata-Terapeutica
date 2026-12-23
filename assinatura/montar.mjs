@@ -5,7 +5,7 @@
 //
 // Um jogo que não está em livres.json é pago: jogo novo nasce trancado.
 // A separação segue o código: parte dos jogos livres e leva só as funções que eles usam.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
@@ -177,6 +177,8 @@ writeFileSync(join(saida, 'index.html'), site);
 copyFileSync(join(aqui, 'app', 'painel.html'), join(saida, 'painel.html'));
 copyFileSync(join(aqui, 'app', 'painel.js'), join(saida, 'painel.js'));
 copyFileSync(join(aqui, 'app', 'senha.js'), join(saida, 'senha.js'));
+cpSync(join(aqui, '..', 'img'), join(saida, 'img'), { recursive: true });
+copyFileSync(join(aqui, '..', 'manifest.webmanifest'), join(saida, 'manifest.webmanifest'));
 writeFileSync(join(saida, '_headers'), app('_headers'));
 for (const nome of ['jogos', 'castelo']) {
   writeFileSync(join(saida, 'pago', nome + '.js'), juntar(pacotes[nome]) + '\n' + (nome === 'jogos' ? extrasPagos.join('\n') : ''));

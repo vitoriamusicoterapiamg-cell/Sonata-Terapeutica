@@ -1,10 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="icon" type="image/png" href="img/icone-180.png"><link rel="apple-touch-icon" href="img/icone-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Sonata Play"><meta name="theme-color" content="#F7F6F0"></head><body>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Sonata Terapêutica</title>
+<title>Sonata Play</title>
 <meta name="claude:search" content="App de jogos de musicoterapia para crianças, com dez categorias de atividades: jogos musicais, memória, percepção auditiva e visual, ritmo, emoções, linguagem, matemática, atividades criativas e um jogo de plataforma chamado Castelo da Música. A criança digita o nome, escolhe um jogo e vê seus resultados num quadro de pontos. Visual colorido em tons creme, verde e coral.">
 <meta name="description" content="Jogos musicais terapêuticos para crianças: memória, ritmo, linguagem, percepção e emoções.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,6 +59,11 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 
 /* home */
 .hero h1{font-size:32px;line-height:1.12;margin:6px 0 8px;}
+/* marca: o logo já traz o nome, então o nome escrito e a pauta saem da tela inicial */
+body:not([data-tela]) .wordmark, body:not([data-tela]) .staff, body[data-tela="home"] .wordmark, body[data-tela="home"] .staff, body[data-tela="boasvindas"] .wordmark, body[data-tela="boasvindas"] .staff{display:none;}
+.marca{margin:0 0 6px;} .marca img{display:block;width:min(100%,320px);height:auto;margin:0 auto;}
+.hero .assinatura-marca, .assinatura-marca{font-family:'Fraunces', serif;font-weight:600;font-size:19px;line-height:1.3;color:var(--floresta);opacity:1;text-align:center;text-wrap:balance;margin:0 0 18px;} .assinatura-marca + p{text-align:center;}
+.marca-mae{display:block;width:min(70%,230px);height:auto;margin:0 auto 14px;}
 .hero p{font-size:15.5px;line-height:1.55;opacity:0.72;margin:0 0 24px;}
 .name-field{margin-bottom:22px;}
 .name-field label{display:block;font-size:13px;font-weight:600;opacity:0.6;margin-bottom:6px;}
@@ -583,7 +588,7 @@ h1,h2,h3{color:var(--floresta);}
 .pad-ink{background:var(--lilas);}
 
 /* ---------- cartão para pais, mães e responsáveis (só na tela inicial) ---------- */
-.pais{background:var(--clarinho);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:28px;text-align:center;}
+.pais{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:28px;text-align:center;}
 .pais h2{font-size:21px;line-height:1.2;margin:0 0 6px;}
 .pais p{font-size:15px;line-height:1.5;margin:0 0 16px;}
 .pais .btn{display:block;padding:14px 16px;margin-bottom:10px;font-size:16px;text-decoration:none;}
@@ -610,7 +615,7 @@ h1,h2,h3{color:var(--floresta);}
 <div class="wrap">
 
   <header>
-    <div class="wordmark">Sonata <span>Terapêutica</span></div>
+    <div class="wordmark">Sonata <span>Play</span></div>
     <div class="score-pill" id="scorePill" hidden>⭐ <span id="scoreVal">0</span></div>
   </header>
 
@@ -626,7 +631,8 @@ h1,h2,h3{color:var(--floresta);}
   <!-- HOME -->
   <section id="screen-home">
     <div class="hero">
-      <h1>Brincar com som, aprender junto</h1>
+      <h1 class="marca"><img src="img/sonata-play.webp" width="800" height="708" alt="Sonata Play"></h1>
+      <p class="assinatura-marca">Aprender, desenvolver e descobrir brincando.</p>
       <p>Escolha uma categoria pra explorar.</p>
     </div>
     <div class="name-field">
@@ -649,10 +655,11 @@ h1,h2,h3{color:var(--floresta);}
 
     <!-- cartão para os responsáveis: só na tela inicial, nunca durante os jogos -->
     <aside class="pais" aria-labelledby="paisTitulo">
+      <img class="marca-mae" src="img/sonata-terapeutica.webp" width="700" height="522" loading="lazy" alt="Sonata Terapêutica: musicoterapia, desenvolvimento e inclusão">
       <h2 id="paisTitulo">Para pais, mães e responsáveis</h2>
-      <p>Criado por <b>Vitória Alves</b>, musicoterapeuta</p>
-      <a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/5531981119454?text=Ol%C3%A1%2C%20Vit%C3%B3ria%21%20Conheci%20voc%C3%AA%20pelo%20Sonata%20Terap%C3%AAutica%20e%20quero%20saber%20mais%20sobre%20a%20musicoterapia.">Falar no WhatsApp</a>
-      <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/5531981119454?text=Ol%C3%A1%2C%20Vit%C3%B3ria%21%20Quero%20saber%20quando%20tiver%20mais%20jogos%20no%20Sonata%20Terap%C3%AAutica.">Quero mais jogos</a>
+      <p>O Sonata Play é o aplicativo de jogos da Sonata Terapêutica, criado por <b>Vitória Alves</b>, musicoterapeuta.</p>
+      <a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/5531981119454?text=Ol%C3%A1%2C%20Vit%C3%B3ria%21%20Conheci%20voc%C3%AA%20pelo%20Sonata%20Play%20e%20quero%20saber%20mais%20sobre%20a%20musicoterapia.">Falar no WhatsApp</a>
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/5531981119454?text=Ol%C3%A1%2C%20Vit%C3%B3ria%21%20Quero%20saber%20quando%20tiver%20mais%20jogos%20no%20Sonata%20Play.">Quero mais jogos</a>
       <a class="pais-insta" target="_blank" rel="noopener" href="https://www.instagram.com/vitoria.musicoterapiabh/">Instagram: @vitoria.musicoterapiabh</a>
       <p class="pais-aviso">Os jogos são para brincar e aprender. Eles não substituem o acompanhamento terapêutico.</p>
       <p class="pais-direitos">© 2026 Vitória Alves. Todos os direitos reservados. Não é permitido copiar ou vender sem autorização.</p>

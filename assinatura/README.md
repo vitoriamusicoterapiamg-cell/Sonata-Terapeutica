@@ -1,6 +1,6 @@
 # Site da assinatura
 
-Versão do Sonata Terapêutica com jogos livres, jogos para assinantes e o painel da Vitória.
+Versão do Sonata Play (aplicativo da marca Sonata Terapêutica) com jogos livres, jogos para assinantes e o painel da Vitória.
 Roda na Cloudflare (Workers + banco D1). Não funciona no GitHub Pages, porque precisa de servidor.
 
 ## Como se liga ao resto

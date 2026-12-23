@@ -46,6 +46,11 @@ header{padding:24px 0 0;display:flex;align-items:center;justify-content:space-be
 
 /* home */
 .hero h1{font-size:32px;line-height:1.12;margin:6px 0 8px;}
+/* marca: o logo já traz o nome, então o nome escrito e a pauta saem da tela inicial */
+body:not([data-tela]) .wordmark, body:not([data-tela]) .staff, body[data-tela="home"] .wordmark, body[data-tela="home"] .staff, body[data-tela="boasvindas"] .wordmark, body[data-tela="boasvindas"] .staff{display:none;}
+.marca{margin:0 0 6px;} .marca img{display:block;width:min(100%,320px);height:auto;margin:0 auto;}
+.hero .assinatura-marca, .assinatura-marca{font-family:'Fraunces', serif;font-weight:600;font-size:19px;line-height:1.3;color:var(--floresta);opacity:1;text-align:center;text-wrap:balance;margin:0 0 18px;} .assinatura-marca + p{text-align:center;}
+.marca-mae{display:block;width:min(70%,230px);height:auto;margin:0 auto 14px;}
 .hero p{font-size:15.5px;line-height:1.55;opacity:0.72;margin:0 0 24px;}
 .name-field{margin-bottom:22px;}
 .name-field label{display:block;font-size:13px;font-weight:600;opacity:0.6;margin-bottom:6px;}
@@ -570,7 +575,7 @@ h1,h2,h3{color:var(--floresta);}
 .pad-ink{background:var(--lilas);}
 
 /* ---------- cartão para pais, mães e responsáveis (só na tela inicial) ---------- */
-.pais{background:var(--clarinho);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:28px;text-align:center;}
+.pais{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:28px;text-align:center;}
 .pais h2{font-size:21px;line-height:1.2;margin:0 0 6px;}
 .pais p{font-size:15px;line-height:1.5;margin:0 0 16px;}
 .pais .btn{display:block;padding:14px 16px;margin-bottom:10px;font-size:16px;text-decoration:none;}

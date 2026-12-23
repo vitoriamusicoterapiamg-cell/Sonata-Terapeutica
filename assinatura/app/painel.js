@@ -64,7 +64,7 @@ function cartao(p) {
   const envio = novo('a', 'botao cheio', 'Enviar pelo WhatsApp');
   envio.target = '_blank'; envio.rel = 'noopener';
   envio.href = 'https://wa.me/55' + p.whatsapp + '?text=' + encodeURIComponent(
-    (p.temConta ? 'Olá! Seu acesso ao Sonata Terapêutica está liberado. ' : `Olá! Seu código do Sonata Terapêutica é ${p.codigo}. `) + (p.venceEm ? `Vale até ${data(p.venceEm)}. ` : '') +
+    (p.temConta ? 'Olá! Seu acesso ao Sonata Play está liberado. ' : `Olá! Seu código do Sonata Play é ${p.codigo}. `) + (p.venceEm ? `Vale até ${data(p.venceEm)}. ` : '') +
     (p.temConta ? `Abra ${location.origin} e entre com seu WhatsApp e a senha que você criou. Funciona em até 2 aparelhos.`
       : `Abra ${location.origin}, toque em "Criar conta ou entrar" e digite o código em "Já tenho um código". Funciona em até 2 aparelhos.`));
   botoes.append(envio);
@@ -96,7 +96,7 @@ async function novaSenha(p, semCadastro) {
   desenhar(); avisar(`Nova senha de ${p.nome}: ${senha}  `);
   const envio = novo('a', 'botao cheio', 'Enviar a senha pelo WhatsApp');
   envio.target = '_blank'; envio.rel = 'noopener';
-  envio.href = 'https://wa.me/55' + p.whatsapp + '?text=' + encodeURIComponent(`Olá! Sua nova senha do Sonata Terapêutica é ${senha}. Abra ${location.origin} e entre com seu WhatsApp e essa senha.`);
+  envio.href = 'https://wa.me/55' + p.whatsapp + '?text=' + encodeURIComponent(`Olá! Sua nova senha do Sonata Play é ${senha}. Abra ${location.origin} e entre com seu WhatsApp e essa senha.`);
   $('aviso').append(envio); window.scrollTo(0, 0);
 }
 // p.email pode ser mudado aqui; o servidor confere.
@@ -216,7 +216,7 @@ const DIA = 864e5;
 const dono1 = nome => nome.split(' ')[0];
 function mensagemVencimento(p) {
   const quando = p.situacao === 'vencido' ? `venceu em ${data(p.venceEm)}` : data(p.venceEm) === data(Date.now()) ? 'vence hoje' : `vence em ${data(p.venceEm)}`;
-  return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Terapêutica. Sua assinatura ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser renovar, a conta continua com os jogos gratuitos.`;
+  return `Olá, ${dono1(p.nome)}! Aqui é a Vitória, do Sonata Play. Sua assinatura ${quando}. Para continuar com todos os jogos, é só responder: mensal por R$ 20 ou anual por R$ 120. Se não quiser renovar, a conta continua com os jogos gratuitos.`;
 }
 function acabando() {
   const agora = Date.now();
@@ -236,7 +236,7 @@ function desenharVencimentos() {
     const texto = mensagemVencimento(p), zap = link('Avisar pelo WhatsApp', `https://wa.me/55${p.whatsapp}?text=${encodeURIComponent(texto)}`, 'cheio');
     zap.target = '_blank';
     botoes.append(zap);
-    if (p.email) botoes.append(link('Avisar por e-mail', `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Sua assinatura do Sonata Terapêutica')}&body=${encodeURIComponent(texto)}`, ''));
+    if (p.email) botoes.append(link('Avisar por e-mail', `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Sua assinatura do Sonata Play')}&body=${encodeURIComponent(texto)}`, ''));
     e.append(topo, novo('p', 'dados', `${p.situacao === 'vencido' ? 'venceu' : 'vence'} em ${data(p.venceEm)} · ${p.avisadoEm ? 'aviso aberto em ' + data(p.avisadoEm) : 'ainda sem aviso'}${p.email ? '' : ' · sem e-mail'}`), botoes);
     botoes.style.marginTop = '10px';
     return e;
@@ -283,7 +283,7 @@ function abrirAba(nome) {
 const irPara = tentar(async nome => { avisar(''); abrirAba(nome); window.scrollTo(0, 0); if (nome === 'uso') await carregarUso(); });
 for (const b of document.querySelectorAll('[data-aba],[data-ir]')) b.onclick = () => irPara(b.dataset.aba || b.dataset.ir);
 $('atalhoCadastrar').onclick = () => { irPara('cadastros'); $('cadastro').hidden = false; $('nome').focus(); };
-$('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Este é o aplicativo Sonata Terapêutica, com jogos musicais para crianças. Abra ${location.origin} e toque em "Criar conta". Dá para começar pelos jogos gratuitos.`);
+$('atalhoConvidar').href = 'https://wa.me/?text=' + encodeURIComponent(`Olá! Este é o aplicativo Sonata Play, com jogos musicais para crianças. Abra ${location.origin} e toque em "Criar conta". Dá para começar pelos jogos gratuitos.`);
 $('filtro').onchange = desenhar;
 $('usoDias').onchange = tentar(carregarUso);
 $('usoBaixar').onclick = tentar(baixarPlanilha);
