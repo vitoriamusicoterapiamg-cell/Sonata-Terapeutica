@@ -1,7 +1,7 @@
 /* ---------- assinatura ---------- */
 .gamerow.trancado{border-color:var(--line);}
 .gamerow.trancado .gstate{color:var(--floresta);}
-.assinar-card{background:var(--floresta);}
+.assinar-card{background:var(--paper);border-color:var(--esmeralda);color:var(--floresta);margin:28px 0 12px;} .assinar-card + .pais{margin-top:0;}
 .planos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0;}
 .plano{background:var(--clarinho);border:1.5px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;}
 .plano h3{font-size:17px;margin:0 0 6px;}

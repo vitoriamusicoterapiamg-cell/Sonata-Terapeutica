@@ -1,4 +1,5 @@
 /* ---------- escreva com a Tia Vitória (o resto do visual vem de fala.css) ---------- */
+.escrita-card{background:var(--coral-ludico);}
 #screen-escrita .btn.primary,#screen-escritajogo .btn.primary{background:var(--esmeralda);color:#fff;}
 #screen-escritajogo .fala-figura{min-height:0;padding:10px;}
 #screen-escritajogo .fala-figura .desenho{font-size:92px;}

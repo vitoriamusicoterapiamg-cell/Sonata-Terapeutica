@@ -157,7 +157,9 @@ const fimEstilo = site.lastIndexOf('</style>', site.indexOf('<body>', site.index
 if (fimEstilo < 0) parar('não achei o estilo do site');
 site = site.slice(0, fimEstilo) + app('assinatura.css') + '\n' + app('perfis.css') + '\n' + app('fala.css') + '\n' + app('escrita.css') + '\n' + site.slice(fimEstilo);
 trocar('<div class="name-field">', app('perfis.inicio.html') + '    <div class="name-field" hidden>');
-trocar('<div class="section-label">categorias</div>', app('cartao.html') + '    ' + app('fala.cartao.html') + '    ' + app('escrita.cartao.html') + '    <div class="section-label">categorias</div>');
+// atividades da Tia Vitória antes dos pontos; a assinatura fica embaixo, junto do cartão dos responsáveis (pedido da Vitória)
+trocar('<button class="leaderboard-card pontos-card"', app('escrita.cartao.html') + '    ' + app('fala.cartao.html') + '    <button class="leaderboard-card pontos-card"');
+trocar('<!-- cartão para os responsáveis', app('cartao.html') + '    <!-- cartão para os responsáveis');
 // "Quero mais jogos", do cartão dos responsáveis, abre a página da assinatura (pedido da Vitória).
 if (site.includes('Quero mais jogos')) {
   const antes = site;
