@@ -1,6 +1,6 @@
 // ---------- fale com a Tia Vitória ----------
 // A criança fala, o servidor devolve o texto entendido (/api/fala) e a comparação é feita aqui.
-// O áudio nunca é guardado. O texto entendido fica só neste aparelho, para a pessoa adulta conferir.
+// O áudio nunca é guardado. O texto entendido vai para o painel da profissional e não aparece para a família.
 // EM TESTE: o cartão só aparece no endereço com ?fala. Para liberar a todos, tire esta condição.
 const FALA_TESTE = new URLSearchParams(location.search).has('fala');
 const FALA_PALAVRAS = [
@@ -109,7 +109,7 @@ const FALA_MODOS = {olhe: 'Olhe e fale', escute: 'Escute e repita'};
 const FALA_RODADAS = 5, FALA_TENTATIVAS = 2;
 const FALA_NOTAS = [['Dó', 'C5', 523, '#F5CF72'], ['Ré', 'D5', 587, '#F6B77E'], ['Mi', 'E5', 659, '#F2A184'], ['Fá', 'F5', 698, '#E9A6B2'],
   ['Sol', 'G5', 784, '#B9A3D5'], ['Lá', 'A5', 880, '#8CB9D4'], ['Si', 'B5', 988, '#A8C7A8']];
-const FALA_AUTORIZADO = 'sonata_fala_autorizado', FALA_REGISTRO = 'sonata_fala_registro';
+const FALA_AUTORIZADO = 'sonata_fala_autorizado_2', FALA_FILA = 'sonata_fala_fila';
 let falaModo = 'olhe', falaLista = [], falaVez = 0, falaErros = 0, falaGanhas = 0, falaVisita = 0;
 let falaGravacao = null;                   // gravação em andamento: {parar, cancelar}
 const falaAgora = ()=> falaLista[falaVez];
@@ -302,9 +302,29 @@ function falaRodada(){
   falaDizer(falaModo === 'olhe' ? 'O que é isso?' : [p.palavra, 'Agora é a sua vez!']);
 }
 function falaGuardar(entendido, resultado){
-  const lista = lerGuardado(FALA_REGISTRO, []);
-  lista.push({palavra: falaAgora().palavra, modo: falaModo, entendido: entendido.slice(0, 60), resultado});
-  guardar(FALA_REGISTRO, JSON.stringify(lista.slice(-200)));
+  const nova = {chave: crypto.randomUUID(), quando: Date.now(), palavra: falaAgora().palavra, modo: falaModo, entendido: entendido.slice(0, 60), resultado};
+  guardar(FALA_FILA, JSON.stringify([...lerGuardado(FALA_FILA, []), nova].slice(-200)));
+  falaEnviar();
+}
+let falaEnviando = false;
+async function falaEnviar(){               // fica na fila até o servidor confirmar: sem internet, vai depois
+  if(falaEnviando || !jaEntrou || lerGuardado(FALA_AUTORIZADO, false) !== true) return;
+  falaEnviando = true;
+  try{
+    for(let vao; (vao = lerGuardado(FALA_FILA, []).slice(0, 30)).length;){
+      const r = await fetch('/api/fala/resposta', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({falas: vao})});
+      if(!r.ok && r.status !== 400) break;
+      const idas = new Set(vao.map(x=> x.chave));
+      guardar(FALA_FILA, JSON.stringify(lerGuardado(FALA_FILA, []).filter(x=> !idas.has(x.chave))));
+    }
+  }catch(e){ /* tenta de novo na próxima fala */ }
+  falaEnviando = false;
+}
+// O primeiro teste guardava as respostas só no aparelho: vão para o painel depois da nova autorização.
+function falaLevarAntigas(){
+  const antigas = lerGuardado('sonata_fala_registro', []);
+  if(antigas.length) guardar(FALA_FILA, JSON.stringify([...antigas.map(x=> ({...x, chave: crypto.randomUUID(), quando: Date.now()})), ...lerGuardado(FALA_FILA, [])].slice(-200)));
+  try{ localStorage.removeItem('sonata_fala_registro'); localStorage.removeItem('sonata_fala_autorizado'); }catch(e){}
 }
 function falaGanhar(){                     // uma nota musical para a coleção da criança
   const chave = falaChaveNotas(), total = lerGuardado(chave, 0) + 1, nota = FALA_NOTAS[(total - 1) % FALA_NOTAS.length];
@@ -400,18 +420,7 @@ function falaAbertura(){
   }));
   acEl('falaColecaoTexto').textContent = !total ? 'Fale uma palavra para ganhar a primeira nota.'
     : `${total} ${total > 1 ? 'notas' : 'nota'} na coleção.` + (voltas ? ` Escala completa ${voltas} ${voltas > 1 ? 'vezes' : 'vez'}! 🏅` : '');
-  falaDesenharRegistro();
 }
-function falaDesenharRegistro(){
-  const lista = lerGuardado(FALA_REGISTRO, []), falas = lista.filter(x=> x.resultado !== 'adulto');
-  const sim = falas.filter(x=> x.resultado === 'reconheceu').length;
-  acEl('falaMedida').textContent = lista.length
-    ? `O sistema reconheceu ${sim} de ${falas.length} falas. Um adulto confirmou ${lista.length - falas.length}.` : 'As respostas aparecem aqui depois da primeira brincadeira.';
-  acEl('falaRegistro').replaceChildren(...lista.slice(-20).reverse().map(x=> peloTexto('li', '', x.palavra + ': ' + (x.resultado === 'adulto' ? 'confirmada por um adulto'
-    : (x.resultado === 'reconheceu' ? 'reconhecida, ' : 'não reconhecida, ') + (x.entendido ? `entendeu “${x.entendido}”` : 'não entendeu nada')))));
-  acEl('falaApagar').hidden = !lista.length;
-}
-
 const _showScreenSemFala = showScreen;
 showScreen = function(id){
   // "Escolher outro jogo" depois desta atividade volta para ela, que não fica em nenhuma categoria
@@ -434,12 +443,12 @@ acEl('falaCartao').addEventListener('click', ()=>{
 });
 document.querySelectorAll('[data-fala]').forEach(b=> b.addEventListener('click', ()=> ajAntes('🎤', FALA_MODOS[b.dataset.fala], ()=> falaComecar(b.dataset.fala))));
 acEl('falaSouAdulto').addEventListener('change', ev=>{ acEl('falaAutorizar').disabled = !ev.target.checked; });
-acEl('falaAutorizar').addEventListener('click', ()=>{ guardar(FALA_AUTORIZADO, 'true'); falaAbertura(); window.scrollTo(0, 0); });
+acEl('falaAutorizar').addEventListener('click', ()=>{ guardar(FALA_AUTORIZADO, 'true'); falaLevarAntigas(); falaEnviar(); falaAbertura(); window.scrollTo(0, 0); });
 acEl('falaRetirar').addEventListener('click', ()=>{ guardar(FALA_AUTORIZADO, 'false'); falaAbertura(); window.scrollTo(0, 0); });
-acEl('falaApagar').addEventListener('click', ()=>{ guardar(FALA_REGISTRO, '[]'); falaDesenharRegistro(); });
 acEl('falaOuvir').addEventListener('click', ()=>{ if(ajustes.mudo) falaMostrarPalavra(true); falaDizer(falaAgora().palavra); });
 acEl('falaDevagar').addEventListener('click', ()=>{ if(ajustes.mudo) falaMostrarPalavra(true); falaDizer(falaAgora().palavra, true); });
 acEl('falaMic').addEventListener('click', falaTocarMic);
 acEl('falaConfirmar').addEventListener('click', ()=>{ falaCalar(); falaGuardar('', 'adulto'); falaGanhar(); });
 acEl('falaPular').addEventListener('click', falaProxima);
 acEl('falaProxima').addEventListener('click', falaProxima);
+setTimeout(falaEnviar, 3000);

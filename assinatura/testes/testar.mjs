@@ -201,6 +201,24 @@ try {
     const juntas = await Promise.all([1, 2, 3].map(() => fala(wav(1)))); assert.deepEqual(juntas.map(x => x.status).sort(), [200, 429, 429]);
     sql('UPDATE falas SET vezes = 1 WHERE dono <> 0'); sql('UPDATE falas SET vezes = 2000 WHERE dono = 0'); assert.equal((await fala(wav(1))).status, 429, 'limite de todas as contas');
   });
+  await teste('respostas da fala: só no painel, sem nada a mais, e somem com a conta', async () => {
+    ip++; const { cookie } = await pedir('/api/conta/criar', { corpo: { nome: 'Resposta Teste', whatsapp: '31900000070', email: 'fala@exemplo.com', plano: 'mensal', senha: '78'.repeat(32) } });
+    const fala = (n, mais) => ({ chave: '00000000-0000-4000-9000-' + String(n).padStart(12, '0'), quando: Date.now(), palavra: 'chave', modo: 'olhe', resultado: 'nao', entendido: 'Chaves.', ...mais });
+    const manda = (falas, c = cookie) => pedir('/api/fala/resposta', { corpo: { falas }, cookie: c });
+    const ver = async () => (await P('fala', { dias: 30 })).j.linhas.filter(l => l.nome === 'Resposta Teste');
+    assert.equal((await manda([fala(1)], null)).status, 401);
+    for (const rota of ['fala', 'fala/apagar']) assert.equal((await pedir('/api/painel/' + rota, { corpo: { dias: 30 }, cookie })).status, 401, 'a família não lê as respostas');
+    assert.equal((await manda([fala(1, { apelido: 'Fulaninho' }), fala(2, { entendido: 'meu nome é Joãozinho Silva' }), fala(3, { palavra: 'arco-íris', resultado: 'reconheceu', entendido: 'Arco-íris.' }), fala(4, { resultado: 'adulto', entendido: '' })])).status, 200);
+    await manda([fala(1)]);   // repetida: não conta duas vezes
+    for (const ruim of [{ palavra: '=1+1' }, { modo: 'x' }, { resultado: 'x' }, { quando: 0 }, { chave: 'x' }]) assert.equal((await manda([fala(9, ruim)])).status, 400);
+    let l = await ver(); assert.equal(l.length, 2); assert(!/Fulaninho|Joãozinho/.test(JSON.stringify(l)));
+    const q = l.find(x => x.palavra === 'chave'); assert.deepEqual([q.vezes, q.reconhecidas, q.outras, q.adulto, q.entendidos.sort()], [3, 0, 2, 1, ['Chaves.', 'meu nome é']]);
+    const pedido = (await P('lista')).j.pedidos.find(p => p.nome === 'Resposta Teste'), r = (await P('aprovar', { id: pedido.id, plano: 'mensal' })).j.responsavel;
+    l = await ver(); assert.equal(l.length, 2, 'as respostas acompanham a conta aprovada');
+    await P('fala/apagar', { dono: l[0].dono }); assert.equal((await ver()).length, 0);
+    await manda([fala(5)]); assert.equal((await ver()).length, 1); await P('excluir', { id: r.id });
+    assert(!/sobrou/.test(String(sql("SELECT 'so' || 'brou' AS r FROM respostas_fala"))), 'excluir a conta apaga as respostas');
+  });
   await teste('sair do painel encerra a sessão', async () => {
     await P('sair', {}); assert.equal((await P('lista')).status, 401);
   });

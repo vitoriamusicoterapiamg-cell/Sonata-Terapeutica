@@ -27,6 +27,11 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS contatos (dono INTEGER PRIMARY KEY, email TEXT, avisado_em INTEGER)`,
   // quantas falas cada conta mandou no dia; dono 0 é a soma de todas
   `CREATE TABLE IF NOT EXISTS falas (dono INTEGER NOT NULL, dia INTEGER NOT NULL, vezes INTEGER NOT NULL, PRIMARY KEY (dono, dia)) WITHOUT ROWID`,
+  // o que o sistema entendeu em cada fala, só para o painel; dono como em usos
+  `CREATE TABLE IF NOT EXISTS respostas_fala (
+    chave TEXT NOT NULL, dono INTEGER NOT NULL, quando INTEGER NOT NULL, palavra TEXT NOT NULL, modo TEXT NOT NULL,
+    resultado TEXT NOT NULL, entendido TEXT NOT NULL, PRIMARY KEY (dono, chave)) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS respostas_fala_quando ON respostas_fala (quando)`,
   `CREATE TABLE IF NOT EXISTS sessoes (ficha TEXT PRIMARY KEY, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tentativas (chave TEXT PRIMARY KEY, erros INTEGER NOT NULL, ate INTEGER NOT NULL)`,
 ];
@@ -244,6 +249,27 @@ async function reconhecerFala(req, env, agora) {
   }
 }
 
+// Resultado de cada fala, por conta, para a profissional acompanhar. Sem áudio, apelido ou perfil.
+// Do texto entendido ficam só as 3 primeiras palavras: uma frase solta poderia trazer algo pessoal.
+const GUARDAR_FALA = 365 * DIA, MAX_RESPOSTAS_DIA = 400;
+const curto = t => String(t || '').replace(/[^\p{L}\p{M}\p{N} ,.?!-]/gu, ' ').trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 40);
+async function registrarFala(req, env, agora) {
+  const db = env.BANCO, c = lerCookie(req, 'sonata');
+  const { falas } = await req.json();
+  const a = c && await db.prepare('SELECT responsavel FROM aparelhos WHERE ficha = ?').bind(await resumo(c)).first();
+  if (!a) return erro(401, 'Entre na sua conta.');
+  const boas = (Array.isArray(falas) ? falas.slice(0, 30) : []).filter(f => f && /^[0-9a-f-]{36}$/.test(f.chave)
+    && typeof f.palavra === 'string' && /^[\p{L}-]{1,30}$/u.test(f.palavra) && ['olhe', 'escute'].includes(f.modo)
+    && ['reconheceu', 'nao', 'adulto'].includes(f.resultado) && f.quando > agora - GUARDAR_FALA && f.quando < agora + DIA);
+  if (!boas.length) return erro(400, 'Nada para registrar.');
+  await db.batch([...boas.map(f => db.prepare(`INSERT INTO respostas_fala (chave, dono, quando, palavra, modo, resultado, entendido)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE (SELECT COUNT(*) FROM respostas_fala WHERE dono = ?2 AND quando > ?8) < ${MAX_RESPOSTAS_DIA}
+    ON CONFLICT (dono, chave) DO NOTHING`)
+    .bind(f.chave, a.responsavel, Math.min(agora, Math.round(f.quando)), f.palavra, f.modo, f.resultado, curto(f.entendido), agora - DIA)),
+    db.prepare('DELETE FROM respostas_fala WHERE quando < ?').bind(agora - GUARDAR_FALA)]);
+  return json({ ok: true });
+}
+
 // ---------- painel ----------
 const PREPOSICOES = new Set(['DE', 'DA', 'DO', 'DAS', 'DOS', 'E']);
 const iniciais = nome => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/)
@@ -332,6 +358,7 @@ async function painel(req, env, rota, agora) {
         LIMIT MAX(0, ${MAX_APARELHOS} - (SELECT COUNT(*) FROM aparelhos WHERE responsavel = ${dono})))`).bind(c.id),
       db.prepare('DELETE FROM aparelhos WHERE responsavel = -?1').bind(c.id),
       db.prepare(`UPDATE OR IGNORE usos SET dono = ${dono} WHERE dono = -?1`).bind(c.id),
+      db.prepare(`UPDATE OR IGNORE respostas_fala SET dono = ${dono} WHERE dono = -?1`).bind(c.id),
       db.prepare(`UPDATE OR REPLACE contatos SET dono = ${dono} WHERE dono = -?1`).bind(c.id),
     ];
     const DONO = '(SELECT responsavel FROM contas WHERE id = ?1)';
@@ -382,10 +409,24 @@ async function painel(req, env, rota, agora) {
       WHERE u.inicio >= ? AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY u.dono, u.jogo`).bind(desde).all();
     return json({ linhas: results });
   }
+  if (rota === 'fala') {
+    const desde = agora - (inteiro(corpo.dias, 365) || 30) * DIA;
+    const { results } = await db.prepare(`SELECT f.dono, COALESCE(r.nome, c.nome) AS nome, f.palavra, COUNT(*) AS vezes,
+        SUM(f.resultado = 'reconheceu') AS reconhecidas, SUM(f.resultado = 'nao') AS outras, SUM(f.resultado = 'adulto') AS adulto,
+        json_group_array(DISTINCT CASE WHEN f.resultado = 'nao' THEN f.entendido END) AS entendidos, MAX(f.quando) AS ultimo
+      FROM respostas_fala f LEFT JOIN responsaveis r ON r.id = f.dono LEFT JOIN contas c ON c.id = -f.dono
+      WHERE f.quando >= ? AND (r.id IS NOT NULL OR c.id IS NOT NULL) GROUP BY f.dono, f.palavra`).bind(desde).all();
+    return json({ linhas: results.map(l => ({ ...l, entendidos: JSON.parse(l.entendidos).filter(t => t !== null).slice(0, 8) })) });
+  }
+  if (rota === 'fala/apagar') {
+    await db.prepare('DELETE FROM respostas_fala WHERE dono = ?').bind(Number(corpo.dono) || 0).run();
+    return json({ ok: true });
+  }
   if (rota === 'recusar') {
     const id = Number(corpo.id) || 0;
     await db.batch([
       db.prepare('DELETE FROM contatos WHERE dono = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
+      db.prepare('DELETE FROM respostas_fala WHERE dono = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
       db.prepare('DELETE FROM usos WHERE dono = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
       db.prepare('DELETE FROM aparelhos WHERE responsavel = (SELECT -id FROM contas WHERE id = ? AND responsavel IS NULL)').bind(id),
       db.prepare('DELETE FROM contas WHERE id = ? AND responsavel IS NULL').bind(id),
@@ -421,6 +462,7 @@ async function painel(req, env, rota, agora) {
     await db.batch([
       db.prepare('DELETE FROM aparelhos WHERE responsavel = ?').bind(r.id),
       db.prepare('DELETE FROM usos WHERE dono = ?').bind(r.id),
+      db.prepare('DELETE FROM respostas_fala WHERE dono = ?').bind(r.id),
       db.prepare('DELETE FROM contatos WHERE dono = ?').bind(r.id),
       db.prepare('DELETE FROM contas WHERE responsavel = ?').bind(r.id),
       db.prepare('DELETE FROM responsaveis WHERE id = ?').bind(r.id),
@@ -456,12 +498,13 @@ export default {
       if (!leitura) {
         if (req.headers.get('Origin') !== origin) return erro(403, 'Pedido de outro site.');
         if (!(rota === 'fala' ? /^audio\/wav$/ : /^application\/json/).test(req.headers.get('Content-Type') || '')) return erro(415, 'Formato inválido.');
-        if (Number(req.headers.get('Content-Length')) > (rota === 'fala' ? FALA_BYTES : rota === 'uso' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
+        if (Number(req.headers.get('Content-Length')) > (rota === 'fala' ? FALA_BYTES : rota === 'uso' || rota === 'fala/resposta' ? 16384 : 4096)) return erro(413, 'Pedido grande demais.');
       }
       await preparar(env.BANCO);
       if (rota === 'entrar') return await entrar(req, env, agora);
       if (rota === 'uso') return await registrarUso(req, env, agora);
       if (rota === 'fala') return await reconhecerFala(req, env, agora);
+      if (rota === 'fala/resposta') return await registrarFala(req, env, agora);
       if (rota === 'conta/criar') return await criarConta(req, env, agora);
       if (rota === 'conta/plano') return await escolherPlano(req, env, agora);
       if (rota === 'conta/entrar') return await entrarConta(req, env, agora);

@@ -16,7 +16,7 @@ header h1{color:#fff;font-size:20px;margin-right:auto;} header button{border-col
 #sair{border-color:rgba(255,255,255,.45);order:2;} .abas{display:flex;gap:4px;order:1;} .abas [aria-pressed=true]{background:#fff;color:var(--floresta);}
 .conta-aba{background:#F5CF72;color:#4A3500;border-radius:20px;padding:1px 7px;font-size:12.5px;margin-left:5px;}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #F2A184;outline-offset:2px;}
-#login{background:var(--papel);} #login,#cadastro,#uso,#vencimentos{max-width:680px;margin-left:auto;margin-right:auto;}
+#login{background:var(--papel);} #login,#cadastro,#uso,#vencimentos,#fala{max-width:680px;margin-left:auto;margin-right:auto;}
 #lista,#pedidosLista,#gratuitasLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px;align-items:start;} #lista>*,#pedidosLista>*,#gratuitasLista>*{margin:0;}
 .procura{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .quadros>:last-child:nth-child(odd){grid-column:1/-1;}
@@ -50,7 +50,10 @@ button:disabled{opacity:.5;}
 .email{display:flex;gap:8px;margin:0 0 12px;} .email input{flex:1;min-width:0;}
 .conta-uso{background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;margin-bottom:10px;} .conta-uso .dados{margin:4px 0 0;} .conta-uso summary{padding:10px 0 4px;font-size:15px;} .conta-uso li{margin:6px 0;font-size:14.5px;} .conta-uso ul{margin:0;padding-left:18px;}
 .botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-@media(max-width:700px){.abas{order:3;width:100%;display:grid;grid-template-columns:.7fr 1fr 1.25fr .55fr;gap:2px;} .abas button{padding:12px 2px;font-size:14px;} .conta-aba{margin-left:3px;padding:1px 5px;}}
+@media(max-width:700px){.abas{order:3;width:100%;display:grid;grid-template-columns:auto auto auto auto auto;gap:0;} .abas button{padding:12px 2px;font-size:13.5px;} .conta-aba{margin-left:3px;padding:1px 5px;}}
+.tabela{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;} .tabela th,.tabela td{text-align:left;padding:7px 6px;border-bottom:1.5px solid var(--clarinho);vertical-align:top;overflow-wrap:break-word;} .tabela th{color:var(--floresta);font-size:13px;}
+.folha{background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:16px;margin:12px 0;} .folha p{margin:8px 0;font-size:14.5px;}
+@page{margin:15mm;} @media print{body{background:#fff;} header,#aviso,#dentro>:not(#fala),#fala>:not(#falaFolha){display:none !important;} main,.caixa,.folha{padding:0;margin:0;border:0;background:#fff;max-width:none !important;} .tabela tr{break-inside:avoid;}}
 </style>
 </head>
 <body>
@@ -61,6 +64,7 @@ button:disabled{opacity:.5;}
     <button data-aba="cadastros" aria-pressed="false">Cadastros<span class="conta-aba" id="contaPedidos" hidden></span></button>
     <button data-aba="vencimentos" aria-pressed="false">Vencimentos<span class="conta-aba" id="contaVencimentos" hidden></span></button>
     <button data-aba="uso" aria-pressed="false">Uso</button>
+    <button data-aba="fala" aria-pressed="false">Fala</button>
   </nav>
   <button id="sair" hidden>Sair</button>
 </div></header>
@@ -122,6 +126,15 @@ button:disabled{opacity:.5;}
       <button id="usoBaixar" class="cheio largo" style="margin:0 0 12px">Baixar planilha</button>
       <div id="usoLista"></div>
       <p class="dados">O tempo para de contar depois de 2 minutos sem toque. "Pela metade" é quando saíram antes do fim. Jogos de criar, como Pinte o Som, não têm fim. Acertos só existem nos jogos de pergunta.</p>
+    </section>
+    <section id="fala" class="caixa" hidden>
+      <h2>Fale com a Tia Vitória</h2>
+      <p class="dados" style="margin-top:8px">Só você vê estas respostas. Elas mostram o que o sistema entendeu, e não se a criança articulou bem.</p>
+      <label for="falaDias">Período</label>
+      <select id="falaDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="365">Último ano</option></select>
+      <div id="falaLista" style="margin-top:12px"></div>
+      <div id="falaFolha" class="folha" hidden></div>
+      <div id="falaBotoes" class="botoes" hidden></div>
     </section>
     <div id="cadastros" hidden>
     <button id="abrirCadastro" class="cheio largo" style="margin:0 0 14px">Cadastrar responsável</button>
