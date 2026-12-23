@@ -205,6 +205,7 @@ async function falaGravar(aoOuvir){
     };
     entrada.connect(no);
     await fim;
+    falaMicrofone.fundo = escuta.fundo();
     const trecho = !cancelado && escuta.trecho(manual);
     return trecho ? falaReduzir(blocos.slice(...trecho), ctx.sampleRate) : null;
   }finally{

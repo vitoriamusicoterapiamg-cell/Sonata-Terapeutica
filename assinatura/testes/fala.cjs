@@ -100,7 +100,7 @@ const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fala-')), 'mic.
   await q.reload(); await q.click('#ftComecar'); assert.equal(await q.textContent('#ftNome'), 'pato', 'continua de onde parou');
   await q.click('#ftMic'); await q.waitForSelector('#ftMic.ouvindo'); await q.click('#ftParar'); await q.waitForFunction(() => !falaGravacao);
   assert(/2 de 100 palavras testadas: 1 reconhecidas, 1 não/.test(await q.textContent('#ftResumo'))); assert.equal(await q.locator('.ft-linha').count(), 100); await tirar('13-teste-resultado');
-  assert(/gato: não reconheceu, entendeu “pt \d+” \(\d,\d s, volume \d+%\)/.test(await q.evaluate(() => ftTexto())));
+  assert(/gato: não reconheceu, entendeu “pt \d+” \(\d,\d s, volume \d+%, fundo \d+%\)/.test(await q.evaluate(() => ftTexto())));
   await q.click('.ft-linha:has-text("régua")'); await q.click('#ftSeguir'); assert(await q.isVisible('#ftResultado'), 'depois da última vem o resultado');
   assert.deepEqual(q.erros, []); await t.nav.close();
 

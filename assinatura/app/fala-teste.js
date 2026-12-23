@@ -64,7 +64,7 @@ async function ftFalar(){
       const texto = await falaReconhecer(som, '/api/painel/fala/ouvir');
       if(mudou()) return;
       const certo = falaConfere(texto, p.palavra, p.aceitas, FALA_PALAVRAS.filter(x=> x.palavra !== p.palavra).map(x=> x.palavra));
-      feito = {r: certo ? 'sim' : 'nao', t: texto.slice(0, 60), s: +(som.length / FALA_TAXA).toFixed(1), v: Math.round(100 * som.reduce((m, x)=> Math.max(m, Math.abs(x)), 0))};
+      feito = {r: certo ? 'sim' : 'nao', t: texto.slice(0, 60), s: +(som.length / FALA_TAXA).toFixed(1), f: Math.round(100 * falaMicrofone.fundo), v: Math.round(100 * som.reduce((m, x)=> Math.max(m, Math.abs(x)), 0))};
     }
     ftFeito[p.palavra] = feito;
     const guardou = guardar(FT_CHAVE, JSON.stringify(ftFeito));
@@ -99,7 +99,7 @@ function ftTexto(){
   const m = falaMicrofone, liga = x=> x === undefined ? 'não informado' : x ? 'ligado' : 'desligado';
   return ['Teste das 100 palavras', ftResumo(), ...(m.taxa ? [`Microfone: ${m.taxa} Hz, filtro de ruído ${liga(m.noiseSuppression)}, filtro de eco ${liga(m.echoCancellation)}, volume automático ${liga(m.autoGainControl)}`] : []), '', ...FT_LISTA.filter(p=> ftFeito[p.palavra]).map(p=>{
     const f = ftFeito[p.palavra];
-    return `${p.palavra}: ${FT_NOMES[f.r]}` + (f.r === 'silencio' ? '' : `, entendeu ${f.t ? `“${f.t}”` : 'nada'} (${String(f.s).replace('.', ',')} s, volume ${f.v}%)`);
+    return `${p.palavra}: ${FT_NOMES[f.r]}` + (f.r === 'silencio' ? '' : `, entendeu ${f.t ? `“${f.t}”` : 'nada'} (${String(f.s).replace('.', ',')} s, volume ${f.v}%${f.f === undefined ? '' : `, fundo ${f.f}%`})`);
   })].join('\n');
 }
 function ftAbertura(){
