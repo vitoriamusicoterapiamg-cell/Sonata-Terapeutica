@@ -9,12 +9,12 @@ const vale = (dito, alvo, figura = true) => {
   const p = palavras.find(x => x.palavra === alvo);
   return confere(dito, alvo, figura ? p.aceitas : [], palavras.filter(x => x !== p).map(x => x.palavra));
 };
-assert.equal(palavras.length, 20);
+assert.equal(palavras.length, 100);
 for (const p of palavras) {
   for (const dito of [p.palavra, p.palavra.toUpperCase() + '.', `É ${p.artigo} ${p.palavra}!`]) assert(vale(dito, p.palavra, false), dito);
-  for (const q of palavras) if (q !== p) assert(!vale(q.palavra, p.palavra), `"${q.palavra}" não pode valer como "${p.palavra}"`);
+  for (const q of palavras) if (q !== p && !p.aceitas.includes(q.palavra)) assert(!vale(q.palavra, p.palavra), `"${q.palavra}" não pode valer como "${p.palavra}"`);
   for (const nada of ['', '...', 'Legendas pela comunidade Amara.org', 'Obrigado.', 'E aí']) assert(!vale(nada, p.palavra), `"${nada}" valeu como ${p.palavra}`);
 }
-for (const [dito, alvo] of [['Xave', 'chave'], ['Maçã.', 'maçã'], ['massã', 'maçã'], ['caza', 'casa'], ['o gatinho', 'gato'], ['abola', 'bola'], ['Cachoro', 'cachorro'], ['Uvas', 'uva'], ['guitarra', 'violão'], ['sou', 'sol']]) assert(vale(dito, alvo), dito);
+for (const [dito, alvo] of [['Xave', 'chave'], ['Maçã.', 'maçã'], ['massã', 'maçã'], ['caza', 'casa'], ['o gatinho', 'gato'], ['abola', 'bola'], ['Cachoro', 'cachorro'], ['Uvas', 'uva'], ['guitarra', 'violão'], ['sou', 'sol'], ['Arco íris.', 'arco-íris'], ['um arco-íris', 'arco-íris'], ['celular', 'telefone'], ['O tênis', 'sapato']]) assert(vale(dito, alvo), dito);
 assert(!vale('gatinho', 'gato', false), 'em Escute e repita vale só a palavra dita');
 console.log('comparação das palavras ok');

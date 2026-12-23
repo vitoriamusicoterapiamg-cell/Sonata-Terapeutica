@@ -14,9 +14,11 @@ function falaUmaLetra(a, b){               // no máximo uma letra trocada, a ma
 }
 // aceitas: outros nomes certos para a figura; outras: palavras do jogo que não podem ser confundidas com esta
 function falaConfere(entendido, palavra, aceitas = [], outras = []){
-  const ditas = falaLimpar(entendido).split(' ').filter(Boolean).map(falaSom);
-  const alvos = [palavra, ...aceitas].map(p=> falaSom(falaLimpar(p)));
-  const proibidas = outras.map(p=> falaSom(falaLimpar(p)));
+  const partes = falaLimpar(entendido).split(' ').filter(Boolean);
+  // duas partes juntas também contam: "arco íris" e "arco-íris"
+  const ditas = [...partes, ...partes.slice(1).map((x, i)=> partes[i] + x)].map(falaSom);
+  const alvos = [palavra, ...aceitas].map(p=> falaSom(falaLimpar(p).replace(/ /g, '')));
+  const proibidas = outras.flatMap(p=>{ const l = falaLimpar(p); return [l.replace(/ /g, ''), ...l.split(' ')]; }).map(falaSom);
   return ditas.some(d=> alvos.some(a=>
     d === a || d === a + 's' || (a.length > 3 && (d === 'o' + a || d === 'a' + a))
     // palavra curta não tem folga: "pato" e "gato", "bola" e "bolo" são palavras diferentes
