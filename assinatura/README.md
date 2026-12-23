@@ -28,6 +28,7 @@ Para mudar um jogo, mexa nos arquivos da raiz, como sempre. Para mudar o que é 
 - "Criar conta": a pessoa responsável cria a conta com nome, WhatsApp, senha e plano. Gratuito entra na hora, só com os jogos livres.
   Mensal e anual só abrem os jogos pagos quando a Vitória aprova no painel.
   A senha não sai do aparelho: vai uma chave feita dela, guardada embaralhada.
+- Teste grátis (painel): a Vitória cadastra ou aprova com 7 dias e todos os jogos. Vence sozinho, a tela pede a assinatura, e "Assinar" continua na mesma conta.
 - Vencimentos (painel): quem vence em 7 dias ou venceu há até 30, com mensagem pronta para WhatsApp e e-mail. A Vitória é quem envia.
   O aplicativo não avisa antes do vencimento, de propósito: quem está com ele na mão é a criança.
 - Relatório de uso (painel): tempo, partidas, até o fim ou pela metade e acertos, por conta, guardados por 1 ano. O apelido da criança não é enviado.

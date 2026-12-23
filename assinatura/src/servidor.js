@@ -4,6 +4,7 @@ const MIN = 60e3, DIA = 864e5;
 const ESPERA = 15 * MIN, MAX_ERROS = 5, MAX_APARELHOS = 2;
 const SESSAO_PAINEL = 12 * 60 * MIN;
 const PLANOS = { mensal: 30, anual: 365 };
+const DIAS_TESTE = 7;   // teste grátis: só a Vitória dá, pelo painel
 const PLANOS_CONTA = ['mensal', 'anual', 'gratuito'];   // o que a família pode escolher
 const MAX_SEM_CADASTRO = 3000, MAX_ERROS_CONTA = 20;
 
@@ -83,6 +84,7 @@ const esperar = t => erro(429, `Foram muitas tentativas. Espere ${t.minutos} min
 
 // ---------- acesso da família ----------
 const situacaoDe = (r, agora) => r.bloqueado ? 'bloqueado' : r.vence_em !== null && r.vence_em <= agora ? 'vencido' : 'ativo';
+const dadosAcesso = (r, agora) => ({ situacao: situacaoDe(r, agora), venceEm: r.vence_em, teste: r.tipo === 'Teste' });
 const limparCodigo = t => {
   const m = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^([A-Z]{1,6})(\d{4})$/);
   return m && m[1] + '-' + m[2];
@@ -104,11 +106,11 @@ async function entrar(req, env, agora) {
   await descontar(db, chave);
   const situacao = situacaoDe(r, agora);
   if (situacao === 'bloqueado') return erro(403, 'Este código está bloqueado. Fale com a Vitória pelo WhatsApp.', { situacao });
-  if (situacao === 'vencido') return erro(403, 'Este código venceu. Toque em "Renovar" para falar com a Vitória.', { situacao });
-  const pronto = { situacao, venceEm: r.vence_em };
+  if (situacao === 'vencido') return erro(403, r.tipo === 'Teste' ? 'Seu teste grátis terminou. Para assinar, fale com a Vitória pelo WhatsApp.'
+    : 'Este código venceu. Toque em "Renovar" para falar com a Vitória.', { situacao });
   const aberto = await abrirAparelho(req, db, r.id, agora);
   if (!aberto) return erro(403, 'Este código já está em 2 aparelhos. Fale com a Vitória para trocar de aparelho.');
-  return json(pronto, 200, aberto);
+  return json(dadosAcesso(r, agora), 200, aberto);
 }
 
 // Nome e WhatsApp da responsável, já conferidos; ou { problema } com o texto para a tela.
@@ -188,7 +190,7 @@ async function entrarConta(req, env, agora) {
   if (situacao === 'bloqueado') return erro(403, 'Esta conta está bloqueada. Fale com a Vitória pelo WhatsApp.');
   const aberto = await abrirAparelho(req, db, r ? r.id : -c.id, agora);
   if (!aberto) return erro(403, 'Esta conta já está em 2 aparelhos. Fale com a Vitória para trocar de aparelho.');
-  return json({ situacao, venceEm: r ? r.vence_em : null }, 200, aberto);
+  return json(r ? dadosAcesso(r, agora) : { situacao, venceEm: null }, 200, aberto);
 }
 
 // ---------- registro de uso ----------
@@ -315,6 +317,13 @@ const linha = (r, agora) => ({
   venceEm: r.vence_em, situacao: situacaoDe(r, agora), aparelhos: r.aparelhos, temConta: !!r.conta, email: r.email || '', avisadoEm: r.avisado_em,
 });
 
+// Tipo e validade de um cadastro novo; null se a opção não existe.
+function cadastroDe(plano, agora) {
+  if (plano === 'paciente') return { tipo: 'Paciente', vence: null };
+  if (plano === 'teste') return { tipo: 'Teste', vence: vencimento(agora, DIAS_TESTE) };
+  return Object.hasOwn(PLANOS, plano) ? { tipo: 'Assinante', vence: vencimento(agora, PLANOS[plano]) } : null;
+}
+
 async function painel(req, env, rota, agora) {
   const db = env.BANCO;
   if (rota === 'entrar') {
@@ -362,11 +371,11 @@ async function painel(req, env, rota, agora) {
     if (problema) return erro(400, problema);
     const email = limparEmail(corpo.email);
     if (corpo.email && !email) return erro(400, 'Confira o e-mail.');
-    const paciente = corpo.plano === 'paciente';
-    if (!paciente && !Object.hasOwn(PLANOS, corpo.plano)) return erro(400, 'Escolha o plano.');
+    const cadastro = cadastroDe(corpo.plano, agora);
+    if (!cadastro) return erro(400, 'Escolha o plano.');
     const id = await comCodigoNovo(nome, async codigo => (await db.prepare(
       'INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
-      .bind(nome, whatsapp, codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora).first()).id);
+      .bind(nome, whatsapp, codigo, cadastro.tipo, cadastro.vence, agora).first()).id);
     if (email) await gravarEmail(db, id, email);
     return devolver(id);
   }
@@ -390,13 +399,13 @@ async function painel(req, env, rota, agora) {
         ...juntar(DONO)]);
       if (!g[0].meta.changes) return erro(409, 'Este pedido já foi resolvido.');
     } else {
-      if (corpo.plano !== 'paciente' && !Object.hasOwn(PLANOS, corpo.plano)) return erro(400, 'Escolha o plano.');
-      const paciente = corpo.plano === 'paciente';
+      const cadastro = cadastroDe(corpo.plano, agora);
+      if (!cadastro) return erro(400, 'Escolha o plano.');
       // tudo num passo só: toque duplo não cria dois cadastros
       const g = await comCodigoNovo(c.nome, codigo => db.batch([
         db.prepare(`INSERT INTO responsaveis (nome, whatsapp, codigo, tipo, vence_em, criado_em)
           SELECT nome, whatsapp, ?1, ?2, ?3, ?4 FROM contas WHERE id = ?5 AND responsavel IS NULL`)
-          .bind(codigo, paciente ? 'Paciente' : 'Assinante', paciente ? null : vencimento(agora, PLANOS[corpo.plano]), agora, c.id),
+          .bind(codigo, cadastro.tipo, cadastro.vence, agora, c.id),
         db.prepare('UPDATE contas SET responsavel = (SELECT id FROM responsaveis WHERE codigo = ?1) WHERE id = ?2 AND responsavel IS NULL').bind(codigo, c.id),
         ...juntar(DONO)]));
       if (!g[0].meta.changes) return erro(409, 'Este pedido já foi resolvido.');
@@ -462,8 +471,10 @@ async function painel(req, env, rota, agora) {
     if (r.tipo === 'Paciente') return erro(400, 'Paciente não tem prazo para renovar.');
     // soma ao prazo que ainda resta; se já venceu, conta de hoje. O filtro evita somar duas vezes num toque duplo.
     const novo = vencimento(Math.max(agora, r.vence_em), PLANOS[corpo.plano]);
-    const g = await db.prepare('UPDATE responsaveis SET vence_em = ? WHERE id = ? AND vence_em = ?').bind(novo, r.id, Number(corpo.venceEm)).run();
+    // quem estava no teste grátis passa a ser assinante
+    const g = await db.prepare("UPDATE responsaveis SET vence_em = ?, tipo = 'Assinante' WHERE id = ? AND vence_em = ?").bind(novo, r.id, Number(corpo.venceEm)).run();
     if (!g.meta.changes) return erro(409, 'Este cadastro acabou de mudar. Confira a validade antes de renovar de novo.');
+    await db.prepare('UPDATE contatos SET avisado_em = NULL WHERE dono = ?').bind(r.id).run();   // o próximo vencimento pede um aviso novo
   } else if (rota === 'bloquear') {
     await db.prepare('UPDATE responsaveis SET bloqueado = ? WHERE id = ?').bind(corpo.bloquear ? 1 : 0, r.id).run();
   } else if (rota === 'codigo') {
@@ -531,7 +542,7 @@ export default {
       if (rota === 'conta/entrar') return await entrarConta(req, env, agora);
       if (rota === 'acesso') {
         const r = await donoDoAparelho(req, env.BANCO);
-        if (r) return json({ situacao: situacaoDe(r, agora), venceEm: r.vence_em });
+        if (r) return json(dadosAcesso(r, agora));
         const c = lerCookie(req, 'sonata');
         const conta = c && await env.BANCO.prepare('SELECT c.plano FROM aparelhos a JOIN contas c ON c.id = -a.responsavel WHERE a.ficha = ?').bind(await resumo(c)).first();
         return json({ situacao: conta ? situacaoConta(conta) : 'sem' });

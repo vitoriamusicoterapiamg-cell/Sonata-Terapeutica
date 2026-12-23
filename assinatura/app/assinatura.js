@@ -24,11 +24,13 @@ function aplicarAcesso(novo){
   acesso = novo;
   marcarEntrada(acesso.situacao !== 'sem');
   const ativo = acesso.situacao === 'ativo', vencido = acesso.situacao === 'vencido', espera = acesso.situacao === 'aguardando', gratis = acesso.situacao === 'gratis';
-  acEl('assinarCartao').textContent = ativo ? 'Assinatura ativa: todos os jogos liberados'
-    : vencido ? 'Assinatura vencida: toque para renovar' : espera ? 'Conta criada: esperando a liberação' : gratis ? 'Conta gratuita: liberar todos os jogos' : 'Criar conta ou entrar';
-  acEl('assinarTitulo').textContent = ativo ? '✅ Todos os jogos liberados' : vencido ? '🔑 Sua assinatura venceu' : espera ? '🔑 Falta só a liberação' : '🔑 Libere todos os jogos';
+  const teste = !!acesso.teste;   // teste grátis de 7 dias, dado pela Vitória
+  acEl('assinarCartao').textContent = ativo ? (teste ? 'Teste grátis até ' + dataCurta(acesso.venceEm) : 'Assinatura ativa: todos os jogos liberados')
+    : vencido ? (teste ? 'Teste grátis terminou: toque para assinar' : 'Assinatura vencida: toque para renovar') : espera ? 'Conta criada: esperando a liberação' : gratis ? 'Conta gratuita: liberar todos os jogos' : 'Criar conta ou entrar';
+  acEl('assinarTitulo').textContent = ativo ? '✅ Todos os jogos liberados' : vencido ? (teste ? '🔑 Seu teste grátis terminou' : '🔑 Sua assinatura venceu') : espera ? '🔑 Falta só a liberação' : '🔑 Libere todos os jogos';
   acEl('assinarSub').textContent = ativo
-    ? (acesso.venceEm ? 'Vale até ' + dataCurta(acesso.venceEm) + '.' : 'Acesso de paciente, sem prazo.')
+    ? (acesso.venceEm ? (teste ? 'Teste grátis até ' : 'Vale até ') + dataCurta(acesso.venceEm) + '.' : 'Acesso de paciente, sem prazo.')
+    : vencido && teste ? 'Assine para continuar com todos os jogos. Sua conta continua a mesma.'
     : vencido ? 'Renove para voltar a usar todos os jogos. Sua conta continua a mesma.'
     : espera ? 'A Vitória precisa liberar sua conta.'
     : gratis ? 'Sua conta é gratuita. Escolha um plano para abrir os jogos com cadeado.' : 'Peça ajuda a um adulto para esta parte.';
@@ -39,9 +41,11 @@ function aplicarAcesso(novo){
   acEl('contaCaixa').hidden = acesso.situacao !== 'sem' && acesso.situacao !== 'bloqueado';
   acEl('planoCaixa').hidden = !gratis;
   acEl('contaPronta').hidden = !espera;
-  acEl('assinarWhats').textContent = renovar ? 'Renovar' : 'Falar com a Vitória';
+  acEl('assinarWhats').textContent = renovar ? (teste ? 'Quero assinar' : 'Renovar') : 'Falar com a Vitória';
   acEl('assinarWhats').className = 'btn ' + (renovar ? 'primary' : 'ghost');
-  acEl('assinarWhats').href = ASSINAR_WHATS + encodeURIComponent(renovar
+  acEl('assinarWhats').href = ASSINAR_WHATS + encodeURIComponent(renovar && teste
+    ? 'Olá, Vitória! Fiz o teste grátis do Sonata Play e quero assinar.'
+    : renovar
     ? 'Olá, Vitória! Quero renovar minha assinatura do Sonata Play.'
     : 'Olá, Vitória! Tenho uma dúvida sobre a assinatura do Sonata Play.');
   if(categoriaAberta) marcarCadeados();
